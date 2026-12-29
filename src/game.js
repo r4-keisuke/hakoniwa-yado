@@ -234,7 +234,7 @@ function compose() {
   for (let q = 0; q < 16; q++) for (const [s, L] of [[0, I1], [1, J1]]) for (let t = -M0; t < L + M0; t++) { const [i, j] = s ? [I1 + M0 - 1, t] : [t, J1 + M0 - 1], n = (((i + j) >> 1) + CY + 1 + q) * BW + i - j + CX - (s ? 0 : 1); day[n] = way(i, j, s) ? step3[q % 5 === 4 ? 3 : q % 5 === 0 ? 0 : 1] : q === 15 ? wood[3] : q === 7 ? wood[2] : wood[s ? 2 : 1]; }
   const rooms = S.objs.filter(isRoom), shadow = S.objs.filter(o => ITEMS[o.t] && (ITEMS[o.t].cat === 'niwa' || o.t === 'kasa')).map(o => { const [w, d] = dimOf(o); return [(o.x + w / 2) * Q + 2, (o.y + d / 2) * Q + 1, o.t === 'kasa' ? 17 : 8]; });
   const lamp = [], at = (x, y, R, s = 1) => lamp.push([(x - y) * Q + CX, (x + y) * Q / 2 + CY, R, s]);
-  for (const o of S.objs) for (const q of ITEMS[o.t]?.lamp || []) { const it = ITEMS[o.t], w = it.w * Q, d = it.d * Q, [i, j] = o.r === 0 ? q : o.r === 1 ? [q[1], w - q[0]] : o.r === 2 ? [w - q[0], d - q[1]] : [d - q[1], q[0]]; at(o.x + i / Q, o.y + j / Q, 84, 1.25); }
+  for (const o of S.objs) for (const q of ITEMS[o.t]?.lamp || []) { const it = ITEMS[o.t], w = it.w * Q, d = it.d * Q, [i, j] = o.r === 0 ? q : o.r === 1 ? [q[1], w - q[0]] : o.r === 2 ? [w - q[0], d - q[1]] : [d - q[1], q[0]]; at(o.x + i / Q, o.y + j / Q, q[2] || 84, q[3] || 1.25); }
   for (const o of S.objs) if (o.ya && !o.naka) at(o.x + (o.w >= o.d ? o.w * .4 : o.w * .8), o.y + (o.w >= o.d ? o.d * .8 : o.d * .4), 44 + 9 * Math.max(o.w, o.d), 1.1);
   for (const o of S.objs) if (isHouse(o) || isRoom(o)) { for (const q of doorCells(o)) at(q[0] + q[2] + .5, q[1] + q[3] + .5, isRoom(o) ? 58 : 66, 1.1); const [a, b, c, d] = rectOf(o), z = isRoom(o) ? .8 : .7; for (let x = a + 1; x < c; x += 2) at(x, d + .2, 34, z); for (let y = b + 1; y < d; y += 2) at(c + .2, y, 34, z); }
   glow.fill(0); for (const [a, b, R, s] of lamp) for (let y = Math.max(0, Math.ceil(b - R / 1.7)); y < Math.min(BH, b + R / 1.7); y++) for (let x = Math.max(0, Math.ceil(a - R)); x < Math.min(BW, a + R); x++) { const q = (1 - Math.hypot(x - a, (y - b) * 1.7) / R) * s; if (q > glow[y * BW + x]) glow[y * BW + x] = q; }
@@ -290,11 +290,12 @@ function drawGuest(g) {
   const own = (g.bag && !on ? 'b' : '') + (g.bathed && g.yu ? 't' : '');
   if (on && it?.sit) { const back = !!it.seat && g.up, tea = o.t === 'kasa' && !g.up; if (o.t === 'momi' && g.st === 'stay') return show('sit', 0, back, Math.floor(clock * 9 + ph) % 2, 4 - (Math.floor(clock * 2.2 + ph) % 2), back ? -14 : 4, g.bathed && g.yu ? 't' : ''); return show('sit', tea && (clock + ph) % 5 < 1.5 ? 1 : 0, back, 0, 4, back ? -14 : 4, own + (tea ? 'o' : '')); }
   if (g.act && (g.act.now || !g.path.length)) { const c = g.act; return show(c.k, Math.floor(c.t * (SLOW[c.k] || 3)) % 2, false, 0, c.k === 'nobi' && c.t * 3 % 2 >= 1 ? -1 : 0, 0, own); }
+  if (g.st === 'stay' && it?.osu && g.t < 2.2) return show('osu', g.t > .7 ? Math.floor(g.t * 2.5) % 2 : 0, o.r < 2);   // えらんで、おす
   if (g.st === 'stay' && it?.pose && g.t > .3) return show(it.pose, Math.floor(g.t * (SLOW[it.pose] || 3)) % 2, false, 0, 0, 0, own);
   if (g.st === 'stay' && g.shot && g.t > .6 && g.t < 4) return show('shashin', 0, g.up, 0, 0, 0, own);
   const f = g.path.length ? 1 + (Math.floor(g.step) % 2) : 0, run = KINDS[g.kind].kid || g.kid; show('walk', f, g.up, KINDS[g.kind].id === 'ookii' && f === 2 ? 1 : 0, run && f === 1 ? -1 : 0, 0, own); if (wetNow(g) && !(o && WASH.has(o.t))) umbrella(X - (wxNow === 'blizz' ? 2 : 0), Y - hop - hatH(g) + 1, KINDS[g.kind].cols[g.v], v, D);
 }
-const SLOW = { gyunyu: .8, sora: .5, uchiwa: 5, nobi: 1.4 }, DUCK = ['.ooo..', 'oyyyo.', 'oyxyrr', 'oyyyo.', 'yyyyyo', '.oooo.'];
+const SLOW = { gyunyu: .8, mizu: .9, nomu: .8, sora: .5, uchiwa: 5, nobi: 1.4 }, DUCK = ['.ooo..', 'oyyyo.', 'oyxyrr', 'oyyyo.', 'yyyyyo', '.oooo.'];
 // 入っている人のまわり: たんさん湯は体に小さなあわがつき、すいそ湯は白いもやにつつまれる
 const lively = o => o.c === AWA || o.c === MOYA;
 function inWater(o, X, Y, s) {
