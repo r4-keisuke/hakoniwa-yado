@@ -422,7 +422,7 @@ function demo(g) {                                 // 角を引っぱると大�
   handAt(g, hx, hy, z);
 }
 function render() {
-  paintFrame(); backdrop(); scenery(); const g = ctx; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false; const vx = Math.round(view.x * dpr) / dpr, vy = Math.round(view.y * dpr) / dpr; g.drawImage(sky, 0, 0, sky.width * 2, sky.height * 2); farBolt(g); drawBack(g, vx, vy, view.k); g.drawImage(small, vx, vy, BW * view.k, BH * view.k); falling(g, W, H, vx, vy, view.k);
+  paintFrame(); backdrop(); scenery(); const g = ctx; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false; const vx = Math.round(view.x * dpr) / dpr, vy = Math.round(view.y * dpr) / dpr; g.drawImage(sky, 0, 0, sky.width * 2, sky.height * 2); farBolt(g); g.imageSmoothingEnabled = ph && view.k < .6; drawBack(g, vx, vy, view.k); g.drawImage(small, vx, vy, BW * view.k, BH * view.k); g.imageSmoothingEnabled = false; falling(g, W, H, vx, vy, view.k);
   const o = draft?.o || sel;
   if (o) {
     const [a, b, c, d] = rectOf(o), poly = [[a, b], [c, b], [c, d], [a, d]].map(q => P(...q)); for (const [col, w] of [['#3b2447', 7], [draft && !draft.ok ? '#ff5a45' : '#ffe14d', 3]]) { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'miter'; g.beginPath(); poly.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.stroke(); }
@@ -435,19 +435,29 @@ function render() {
   if (bad) { const t = clock - bad.t; if (t > 1.1) bad = null; else { const c = icon('cross'), [x, y] = P(bad.x, bad.y, 8), z = (t < .12 ? 2 + t * 25 : 5 - Math.min(1, (t - .12) * 6)) | 0, e = t < .5 ? Math.round(Math.sin(t * 38) * 4) : 0; g.drawImage(c, Math.round(x - c.width * z / 2) + e, Math.round(y - c.height * z / 2), c.width * z, c.height * z); } }
   if (!draft) for (const q of guests) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) && !ITEMS[q.at.t]?.sit ? 14 : hatH(q) + 3 - (q.at && ITEMS[q.at.t]?.sit ? 5 : 0)); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } }
   if (!busyHands()) for (const q of guests) if (q.sayT > clock) { const p = P(q.x, q.y, hidden(q) ? 26 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : 24)); label(q.say, p[0], p[1] - 34); }
+  lens(g);
 }
 
 // ---- 見る位置 ----
 const free = () => watch ? [0, H] : [$('top').getBoundingClientRect().bottom || 0, ($('dock').getBoundingClientRect().top || H) - 10];
-const snapK = k => Math.max(1, Math.min(5, Math.round(k * 2) / 2));
+// スマホ(小さい画面)かどうか。iPad では、いつも false。yoko はスマホの横向き、shut は下の品物の段をたたんでいるか
+let ph = false, yoko = false, shut = true, drag = false, pad = [6, 6];
+const kMin = () => ph ? .5 : 1, snapK = k => Math.max(kMin(), Math.min(5, Math.round(k * 2) / 2)), evenK = k => ph && k < .58 ? .5 : Math.max(kMin(), Math.round(k * dpr) / dpr);
+function fitPhone() {                                // 庭はひし形なので、横向きでは上のかどのボタンの間まで使う
+  const f = free(), t = yoko && garden ? 44 : watch || yoko ? 4 : f[0], b = (watch ? H - 8 : garden ? f[1] - 26 : H - 56 - (parseFloat(getComputedStyle($('dock')).paddingBottom) || 0)), aw = (GW + GD) * Q + 24, ah = (GW + GD) * Q / 2, k = Math.min((W + (garden ? -96 : 4)) / aw, (b - t + (yoko ? 14 : 30)) / (ah + 16));
+  view.k = Math.max(.5, Math.floor(k * dpr + .15) / dpr); view.x = W / 2 - (CX + (GW - GD) * Q / 2) * view.k; view.y = t + (b - t - (ah + 54) * view.k) / 2 - (CY - 30) * view.k; moved = false;
+}
 function fit() {
-  const f = free(), t = f[0], b = f[1] - (garden ? 34 : 0), aw = (GW + GD) * Q + 24, ah = (GW + GD) * Q / 2, k = Math.min((W + (garden ? -150 : 6)) / aw, (b - t + (W < H || garden ? 6 : 42)) / (ah + 16)); view.k = Math.max(1, Math.floor(k * dpr + .15) / dpr); view.x = W / 2 - (CX + (GW - GD) * Q / 2) * view.k;
+  if (ph) return fitPhone(); const f = free(), t = f[0], b = f[1] - (garden ? 34 : 0), aw = (GW + GD) * Q + 24, ah = (GW + GD) * Q / 2, k = Math.min((W + (garden ? -150 : 6)) / aw, (b - t + (W < H || garden ? 6 : 42)) / (ah + 16)); view.k = Math.max(1, Math.floor(k * dpr + .15) / dpr); view.x = W / 2 - (CX + (GW - GD) * Q / 2) * view.k;
   view.y = watch || W < H || (ah + 90) * view.k < b - t ? t + (b - t - (ah + 54) * view.k) / 2 - (CY - 30) * view.k : Math.max(b - (CY + ah + 23) * view.k, t + (b - t - (ah + 12) * view.k) / 2 - (CY - 6) * view.k); moved = false;
 }
 function clampView() { const [a, b] = cellF(W / 2, H / 2), x = Math.max(-1.5, Math.min(GW + 1.5, a)), y = Math.max(-1.5, Math.min(GD + 1.5, b)), p = P(a, b), q = P(x, y); view.x += p[0] - q[0]; view.y += p[1] - q[1]; }   // 画面のまん中から庭がはなれすぎないように
-function zoom(k, x = W / 2, y = H * .42) { k = Math.max(1, Math.min(5, k)); view.x = x - (x - view.x) * k / view.k; view.y = y - (y - view.y) * k / view.k; view.k = k; moved = true; clampView(); }
+function zoom(k, x = W / 2, y = H * .42) { k = Math.max(kMin(), Math.min(5, k)); view.x = x - (x - view.x) * k / view.k; view.y = y - (y - view.y) * k / view.k; view.k = k; moved = true; clampView(); }
 let moved = false;
-function resize() { const w = innerWidth, h = innerHeight; if (w === W && h === H || W && pageBig()) return; const turn = !W || (w > h) !== (W > H); W = w; H = h; dpr = Math.min(2, Math.max(1, Math.round(devicePixelRatio || 1))); cv.width = W * dpr; cv.height = H * dpr; if (turn || !moved) fit(); else clampView(); layCards(); }
+function phone() {
+  const was = ph + '' + yoko, c = document.body.classList; yoko = H <= 480 && W > H; ph = yoko || W <= 500; c.toggle('ph', ph); c.toggle('yoko', yoko); if (ph) { const q = getComputedStyle($('strip')); pad = [q.paddingLeft, q.paddingRight].map(v => (parseFloat(v) || 4) + 2); } if (was !== ph + '' + yoko) refresh();
+}
+function resize() { const w = innerWidth, h = innerHeight; if (w === W && h === H || W && pageBig()) return; const turn = !W || (w > h) !== (W > H); W = w; H = h; phone(); dpr = Math.min(ph ? 3 : 2, Math.max(1, Math.round(devicePixelRatio || 1))); cv.width = W * dpr; cv.height = H * dpr; if (turn || !moved) fit(); else clampView(); layCards(); }
 const cellF = (px, py) => { const a = ((px - view.x) / view.k - CX) / Q, b = ((py - view.y) / view.k - CY) / Q * 2; return [(a + b) / 2, (b - a) / 2]; }, cell = (px, py) => cellF(px, py).map(Math.floor);
 function hitObj(px, py) { const x = Math.floor((px - view.x) / view.k), y = Math.floor((py - view.y) / view.k); if (dirty) compose(); for (const [a, b] of [[0, 0], [-2, 0], [2, 0], [0, 2], [0, -2]]) { const id = ids[(y + b) * BW + x + a]; if (x + a >= 0 && x + a < BW && id) { const o = S.objs.find(q => q.id === id); if (o) return o; } } const [cx, cy] = cell(px, py); return objAt(cx, cy) || objAt(cx, cy, 1) || null; }
 const hitGuest = (px, py) => guests.find(g => { if (hidden(g)) return false; const [x, y] = P(g.x, g.y, g.at ? g.z || 0 : 0), h = g.at && bathy(g.at) ? 13 : 21; return Math.abs(px - x) < 9 * view.k && py < y + 4 * view.k && py > y - h * view.k; });
@@ -468,7 +478,7 @@ function add(q) {
   for (let k = 0; k < 5; k++) { const w = Math.max(MIN[q.k], z[0] - k), d = Math.max(MIN[q.k], z[1] - k); o = nearest(centred({ ...fresh(q), w, d }, W / 2, (a + b) / 2)); if (fits(o, S.objs)) break; } return place(o);
 }
 const more = () => { if (sel) { const [w] = dimOf(sel); place(nearest({ ...sel, id: 0, x: Math.min(GW - w, sel.x + w) })); } };
-function show(o) { const [t, b] = free(), [w, d] = dimOf(o), p = P(o.x + w / 2, o.y + d / 2), x = Math.max(80, Math.min(W - 90, p[0])), y = Math.max(t + 50, Math.min(b - 50, p[1])); if (x !== p[0] || y !== p[1]) { view.x += x - p[0]; view.y += y - p[1]; moved = true; } }
+function show(o) { if (ph && view.k < 1) { const [w, d] = dimOf(o); zoom(1, ...P(o.x + w / 2, o.y + d / 2)); } const [t, b] = free(), [w, d] = dimOf(o), p = P(o.x + w / 2, o.y + d / 2), x = Math.max(80, Math.min(W - 90, p[0])), y = Math.max(t + 50, Math.min(b - 50, p[1])); if (x !== p[0] || y !== p[1]) { view.x += x - p[0]; view.y += y - p[1]; moved = true; } }
 const WCARD = { [AWA]: 'tile', [MOYA]: 'granite' };   // お湯の種類から選ぶカードの、はじめのふち
 const remember = o => { last[isHouse(o) ? 'house' + o.st : o.t === 'bath' ? 'bath' + (o.c >= AWA ? o.c + WCARD[o.c] : o.rim) : o.t === 'room' ? 'room' : 'item' + o.t] = { rim: o.rim, r: ITEMS[o.t]?.cat === 'niwa' ? 0 : o.r, c: o.c, round: o.round, f: o.f, fl: o.fl, roof: o.roof }; };
 function edit(fn, soft) { const o = sel, q = { ...o }; fn(q); if (!fits(q, S.objs)) { if (!soft) noRoom(); return false; } change(() => Object.assign(o, q)); sel = o; remember(o); refresh(); return true; }
@@ -510,14 +520,26 @@ function move(e) {
   else if (mode === 'move') { const f = cellF(...p), [w, d] = dimOf(sel), x = Math.max(0, Math.min(GW - w, Math.round(f[0] - start.off[0]))), y = Math.max(0, Math.min(GD - d, Math.round(f[1] - start.off[1]))), q = { ...sel, x, y }; if (isRoom(sel)) { const inn = contents(sel), rest = S.objs.filter(o => o !== sel && !inn.includes(o)); draft = { o: q, skip: sel, inn, ok: fits(q, rest) && inn.every(o => fits({ ...o, x: o.x + x - sel.x, y: o.y + y - sel.y }, rest)) }; } else setDraft(q, { skip: sel }); }
 }
 function up(e) {
-  if (!ptr.delete(e.pointerId)) return; if (mode === 'pinch') { if (!ptr.size) { mode = null; const c = P(GW / 2, GD / 2); zoom(Math.max(1, Math.round(view.k * dpr) / dpr), ...c); } return; } if (ptr.size) return;
+  if (!ptr.delete(e.pointerId)) return; if (mode === 'pinch') { if (!ptr.size) { mode = null; const c = P(GW / 2, GD / 2); zoom(evenK(view.k), ...c); } return; } if (ptr.size) return;
   const m = mode, s = start, p = [e.clientX, e.clientY], q = draft; mode = null;
   if (m === 'gsize') { const z = gdraft; gdraft = null; if (z && e.type !== 'pointercancel') setGarden(...z); return; }
   if (m === 'paint') { const b = stroke; stroke = null; if (b && b !== snap()) { past.push(b); future = []; after(); } return; }
   if (e.type === 'pointercancel') { draft = null; return; }
   if (m === 'size') { draft = null; if (!s.far || !q) return; if (!q.ok) return noRoom(q.o); const o = sel; change(() => Object.assign(o, { x: q.o.x, y: q.o.y, w: q.o.w, d: q.o.d })); sel = o; beep('pon'); return refresh(); }
   if (m === 'move' && s.far) { draft = null; if (!q) return; if (!q.ok) return noRoom(q.o); const o = sel, dx = q.o.x - o.x, dy = q.o.y - o.y; change(() => { for (const c of q.inn || []) { c.x += dx; c.y += dy; } o.x = q.o.x; o.y = q.o.y; }); sel = o; beep('pon'); return refresh(); }
-  if (!s.far) { const g = !sel && !tool && (!s.hit || isRoom(s.hit)) && hitGuest(...s.p); if (g) { if (g.kid || g.at) g.jump = clock + .7; else act(g, 'teofuru', 1.5, true); if (!say(g, g.at && bathy(g.at) ? pick(HAPPY) : pick(HELLO), true)) mood(g, 'heart'); return beep('hi'); } if (!watch && !tool && !garden) { if (s.hit !== sel) { beep('tick'); pop = ''; } else if (sel) { pop = ''; } sel = s.hit; refresh(); } }
+  if (!s.far) { const g = !sel && !tool && (!s.hit || isRoom(s.hit)) && hitGuest(...s.p); if (g) { if (g.kid || g.at) g.jump = clock + .7; else act(g, 'teofuru', 1.5, true); if (!say(g, g.at && bathy(g.at) ? pick(HAPPY) : pick(HELLO), true)) mood(g, 'heart'); return beep('hi'); } if (!watch && !tool && !garden) { if (s.hit !== sel) { beep('tick'); pop = ''; } else if (sel) { pop = ''; } if (ph && !sel && !s.hit) shut = true; sel = s.hit; refresh(); if (ph && sel) show(sel); } }
+}
+// スマホで物を動かす間: 画面のはしまで来たら、庭の方を動かす。下の欄は、指をはなすまでかくす
+function phoneDrag(dt) {
+  const on = ptr.size === 1 && !!start?.far && (mode === 'gsize' || !!draft && (mode === 'move' || mode === 'size')); if (on !== drag) { drag = on; document.body.classList.toggle('drag', on); if (!on && sel) show(sel); }
+  if (!on || mode === 'gsize') return; const [id, p] = [...ptr][0], m = yoko ? 50 : 30, x = p[0] < m ? 1 : p[0] > W - m ? -1 : 0, y = p[1] < (yoko ? 30 : 74) ? 1 : p[1] > H - 44 ? -1 : 0;
+  if (x || y) { view.x += x * 200 * dt; view.y += y * 200 * dt; moved = true; clampView(); move({ pointerId: id, clientX: p[0], clientY: p[1] }); }
+}
+// 指の下にかくれる所を、反対がわの上のすみに大きく写す
+function lens(g) {
+  if (!ph || ptr.size !== 1 || !start?.far || !['move', 'size', 'gsize', 'paint'].includes(mode)) return; const f = [...ptr.values()][0], o = mode === 'move' && draft?.o, e = o && dimOf(o), p = o ? P(o.x + e[0] / 2, o.y + e[1] / 2, 8) : f, n = yoko ? 108 : 124, s = n / 1.25, x = Math.round(f[0] > W / 2 ? pad[0] + 2 : W - n - pad[1] - 2), y = 64;
+  g.fillStyle = '#33263f'; g.fillRect(x - 5, y - 5, n + 10, n + 10); g.fillStyle = '#fff'; g.fillRect(x - 3, y - 3, n + 6, n + 6); g.fillStyle = '#a5cf7a'; g.fillRect(x, y, n, n); const a = Math.max(0, p[0] - s / 2), b = Math.max(0, p[1] - s / 2), c = Math.max(a + 1, Math.min(W, p[0] + s / 2)), d = Math.max(b + 1, Math.min(H, p[1] + s / 2)), z = n / s;
+  g.drawImage(cv, a * dpr, b * dpr, (c - a) * dpr, (d - b) * dpr, x + (a - p[0] + s / 2) * z, y + (b - p[1] + s / 2) * z, (c - a) * z, (d - b) * z);
 }
 cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} down(e); });
 for (const [k, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) cv.addEventListener(k, f);
@@ -570,7 +592,7 @@ function openCat(k) {
   [...$('cards').children].forEach((b, i) => { cardPic(b.querySelector('canvas'), shownCards[i]); }); $('cards').scrollLeft = 0; layCards(); refresh();
 }
 // 品物の欄: ぜんぶ入るなら入る幅に、入らないなら、はしの1まいが半分だけ見える幅にして、右に続くしるしを出す
-function layCards() { const l = $('cards'), n = l.children.length, a = W - 16; if (!n) return; const all = Math.floor(a / n) - 8, m = Math.max(1, Math.round(a / 112 - .55)); l.style.setProperty('--cw', (all >= 84 ? Math.min(104, all) : Math.floor(a / (m + .55)) - 8) + 'px'); moreCards(); }
+function layCards() { const l = $('cards'), n = l.children.length, a = W - 16 - (ph ? pad[0] + pad[1] - 12 : 0); if (!n) return; const all = Math.floor(a / n) - 8, m = Math.max(1, Math.round(a / 112 - .55)); l.style.setProperty('--cw', (all >= 84 ? Math.min(104, all) : Math.floor(a / (m + .55)) - 8) + 'px'); moreCards(); }
 const moreCards = () => { const l = $('cards'); $('dock').classList.toggle('more', !l.hidden && l.scrollWidth - l.clientWidth - l.scrollLeft > 12); }; $('cards').addEventListener('scroll', moreCards, { passive: true });
 function choose(q) { if (q.k === 'floor') { tool = tool?.f === q.f ? null : { k: 'floor', f: q.f }; sel = draft = null; if (tool && !toldFloor) { toldFloor = true; coachFloor = clock; } return refresh(); } add(q); }
 // 置いた物で変えられる所。押すと選べるものを全部ならべる
@@ -582,7 +604,7 @@ function parts(o) {
   if (isRoom(o)) return [{ k: 'wall', n: 'かべ', opts: WALLS.map((n, i) => { const f = wallFn(i, 24); return T(i, n, (x, y) => f(x, 33 - y)); }) }, { k: 'f', n: 'ゆか', opts: Object.keys(FLOORS).filter(k => k !== 'g' && k !== 'o').map(k => T(k, FLOORS[k].name, FLOORS[k].f)) }, noren(NOREN)];
   return it.cols > 1 ? [col('c', it.bath ? 'お湯' : it.mat ? '材料' : '色', it.bath ? [WATERS, WNAME] : COLS[o.t] || [CLOTH, CNAME])] : [];
 }
-const acts = n => W > 760 ? n * 66 + 100 : n * 49 + 60;
+const acts = n => ph ? n * 48 + 66 : W > 760 ? n * 66 + 100 : n * 49 + 60;
 const partPic = (o, q, cur) => q.k === 'fl' ? ic(cur.pic) : q.k === 'roof' ? ic('roof', cur.c) : q.n === 'のれん' ? ic('noren', cur.c) : q.n === 'お湯' ? ic('drop', cur.c) : cur.c ? ic('brush', cur.c) : q.k === 'round' ? CV(136, 88, 'pv') : CV(116, 80, 'tx');
 // 絵に使う小さめの写し。大きい物も、同じ色と形のまま絵の中におさめる
 const small1 = o => o.t === 'bath' ? { ...o, w: 3, d: 2 } : isRoom(o) ? { ...o, w: 5, d: 4 } : isHouse(o) ? { ...o, w: 3, d: 2 } : o;
@@ -592,17 +614,17 @@ function wxMark() { const k = S.wx + wxNow, now = WXS.find(q => q[0] === wxNow);
 function refresh() {
   $('name').textContent = S.name; $('undo').disabled = !past.length; $('redo').disabled = !future.length; for (const b of document.querySelectorAll('.dn')) { b.children[0].className = S.night ? '' : 'on'; b.children[1].className = S.night ? 'on' : ''; b.setAttribute('aria-label', S.night ? '今は夜。昼にする' : '今は昼。夜にする'); } $('grid').setAttribute('aria-pressed', grid); wxMark();
   document.body.classList.toggle('watch', watch); $('gw').textContent = GW; $('gd').textContent = GD; if (!sel) pop = '';
-  const o = sel; $('panel').hidden = !o; $('gpanel').hidden = !garden; $('cards').hidden = !!o || garden; $('tabs').hidden = !!o || garden; $('gsize2').hidden = !!o || garden; $('info').hidden = !o && !garden; moreCards();
-  [...$('tabs').children].forEach(b => b.setAttribute('aria-selected', b.dataset.cat === cat)); if (cat === 'floor') [...$('cards').children].forEach((b, i) => b.setAttribute('aria-pressed', !!tool && tool.f === shownCards[i].f));
+  const o = sel; $('panel').hidden = !o; $('gpanel').hidden = !garden; $('cards').hidden = !!o || garden || ph && shut; $('dock').classList.toggle('fold', ph && shut && !o && !garden); $('dock').classList.toggle('one', yoko && (!!o || garden)); $('tabs').hidden = !!o || garden; $('gsize2').hidden = !!o || garden; $('info').hidden = !o && !garden; moreCards();
+  [...$('tabs').children].forEach(b => b.setAttribute('aria-selected', b.dataset.cat === cat && !(ph && shut))); if (cat === 'floor') [...$('cards').children].forEach((b, i) => b.setAttribute('aria-pressed', !!tool && tool.f === shownCards[i].f));
   if (garden) { $('info').innerHTML = ic('size') + `<b>${GW}×${GD}</b>`; icons($('info')); } if (!o) return;
   const it = ITEMS[o.t], ps = parts(o), name = KIND(o)[1], cur = ps.map(q => q.opts.find(x => x.v === o[q.k]));
   $('info').innerHTML = `<canvas width="124" height="80" style="width:62px;height:40px"></canvas><b>${name}</b>`; thumb($('info').children[0], small1(o));
   const p = ps.find(q => q.k === pop), ok = btn('data-act="done"', ic('check'), '決定', 'red'); if (!p) pop = '';
   // 左が変えられる所、右はいつも同じならびの、回す・ふやす・消す・決定。色などを選ぶ間も同じ段の中で入れかえる
-  $('panel').innerHTML = p ? btn('data-act="back"', ic('back'), 'もどる', 'nav') + `<div class="opts">${p.opts.map((q, i) => btn(`data-v="${i}" aria-pressed="${q.v === o[p.k]}"`, CV(), q.n, 'op')).join('')}</div><div class="acts" style="width:${acts(0)}px">${ok}</div>` : `<div class="opts">${ps.map((q, i) => btn(`data-part="${q.k}"`, partPic(o, q, cur[i]), q.n)).join('')}</div><div class="acts" style="width:${acts(1 + (it?.cat !== 'niwa') + !!it)}px">${(it?.cat === 'niwa' ? '' : (isRoom(o) || isHouse(o) ? btn('data-act="turn"', ic('turn'), '入口の向き', '', '向き') : btn('data-act="turn"', ic('turn'), '回す'))) + (it ? btn('data-act="more"', ic('dup'), 'コピー') : '') + btn('data-act="del"', ic('trash'), '消す') + ok}</div>`; icons($('panel'));
+  $('panel').innerHTML = p ? btn('data-act="back"', ic('back'), 'もどる', 'nav') + `<div class="opts">${p.opts.map((q, i) => btn(`data-v="${i}" aria-pressed="${q.v === o[p.k]}"`, CV(), q.n, 'op')).join('')}</div><div class="acts" style="width:${acts(0)}px">${ok}</div>` : `<div class="opts">${ps.map((q, i) => btn(`data-part="${q.k}"`, partPic(o, q, cur[i]), q.n)).join('')}</div><div class="acts" style="width:${acts(1 + (it?.cat !== 'niwa') + !!it)}px">${(it?.cat === 'niwa' ? '' : (isRoom(o) || isHouse(o) ? btn('data-act="turn"', ic('turn'), '入口の向き', '', '向き') : btn('data-act="turn"', ic('turn'), '回す'))) + (it ? btn('data-act="more"', ic('dup'), 'コピー') : '') + btn('data-act="del"', ic('trash'), '消す') + ok}</div>`; icons($('panel')); $('panel').classList.toggle('bare', !p && !ps.length);
   if (p) p.opts.forEach((q, i) => thumb($('panel').querySelector(`[data-v="${i}"] canvas`), small1({ ...o, [p.k]: q.v }))); else cur.forEach((q, i) => { const c = $('panel').querySelector(`[data-part="${ps[i].k}"] canvas`); if (q.f) { tex(c, q.f); if (ps[i].k === 'rim') { const g = c.getContext('2d'); g.fillStyle = '#33263f'; g.fillRect(24, 18, 68, 44); g.fillStyle = WATERS[o.c]; g.fillRect(28, 22, 60, 36); g.fillStyle = '#fff'; g.fillRect(36, 30, 20, 4); } } else if (ps[i].k === 'round') { c.style.width = '68px'; c.style.height = '44px'; thumb(c, { ...small1(o), w: 2, d: 2 }); } });
 }
-$('tabs').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { beep('tick'); openCat(b.dataset.cat); } };
+$('tabs').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { beep('tick'); shut = ph && !shut && b.dataset.cat === cat; openCat(b.dataset.cat); } };
 $('panel').onclick = e => { const d = e.target.closest('button')?.dataset; if (!d || !sel) return; coach = 0; if (d.part) { beep('tick'); pop = d.part; return refresh(); } if (d.v) { const p = parts(sel).find(q => q.k === pop); beep('tick'); const x = $('panel').querySelector('.opts').scrollLeft; edit(o => { o[p.k] = p.opts[+d.v].v; }); $('panel').querySelector('.opts').scrollLeft = x; return; } pop = ''; ({ back: () => { beep('tick'); refresh(); }, turn: () => turn(true), more, del: remove, done: () => { sel = null; beep('pon'); refresh(); } })[d.act](); };
 $('cards').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { choose(shownCards[+b.dataset.i]); beep('tick'); } };
 const remove = () => { if (!sel) return; const o = sel; sel = null; change(() => { S.objs.splice(S.objs.indexOf(o), 1); }); beep('no'); hint('undo'); refresh(); };
@@ -614,7 +636,7 @@ $('grid').onclick = () => { grid = !grid; dirty = true; refresh(); };
 const openGarden = () => { $('menu').close(); tool = sel = draft = null; garden = true; refresh(); fit(); };
 $('gsize2').onclick = openGarden; $('gdone').onclick = () => { garden = false; refresh(); fit(); };
 $('gpanel').addEventListener('click', e => { const d = e.target.closest('[data-g]')?.dataset; if (!d) return; setGarden(GW + (d.g === 'w' ? +d.v : 0), GD + (d.g === 'd' ? +d.v : 0)); });
-$('more').onclick = () => $('menu').showModal();
+$('more').onclick = () => $('menu').showModal(); for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { $('menu').close(); $(b.dataset.go).click(); };
 $('watch').onclick = () => { garden = false; watch = true; tool = sel = draft = null; dirty = true; refresh(); fit(); }; $('make').onclick = () => { watch = false; dirty = true; refresh(); fit(); };
 $('zin').onclick = () => zoom(snapK(view.k + .5)); $('zout').onclick = () => zoom(snapK(view.k - .5));
 addEventListener('keydown', e => { if (e.target.matches?.('input') || document.querySelector('dialog[open]')) return; const z = e.ctrlKey || e.metaKey; if (z && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.key === 'r') turn(true); else if (e.key === 'Delete' || e.key === 'Backspace') remove(); else if (e.key === 'Escape') { tool = sel = draft = null; garden = false; refresh(); } });
@@ -659,7 +681,7 @@ function onRemote(q) {
 let stateNow = '';
 function status() {
   const d = store.inns[store.cur], own = d && d.dirty; let s;
-  if (db && synced && dbState === 'ok') s = own ? 'セーブ中…' : d ? 'セーブしました' : '自動セーブ'; else if (!canLocal) s = '今はセーブできません'; else if (dbState === 'wait') s = d ? 'セーブしました' : '自動セーブ'; else s = 'このiPadにセーブ';
+  if (db && synced && dbState === 'ok') s = own ? 'セーブ中…' : d ? 'セーブしました' : '自動セーブ'; else if (!canLocal) s = '今はセーブできません'; else if (dbState === 'wait') s = d ? 'セーブしました' : '自動セーブ'; else s = 'この機械にセーブ';
   if (stateNow === s) return; stateNow = s; const e = $('state'), wrong = s === '今はセーブできません'; e.className = wrong ? 'bad' : ''; e.setAttribute('aria-label', s); e.textContent = wrong ? s : s === 'セーブ中…' ? '･･･' : ''; if (!e.textContent) { const c = icon('saved', '', 1); e.append(c); }
 }
 const card = (t, x) => { const b = document.createElement('button'); b.innerHTML = t; if (x) b.className = x; return b; };
@@ -759,7 +781,7 @@ $('fileIn').onclick = () => $('file').click(); $('file').onchange = () => { cons
 
 // ---- はじめる ----
 let prev = 0;
-function frame(now) { const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; resize(); step(dt); render(); if ($('guide').open) guideFrame(now / 1000); requestAnimationFrame(frame); }
+function frame(now) { const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; resize(); if (ph) phoneDrag(dt); step(dt); render(); if ($('guide').open) guideFrame(now / 1000); requestAnimationFrame(frame); }
 function boot(data) {
   try { const j = JSON.parse(localStorage.getItem(LS)); if (j && j.inns) store = { cur: j.cur, inns: j.inns, del: j.del || {} }; } catch { canLocal = false; }
   if (!Object.keys(store.inns).length && data?.inns) store = data;
