@@ -204,6 +204,18 @@ for (const [w, h] of [[375, 553], [390, 664], [430, 932], [320, 460], [667, 331]
   for (const [w, h] of [[375, 553], [667, 331]]) { const q = start({ w, h, saved: kept }), g = q.game; ok(g.GW === 24 && g.S.objs.length === 2 && plain(g) === plain(pad.game), `iPad の広い庭が、同じまま開く ${w}×${h}`); ok([[0, 0], [24, 0], [24, 24], [0, 24]].map(e => q.at(...e)).every(([x, y]) => x > -45 && x < w + 45 && y > -10 && y < h), '広い庭も、ぜんぶ見える'); g.view.k = 1; g.view.x += w / 2 - q.at(21, 22)[0]; g.view.y += h / 2 - q.at(21, 22)[1]; g.render(); q.tap(q.at(21, 21.6, 6)); ok(g.sel?.t === 'kasa', '大きくすれば、奥の物もおせる'); }
 }
 
+// 男湯と女湯: 内湯ののれんを「ゆ・男・女」からえらぶ。お客さんが自分で分かれる。子どもはどちらにも入れる
+{
+  const room = (x, who) => [{ t: 'room', x, y: 0, w: 7, d: 8, r: 0, c: 1, wall: 1, f: 't', ...(who ? { who } : {}) }, { t: 'dana', x, y: 6, r: 0, c: 0 }, { t: 'bath', x: x + 1, y: 0, w: 5, d: 3, r: 0, c: 0, rim: 'hinoki', round: 0 }], yado = (...objs) => ({ gw: 20, gd: 16, floor: 's'.repeat(320), objs });
+  const q = start(), g = q.game; g.loadInn(yado(...room(0))); const o = g.S.objs[0]; g.pick(o); const txt = () => q.$('selName')?.textContent || q.$('panel').textContent + q.$('strip').textContent; q.click('[data-part="who"]'); q.click('[data-v="2"]'); ok(o.who === 2 && o.c === 0, '女をえらぶと、のれんも赤くなる'); ok(JSON.parse(q.saved()) && q.saved().includes('who'), 'ほぞんされる');
+  const again = start({ saved: q.saved() }); ok(again.game.S.objs[0].who === 2, '開き直しても女湯のまま'); g.pick(o); q.click('[data-part="who"]'); q.click('[data-v="0"]'); ok(!o.who && !JSON.stringify(JSON.parse(q.saved())).includes('\\"who'), '「ゆ」にもどすと、前と同じ形でほぞんされる');
+  const people = (inn, sec) => { const v = start(), all = new Set(); let wrong = 0, bath = new Set(); v.game.loadInn(inn); for (let i = 0; i < sec * 20; i++) { v.game.step(.05); for (const e of v.game.guests) { all.add(e); const w = v.game.whose(e), r = v.game.S.objs.find(b => b.t === 'room' && e.x >= b.x && e.x < b.x + b.w && e.y >= b.y && e.y < b.y + b.d); if (r?.who && w && w !== r.who) wrong++; if (e.st === 'stay' && e.at?.t === 'bath') bath.add(w); } } return { n: all.size, wrong, bath, v }; };
+  const two = people(yado(...room(0, 1), ...room(10, 2)), 200); ok(two.wrong === 0 && two.bath.has(1) && two.bath.has(2), '男湯と女湯に、分かれて入る'); const man = people(yado(...room(0, 1), { t: 'kasa', x: 12, y: 8, r: 0, c: 0 }), 200); ok(man.n > 5 && man.wrong === 0 && man.bath.has(1) && !man.bath.has(2), '男湯だけの宿でも、お客さんが来る');
+  // はじめて開く宿と「見本から」: 男湯と女湯、その先の外の湯がかべで分かれている
+  const f = start({ first: true }), s = f.game.S; ok(s.objs.filter(b => b.t === 'room').map(b => b.who).join() === '1,2' && f.game.GW === 21, 'はじめて開く宿に、男湯と女湯がある'); let mix = 0; const in_ = new Set(); for (let i = 0; i < 6000; i++) { f.game.step(.05); for (const e of f.game.guests) { const w = f.game.whose(e); if (w && e.y < 7 && e.y >= 0) { in_.add(w); if (w !== (e.x < 10.5 ? 1 : 2)) mix++; } } } ok(!mix && in_.size === 2 && !f.errors.length, '外の湯でも、まざらない');
+  const sum = f.game.S.objs.length; f.click('#more'); f.click('#newSample'); ok(f.game.S.name === '見本の宿' && f.game.S.objs.length === sum, '「見本から」も同じ宿');
+}
+
 // でたらめに遊んでも、物が重なったり止まったりしない
 for (const [w, h] of [[1180, 600], [820, 1000], [390, 700], [667, 331]]) {
   const q = start({ w, h }), R = Math.random, seen = l => [...l].filter(e => !e.closest('[hidden]')); 
