@@ -156,16 +156,16 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
 
 // 湯上がりの物と、かざり: 置けて、回せて、お客さんが使う
 {
-  const NEW = ['gyu', 'fan', 'momi', 'pon', 'koi', 'tanu', 'kao', 'rin'], q = start(), g = q.game, bath = (x, y) => ({ t: 'bath', x, y, w: 8, d: 4, r: 0, c: 0, rim: 'hinoki', round: 0 });
-  for (const [cat, l] of [['set', ['あらい場', 'かけ湯', '着がえだな', 'かさの休み台', 'ベンチ', '牛にゅう台', 'せんぷうき', 'マッサージ', 'ピンポン台']], ['kaza', ['ししおどし', '灯ろうの庭', 'こいの池', 'たぬき', '顔出しパネル', 'ふうりん']]]) { q.click(`[data-cat="${cat}"]`); const now = [...q.win.document.querySelectorAll("#cards .b")].map(b => b.getAttribute('aria-label')); ok(now.join() === l.join(), 'カードのならび ' + cat + ' ' + now.length); ok(now.every(n => n.length <= 6), '名前は6文字まで'); }
-  const pos = [[1, 6], [5, 6], [8, 6], [12, 6], [1, 11], [6, 11], [9, 11], [13, 11]], used = new Set(); let pair = 0;
+  const NEW = ['gyu', 'fan', 'momi', 'pon', 'koi', 'tanu', 'kao', 'rin', 'mizu', 'jihan'], q = start(), g = q.game, bath = (x, y) => ({ t: 'bath', x, y, w: 8, d: 4, r: 0, c: 0, rim: 'hinoki', round: 0 });
+  for (const [cat, l] of [['set', ['あらい場', 'かけ湯', '着がえだな', 'かさの休み台', 'ベンチ', '牛にゅう台', '水飲み台', '自はん機', 'せんぷうき', 'マッサージ', 'ピンポン台']], ['kaza', ['ししおどし', '灯ろうの庭', 'こいの池', 'たぬき', '顔出しパネル', 'ふうりん']]]) { q.click(`[data-cat="${cat}"]`); const now = [...q.win.document.querySelectorAll("#cards .b")].map(b => b.getAttribute('aria-label')); ok(now.join() === l.join(), 'カードのならび ' + cat + ' ' + now.length); ok(now.every(n => n.length <= 6), '名前は6文字まで'); }
+  const pos = [[1, 6], [5, 6], [8, 6], [12, 6], [1, 11], [6, 11], [9, 11], [13, 11], [15, 14], [2, 14]], used = new Set(); let pair = 0;
   for (const r of [0, 1, 2, 3]) {
-    g.loadInn({ gw: 18, gd: 16, floor: 's'.repeat(288), objs: [bath(0, 0), bath(9, 0), ...NEW.map((t, i) => ({ t, x: pos[i][0], y: pos[i][1], r, c: 0 }))] }); ok(g.S.objs.length === 10, 'ぜんぶ置ける ' + r);
-    for (let i = 0; i < 1600 && !(i > 300 && used.size === 8 * (r + 1) && pair > r); i++) { q.run(.5); if (i % 25 === 0) g.render(); const l = g.guests.filter(e => e.at && e.st === 'stay'); for (const e of l) if (NEW.includes(e.at.t)) used.add(e.at.t + r); if (l.filter(e => e.at.t === 'pon').length > 1) pair = r + 1; }
+    g.loadInn({ gw: 18, gd: 16, floor: 's'.repeat(288), objs: [bath(0, 0), bath(9, 0), ...NEW.map((t, i) => ({ t, x: pos[i][0], y: pos[i][1], r, c: 0 }))] }); ok(g.S.objs.length === 12, 'ぜんぶ置ける ' + r);
+    for (let i = 0; i < 1600 && !(i > 300 && used.size === 10 * (r + 1) && pair > r); i++) { q.run(.5); if (i % 25 === 0) g.render(); const l = g.guests.filter(e => e.at && e.st === 'stay'); for (const e of l) if (NEW.includes(e.at.t)) used.add(e.at.t + r); if (l.filter(e => e.at.t === 'pon').length > 1) pair = r + 1; }
   }
-  ok(used.size === 32, '8つとも、どの向きでもお客さんが使う ' + used.size); ok(pair === 4, 'ピンポンは2人で打ち合う'); for (const w of ['rain', 'thunder', 'snow', 'blizz', 'cloud', 'sun']) { q.click('#wx'); q.click(`[data-wx="${w}"]`); q.run(6); g.render(); } q.toki('yoru'); q.run(3); g.render(); ok(!q.errors.length, '昼も夜も、どの天気でも動く');
+  ok(used.size === 40, '10こぜんぶ、どの向きでもお客さんが使う ' + used.size); ok(pair === 4, 'ピンポンは2人で打ち合う'); for (const w of ['rain', 'thunder', 'snow', 'blizz', 'cloud', 'sun']) { q.click('#wx'); q.click(`[data-wx="${w}"]`); q.run(6); g.render(); } q.toki('yoru'); q.run(3); g.render(); ok(!q.errors.length, '昼も夜も、どの天気でも動く');
   // 1つずつ置いて、回して、もどして、開き直す
-  const y = start(), h = y.game; h.loadInn({ gw: 18, gd: 16, floor: 's'.repeat(288), objs: [] }); for (const t of NEW) { y.click(`[data-cat="${['gyu', 'fan', 'momi', 'pon'].includes(t) ? 'set' : 'kaza'}"]`); y.card({ gyu: '牛にゅう台', fan: 'せんぷうき', momi: 'マッサージ', pon: 'ピンポン台', koi: 'こいの池', tanu: 'たぬき', kao: '顔出しパネル', rin: 'ふうりん' }[t]); y.click('[data-act="turn"]'); y.click('[data-act="done"]'); }
+  const y = start(), h = y.game; h.loadInn({ gw: 18, gd: 16, floor: 's'.repeat(288), objs: [] }); for (const t of NEW) { y.click(`[data-cat="${['gyu', 'fan', 'momi', 'pon', 'mizu', 'jihan'].includes(t) ? 'set' : 'kaza'}"]`); y.card({ gyu: '牛にゅう台', fan: 'せんぷうき', momi: 'マッサージ', pon: 'ピンポン台', koi: 'こいの池', tanu: 'たぬき', kao: '顔出しパネル', rin: 'ふうりん', mizu: '水飲み台', jihan: '自はん機' }[t]); y.click('[data-act="turn"]'); y.click('[data-act="done"]'); }
   const list = z => z.game.S.objs.map(e => [e.t, e.x, e.y, e.r, e.c].join()).sort().join(' '); ok(NEW.every(t => h.S.objs.some(e => e.t === t && e.r === 3)), '1つずつ置いて回せる'); y.click('#undo'); y.click('#redo'); const now = list(y); await wait(30); y.run(1); ok(list(start({ saved: y.saved() })) === now, '開き直しても残る'); ok(!y.errors.length, 'まちがいが出ない');
 }
 
@@ -231,6 +231,11 @@ for (const [w, h] of [[375, 553], [390, 664], [430, 932], [320, 460], [667, 331]
   q.toki('hiru'); q.run(400); ok(g.light[0] === 0 && g.light[1] === 0 && JSON.parse(q.saved()).inns[g.store.cur].toki === 'hiru', '昼にとめると、ずっと昼'); const s2 = start({ saved: q.saved() }); s2.run(300); ok(s2.game.S.toki === 'hiru' && s2.game.light[0] === 0, '開き直しても昼のまま');
   q.toki('yoru'); q.run(2); ok(JSON.parse(q.saved()).inns[g.store.cur].night === 1 && g.light[0] === 1, '夜にとめると、前の版でも夜'); q.toki('auto'); q.run(1); ok(g.light[0] === 1, 'おまかせにもどしても、今の時間から続く'); ok(!('toki' in JSON.parse(q.saved()).inns[g.store.cur]), 'おまかせは、前と同じ形でほぞんする'); q.click('#camera'); ok(q.$('photo').open, '夜の写真'); q.$('photo').close();
   q.click('#house'); q.click('#newEmpty'); ok(g.S.wx === 'auto' && g.S.toki === 'auto' && g.weather === 'sun', '新しい宿は、天気も時間もおまかせ。はじめは晴れ'); q.click('#wx'); q.click('#night'); ok(q.$('wxpop').hidden && !q.$('tokipop').hidden, '天気と時間のまどは、かさならない'); ok(!q.errors.length, 'まちがいなし');
+}
+
+{ // 自はん機のまどは、昼より夜の方が、まわりより明るい
+  const q = start(), g = q.game; g.loadInn({ gw: 10, gd: 10, toki: 'yoru', floor: 'g'.repeat(100), objs: [{ t: 'jihan', x: 4, y: 4, r: 0, c: 1 }] }); q.run(1); g.guests.length = 0; g.render(); const d = q.$('cv').getContext('2d').getImageData(0, 0, 2360, 1200).data, sum = (x, y, z) => { const [a, b] = q.at(x, y, z), n = (Math.round(b * 2) * 2360 + Math.round(a * 2)) * 4; return d[n] + d[n + 1] + d[n + 2]; };
+  let lit = 0; for (let z = 15; z < 29; z++) for (let x = 0; x < 11; x++) lit = Math.max(lit, sum(4.2 + x / 16, 4.8, z)); ok(lit > sum(8.5, 1.5, 0) + 150, '夜に、まどが光る ' + lit); ok(JSON.parse(JSON.stringify(g.S.objs[0])).c === 1, '色をえらべる');
 }
 
 // でたらめに遊んでも、物が重なったり止まったりしない
