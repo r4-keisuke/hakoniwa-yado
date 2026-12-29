@@ -4,13 +4,23 @@ import { createCanvas } from '@napi-rs/canvas';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
 const page = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
-const PEEK = `window.game={get S(){return S},get sel(){return sel},get guests(){return guests},get store(){return store},get GW(){return GW},get GD(){return GD},get weather(){return wxNow},view,frame,loadInn,pick(o){sel=o;pop='';refresh()},step,render,P,fits,dimOf,rectOf,handles,isRoom,KINDS,person,snap,changed:after};\n`;
+const PEEK = `window.game={get S(){return S},get sel(){return sel},get guests(){return guests},get store(){return store},get GW(){return GW},get GD(){return GD},get weather(){return wxNow},view,frame,loadInn,pick(o){sel=o;pop='';refresh()},step,render,P,fits,dimOf,rectOf,handles,isRoom,KINDS,person,snap,changed:after,whose};\n`;
+// 試験に使う小さな宿。だれでも入れる内湯が1つと、外の湯が1つ
+export function niwa() {
+  const GW = 16, GD = 16;
+  const f = Array(GW * GD).fill('g'), fill = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) f[y * GW + x] = c; };
+  fill(3, 8, 4, 15, 's'); fill(5, 10, 8, 10, 's'); fill(8, 1, 15, 8, 'j'); fill(9, 9, 9, 10, 's');
+  return { name: 'ぽかぽかの宿', night: 0, floor: f.join(''), objs: [
+    { t: 'room', x: 0, y: 0, w: 8, d: 8, r: 0, c: 1, wall: 2, f: 't' }, { t: 'bath', x: 2, y: 0, w: 5, d: 3, r: 0, c: 0, rim: 'hinoki', round: 0 }, { t: 'arai', x: 0, y: 3, r: 1, c: 0 }, { t: 'kake', x: 7, y: 4, r: 0, c: 0 },
+    { t: 'bath', x: 9, y: 3, w: 6, d: 5, r: 0, c: 0, rim: 'rock', round: 1 }, ...[9, 10, 11, 12, 13, 14].map(x => ({ t: 'kabe', x, y: 0, r: 0, c: 4 })), { t: 'sakura', x: 15, y: 2, r: 0, c: 0 }, { t: 'momiji', x: 15, y: 8, r: 0, c: 0 }, { t: 'toro', x: 8, y: 2, r: 0, c: 0 },
+    { t: 'mon', x: 3, y: 13, r: 0, c: 1 }, { t: 'kasa', x: 6, y: 12, r: 0, c: 0 }, { t: 'house', st: 'kyaku', x: 11, y: 11, w: 4, d: 3, r: 0, fl: 1, roof: 2, c: 1 }, { t: 'matsu', x: 1, y: 11, r: 0, c: 0 }, { t: 'shiba', x: 9, y: 11, r: 0, c: 0 }, { t: 'cho', x: 1, y: 14, r: 0, c: 0 } ] };
+}
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 
-export function start({ w = 1180, h = 600, saved = null, other = {}, view = null } = {}) {
+export function start({ w = 1180, h = 600, saved = null, other = {}, view = null, first = false } = {}) {   // first: はじめて開いた人の宿のまま
   const errors = [], vc = new VirtualConsole(); vc.on('jsdomError', e => errors.push(String(e.detail || e))); vc.on('error', e => errors.push(String(e)));
   if (!page.includes('\nboot();')) throw Error('boot() が見つからない');
-  const { window: win } = new JSDOM(page.replace('\nboot();', () => '\nboot();\n' + PEEK), {
+  const { window: win } = new JSDOM((first ? page : page.replaceAll('loadInn(sample())', () => `loadInn(${JSON.stringify(niwa())})`)).replace('\nboot();', () => '\nboot();\n' + PEEK), {
     runScripts: 'dangerously', url: 'https://example.test/sub/', virtualConsole: vc, beforeParse(win) {
       Object.assign(win, { innerWidth: w, innerHeight: h, devicePixelRatio: 2, TextEncoder, TextDecoder, Response, CompressionStream, DecompressionStream, Uint8Array, Blob, File, requestAnimationFrame() {} });
       if (view) win.visualViewport = view;
