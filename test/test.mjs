@@ -1,0 +1,83 @@
+// npm test: 作る、保存する、うつす、電波なしで開く、新しい版に入れかわる、をためす
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname } from 'node:path';
+import vm from 'node:vm';
+import { build } from '../tools/build.mjs';
+import { start, wait } from './play.mjs';
+
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('ok', m); };
+const doc = p => new URL('../docs/' + p, import.meta.url), html = readFileSync(doc('index.html'), 'utf8');
+
+// 画面のファイル
+const made = build(); ok(made.html === html && made.sw === readFileSync(doc('sw.js'), 'utf8'), 'docs/ は src/ から作った最新のもの');
+ok(!/(?:https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}/i.test(html), '外の住所から何も読みこまない');
+for (const m of html.matchAll(/(?:href|src)="(\.\/[^"]+)"|url\((\.\/[^)]+)\)/g)) assert.ok(existsSync(doc(m[1] || m[2])), m[0]);
+const mf = JSON.parse(readFileSync(doc('manifest.webmanifest'), 'utf8')); ok(mf.start_url === './' && mf.scope === './' && mf.icons.every(i => { const p = readFileSync(doc(i.src)); return i.sizes === p.readUInt32BE(16) + 'x' + p.readUInt32BE(20); }), 'アプリの設定とアイコン');
+
+// 作る
+const a = start(), g = a.game; a.click('#house'); a.click('#newEmpty'); ok(g.S.objs.length === 0, '何もない庭');
+a.card('ひのき'); const bath = g.sel; ok(bath?.t === 'bath' && bath.w === 4 && bath.d === 3, '品物をおすと庭に出る');
+a.drag(a.at(bath.x + 4, bath.y + 3), a.at(bath.x + 6, bath.y + 4)); ok(bath.w === 6 && bath.d === 4, '角を引くと大きくなる');
+a.drag(a.at(bath.x + 1.5, bath.y + 1.5), a.at(3.5, 3.5)); ok(bath.x === 2 && bath.y === 2, '指で動く');
+a.click('[data-part="c"]'); a.click('[data-v="4"]'); ok(bath.c === 4, '湯の色が変わる'); a.click('[data-act="back"]'); a.click('[data-act="turn"]'); ok(bath.w === 4 && bath.d === 6, '回る');
+a.click('[data-act="del"]'); ok(!g.S.objs.length, '消える'); a.click('#undo'); ok(g.S.objs.length === 1, 'もどせる');
+a.click('[data-cat="house"]'); a.card('客室'); a.click('[data-act="done"]'); a.click('#gsize2'); a.click('[data-g="w"][data-v="1"]'); a.click('#gdone'); ok(g.GW === 17, '庭が広がる');
+a.click('#night'); a.click('#wx'); a.click('[data-wx="snow"]'); ok(g.S.night === 1 && g.weather === 'snow', '夜と天気'); a.run(60); g.render(); ok(g.guests.length >= 2, 'お客さんが来る ' + g.guests.length + '人');
+
+// 保存
+await wait(30); const b = start({ saved: a.saved() }); ok(b.game.S.objs.length === 2 && b.game.S.wx === 'snow' && b.game.GW === 17, '開き直しても宿が残る');
+const old = start({ saved: JSON.stringify({ cur: 'q', inns: { q: { name: '前の宿', floor: 's'.repeat(256), objs: '[{"t":"sakura","x":15,"y":15,"r":0,"c":0}]', t: 1 } } }) }); ok(old.game.GW === 16 && old.game.S.objs.length === 1 && old.game.S.wx === 'sun', '前の形の宿も開く');
+const broken = start({ saved: '{"cur":"q","inns":{"q":{"name":5,"floor":"x","objs":"[{\\"t\\":\\"room\\",\\"w\\":9999},null,5]"}}}' }); ok(!broken.errors.length, 'こわれたデータでも止まらない');
+
+// ひかえ: 書き出して、別の機器で開く。今ある宿は変えない
+const open = async q => { q.click('#more'); q.click('#move'); await wait(60); }, pick = async (q, f) => { Object.defineProperty(q.$('file'), 'files', { value: [f], configurable: true }); q.$('file').onchange(); await wait(80); };
+let file = null; a.win.navigator.canShare = () => true; a.win.navigator.share = async o => { file = o.files[0]; }; await open(a); a.click('#fileOut'); await wait(20); ok(file && (await file.text()).startsWith('YADO1:'), 'ファイルに書き出す ' + file.size + '字');
+const c = start(); c.click('#house'); c.click('#newEmpty'); c.card('岩'); c.click('[data-act="done"]'); await open(c); const mine = c.game.store.cur, inns = () => Object.keys(c.game.store.inns).length, k = inns(), before = c.game.store.inns[mine].objs;
+for (const bad of [new File(['こわれたファイル'], 'a.txt'), new File([(await file.text()).slice(0, 150)], 'b.txt'), new File([new Uint8Array(5000)], 'c.png'), new File([], 'd.txt')]) await pick(c, bad); ok(inns() === k && c.game.store.cur === mine, 'こわれたファイルでは何も変わらない');
+await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, 'ファイルを開くと宿がふえ、前の宿はそのまま'); const k2 = inns(); await open(c); await pick(c, file); ok(inns() === k2, '2回開いてもふえない');
+
+// 部屋を動かすと中の物もついてくる。行き先の物と重なるなら動かさない(前は重なって、次に開いたとき片方が消えた)
+{
+  const q = start(), g = q.game; g.loadInn({ gw: 16, gd: 16, floor: 'g'.repeat(256), objs: [{ t: 'room', x: 0, y: 8, w: 6, d: 5, r: 0, c: 0, wall: 1, f: 't' }, { t: 'matsu', x: 1, y: 11, r: 0, c: 0 }, { t: 'cho', x: 1, y: 14, r: 0, c: 0 }] });
+  const room = g.S.objs.find(o => o.t === 'room'), pos = () => g.S.objs.map(o => [o.t, o.x, o.y].join()).join(' '), was = pos(), P = g.P; const go = n => { const from = P(room.x + 4.5, room.y + 1.5), to = P(room.x + 4.5, room.y + 1.5 + n); q.drag(from, from, 0); q.drag(from, to, 6); };
+  go(3); ok(pos() === was, '部屋の中の物が、ほかの物と重なる所へは動かない'); go(-3); ok(pos() !== was && g.S.objs.every(o => g.fits(o, g.S.objs)), 'あいた所へは、中の物ごと動く');
+}
+
+// どのボタンにも、いつも見える短い名前がある
+{
+  const q = start(), named = e => [...e].every(b => { const t = b.querySelector('span')?.textContent.trim() || ''; return t && t.length <= 6; });
+  for (const b of q.$('tabs').children) { q.click(b); assert.ok(named(q.$('cards').children), b.textContent); } ok(named(q.$('tabs').children), '種類と品物の名前が、いつも出ている(6文字まで)');
+  for (const o of q.game.S.objs.slice()) { q.game.pick(o); assert.ok(named(q.$('panel').querySelectorAll('button')), o.t); for (const b of q.$('panel').querySelectorAll('[data-part]')) { q.click(`[data-part="${b.dataset.part}"]`); assert.ok(named(q.$('panel').querySelectorAll('button')), o.t + b.dataset.part); q.click('[data-act=back]'); } } ok(true, '変える所、色、形の名前も出ている');
+  ok(named(q.win.document.querySelectorAll('.bar .b')) && q.win.document.querySelectorAll('.dn em').length === 4, '上のボタンにも名前がある');
+}
+
+// でたらめに遊んでも、物が重なったり止まったりしない
+for (const [w, h] of [[1180, 600], [820, 1000], [390, 700]]) {
+  const q = start({ w, h }), R = Math.random, seen = l => [...l].filter(e => !e.closest('[hidden]')); 
+  for (let i = 0; i < 300; i++) { const z = R(), one = l => l.length && l[R() * l.length | 0].click(); if (z < .15) one(seen(q.win.document.querySelectorAll('#tabs button,#gsize2,#night,#wxpop button'))); else if (z < .4) one(seen(q.$('cards').children)); else if (z < .7) q.drag([R() * w, R() * h], [R() * w, R() * h], 4); else if (z < .75) q.click('#undo'); else if (z < .95) one(seen(q.$('panel').querySelectorAll('button'))); else { q.run(1); if (q.$('gpanel').hidden === false) q.click('#gdone'); } if (i % 30 === 0) q.game.render(); for (const o of q.game.S.objs) assert.ok(q.game.fits(o, q.game.S.objs)); }
+  ok(!q.errors.length, `でたらめに300回 ${w}×${h} ` + q.errors.slice(0, 1));
+}
+ok(![a, b, c, old].some(q => q.errors.length), 'まちがいが出ていない');
+
+// 電波なしと、新しい版。同じ住所に別のサイトが並ぶ置き方(/hakoniwa-yado/)で確かめる
+const type = { '.html': 'text/html', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }; let page = html, code = 200, slow = false;
+const server = createServer(async (q, r) => { if (slow) await wait(5000); const p = new URL(q.url, 'http://x').pathname; if (p === '/hakoniwa-yado/' || p === '/hakoniwa-yado/index.html') { r.writeHead(code, { 'content-type': 'text/html' }); return r.end(page); } const f = p.startsWith('/hakoniwa-yado/') && doc(p.slice('/hakoniwa-yado/'.length)); if (!f || !existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': type[extname(p)] || 'text/plain' }); r.end(readFileSync(f)); });
+await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${server.address().port}/hakoniwa-yado/`, boxes = new Map([['hakoniwa-yado-old', new Map()], ['other-app', new Map()]]);
+const key = (q, cut) => { const u = new URL(typeof q === 'string' ? q : q.url, base); if (cut) u.search = ''; return u.href; };
+const caches = { async open(name) { if (!boxes.has(name)) boxes.set(name, new Map()); const m = boxes.get(name); return { async addAll(l) { for (const q of l) { const r = await fetch(q); if (!r.ok) throw Error(q.url); m.set(key(q), r); } }, async put(q, r) { m.set(key(q), r); }, async match(q, o) { return m.get(key(q, o?.ignoreSearch))?.clone(); } }; }, keys: async () => [...boxes.keys()], delete: async k => boxes.delete(k) };
+const on = {}, self = { addEventListener: (t, f) => { on[t] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {} }, registration: { scope: base } };
+vm.runInNewContext(readFileSync(doc('sw.js'), 'utf8'), { self, caches, URL, fetch, setTimeout, location: new URL(base), Request: class extends Request { constructor(u, o) { super(new URL(u, base), o); } } });
+const fire = async (t, e = {}) => { let p; on[t]({ ...e, waitUntil: x => { p = x; }, respondWith: x => { p = x; } }); return p; }, get = (u, mode = 'no-cors') => fire('fetch', { request: { url: new URL(u, base).href, method: 'GET', mode } }), body = async () => (await get('./', 'navigate')).text();
+await fire('install'); await fire('activate'); ok(!boxes.has('hakoniwa-yado-old') && boxes.has('other-app'), '前の版の控えだけを消す'); ok(await body() === html, 'つながっているとき');
+const next = html.replace('</title>', ' 2</title>'); page = next; ok(await body() === next, '次に開くと新しい版になる'); page = 'x'; code = 500; ok(await body() === next, '置き場所がこわれていても、前の画面で開く'); code = 200; page = next; slow = true; const t = Date.now(); ok(await body() === next && Date.now() - t < 4000, '電波が悪くても3秒で開く');
+// となりのサイト(同じ住所の別の階層)には手を出さない。アプリの名前や入口は、この階層の中におさまる
+const man = JSON.parse(readFileSync(doc('manifest.webmanifest'), 'utf8')), at = u => new URL(u, base + 'manifest.webmanifest').href;
+ok(at(man.start_url) === base && at(man.scope) === base && man.icons.every(i => at(i.src).startsWith(base)), '入口もアイコンも、この階層の中');
+ok(man.id === undefined || new URL(man.id, new URL(base).origin).href.startsWith(base), 'アプリの見分けが、となりのサイトとぶつからない');
+ok(![...html.matchAll(/(?:src|href)="(\/[^"]*)"/g)].length, '上の階層から始まる行き先がない');
+ok(await get('/other-site/', 'navigate') === undefined && await get('/other-site/a.png') === undefined, 'となりのサイトの読みこみは、そのまま通す');
+{ const q = start({ other: { 'other-site': 'x' } }); q.card('岩'); ok(q.win.localStorage.getItem('other-site') === 'x' && Object.keys(q.win.localStorage).every(k => k === 'other-site' || k.startsWith('onsen-yado.')), 'ほぞんの名前は、このゲームだけのもの'); }
+server.close(); server.closeAllConnections(); ok(await body() === next, '電波がなくても開く'); ok((await (await get('./fonts/DotGothic16-Regular.woff2')).arrayBuffer()).byteLength > 3e5, '電波がなくても文字が出る');
+console.log(`${n}こ、ぜんぶ通りました`); process.exit(0);

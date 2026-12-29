@@ -1,0 +1,224 @@
+// はこにわ温泉宿: ドット絵のもとになる形
+// 1マス = 16×16の小さな粒。粒を積んで形を作り、ななめ上から1粒ずつ点に写す。だから全部が本物のドット絵になる。
+'use strict';
+const Q = 16;
+const hexc = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const pack = (r, g, b) => (255 << 24 | (b & 255) << 16 | (g & 255) << 8 | r & 255) >>> 0;
+const INK = hexc('#3b2447'), COOL = hexc('#4a3f8c');
+const ramps = new Map();
+// 1つの色から、上・左・右・ふちの4色を作る
+function ramp(hex) {
+  let r = ramps.get(hex); if (r) return r; const c = hexc(hex), m = (t, k = COOL) => pack(...c.map((v, i) => Math.round(v + (k[i] - v) * t)));
+  r = [m(0), m(.15), m(.34), m(.62, INK)]; ramps.set(hex, r); return r;
+}
+const hash = (a, b = 0, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const F = { water: 1, fall: 2, lit: 4 };
+
+class Vox {
+  constructor(w, d, r = 0, h = 64) {                // w,dは回す前のマス数
+    this.w = w * Q; this.d = d * Q; this.r = r; this.h = h; this.pad = 6;
+    [this.W, this.D] = r % 2 ? [this.d, this.w] : [this.w, this.d]; this.SX = this.W + 12; this.SY = this.D + 12;
+    this.c = new Array(this.SX * this.SY * h); this.f = new Uint8Array(this.SX * this.SY * h);
+  }
+  at(i, j) { const { w, d, r } = this; return r === 0 ? [i, j] : r === 1 ? [j, w - 1 - i] : r === 2 ? [w - 1 - i, d - 1 - j] : [d - 1 - j, i]; }
+  set(i, j, k, c, f = 0) { if (k < 0 || k >= this.h || !c) return; const [x, y] = this.at(i, j), X = x + 6, Y = y + 6; if (X < 0 || Y < 0 || X >= this.SX || Y >= this.SY) return; const n = (k * this.SY + Y) * this.SX + X; this.c[n] = c; this.f[n] = f; }
+  box(i0, j0, k0, w, d, h, c, f) { const g = typeof c === 'function' ? c : null; for (let k = k0; k < k0 + h; k++) for (let j = j0; j < j0 + d; j++) for (let i = i0; i < i0 + w; i++) this.set(i, j, k, g ? g(i, j, k) : c, f); }
+  ball(ci, cj, ck, r, c, rz = r, f) { const g = typeof c === 'function' ? c : null; for (let k = Math.max(0, Math.floor(ck - rz)); k <= ck + rz; k++) for (let j = Math.floor(cj - r); j <= cj + r; j++) for (let i = Math.floor(ci - r); i <= ci + r; i++) if (((i - ci) / r) ** 2 + ((j - cj) / r) ** 2 + ((k - ck) / rz) ** 2 <= 1) this.set(i, j, k, g ? g(i, j, k) : c, f); }
+  cyl(ci, cj, k0, r, h, c, r2 = r, f) { const g = typeof c === 'function' ? c : null; for (let k = 0; k < h; k++) { const R = r + (r2 - r) * k / Math.max(1, h - 1); for (let j = Math.floor(cj - R); j <= cj + R; j++) for (let i = Math.floor(ci - R); i <= ci + R; i++) if ((i - ci) ** 2 + (j - cj) ** 2 <= R * R) this.set(i, j, k0 + k, g ? g(i, j, k0 + k) : c, f); } }
+  clear(i0, j0, k0, w, d, h) { for (let k = k0; k < k0 + h; k++) for (let j = j0; j < j0 + d; j++) for (let i = i0; i < i0 + w; i++) { const [x, y] = this.at(i, j); this.c[(k * this.SY + y + 6) * this.SX + x + 6] = undefined; } }
+  // 粒 → 点。dは奥行き(大きいほど手前)
+  render() {
+    const { SX, SY, h, c, f } = this, ox = SY + 1, oy = h, w = SX + SY + 2, H = ((SX + SY) >> 1) + h + 3;
+    const col = new Uint32Array(w * H), dep = new Int16Array(w * H).fill(-999), flg = new Uint8Array(w * H), edge = new Uint32Array(w * H);
+    const px = (x, y, d, C, e, fl) => { const n = y * w + x; if (d >= dep[n]) { dep[n] = d; col[n] = C; edge[n] = e; flg[n] = fl; } };
+    for (let k = 0; k < h; k++) for (let j = 0; j < SY; j++) for (let i = 0; i < SX; i++) {
+      const n = (k * SY + j) * SX + i, C = c[n]; if (!C) continue;
+      const up = k + 1 < h && c[n + SX * SY], lf = j + 1 < SY && c[n + SX], rt = i + 1 < SX && c[n + 1]; if (up && lf && rt) continue;
+      const [a, b, q, e] = ramp(C), x = i - j + ox, y = ((i + j) >> 1) - k + oy, d = i + j + k, fl = f[n];
+      if (!up) { px(x - 1, y, d, a, e, fl); px(x, y, d, a, e, fl); }
+      px(x - 1, y + 1, d, lf ? (up ? q : a) : b, e, fl & ~1 | (up ? 0 : fl & 1)); px(x, y + 1, d, rt ? (up ? b : a) : q, e, fl & ~1 | (up ? 0 : fl & 1));
+    }
+    const out = col.slice();                         // ふちどり
+    for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) { const n = y * w + x; if (!col[n] || flg[n] & 3) continue; const D = dep[n], far = m => !col[m] || D - dep[m] > 9; if ((x && far(n - 1)) || (x + 1 < w && far(n + 1)) || (y && far(n - w)) || (y + 1 < H && !col[n + w])) out[n] = edge[n]; }
+    return { w, h: H, ox, oy: oy + 6, dd: -12, col: out, dep, flg };
+  }
+}
+
+// ---- 素材の模様 ----
+const M = {
+  hinoki: (i, j, k) => { const p = (i + 8) % 32 < 1; return p ? '#c98f4e' : hash(i >> 3, j, k) > .82 ? '#ecbd7a' : '#f5cf92'; },
+  wood: (i, j, k) => j % 5 === 0 ? '#9c6236' : hash(i >> 2, j, k) > .8 ? '#c08147' : '#cd8f52',
+  dark: (i, j, k) => hash(i, j >> 1, k >> 2) > .8 ? '#7a4a30' : '#8a5638',
+  rock: s => { const c = ['#a3a6b3', '#bfbdb6', '#8a8ea2'][s % 3], a = lighter(c, .16), b = lighter(c, -.12); return (i, j, k) => { const n = hash(i >> 2, j >> 2, (k >> 1) + s); return n > .88 ? a : n < .1 ? b : c; }; },
+  stone: (i, j, k) => (i + (j >> 3) % 2 * 5) % 10 === 0 || j % 8 === 0 ? '#8d8f9e' : hash(i >> 1, j >> 1, k) > .85 ? '#c6c6c8' : '#b5b6bc',
+  tile: (i, j, k) => (i % 4 === 0 || (j + k) % 4 === 0) ? '#b9d3e6' : ((i >> 2) + ((j + k) >> 2)) % 2 ? '#ffffff' : '#74b7e8',
+  granite: (i, j, k) => { const n = hash(i, j, k); return n > .9 ? '#8b86a0' : n < .1 ? '#4d4862' : '#645e78'; },
+  moss: (i, j, k) => hash(i >> 1, j >> 1, k) > .6 ? '#7ec25a' : '#66ab4d',
+  leaf: (a, b) => (i, j, k) => hash(i >> 1, j >> 1, k >> 1) > .62 ? b : a,
+};
+const WATERS = ['#5fcdeb', '#bfeee4', '#8fdc9c', '#ffb48f', '#ffd95e', '#b9a4f0'], WNAME = ['とうめい', 'にごり湯', '緑の湯', '赤湯', 'ゆず湯', 'ラベンダー'];
+const RIMS = { hinoki: { name: 'ひのき', f: M.hinoki, t: 4, h: 7 }, rock: { name: '岩', f: null, t: 6, h: 5 }, tile: { name: 'タイル', f: M.tile, t: 4, h: 6 }, granite: { name: '黒い石', f: M.granite, t: 5, h: 6 }, stone: { name: '石だたみ', f: M.stone, t: 6, h: 4 } };
+function lighter(hex, t) { const c = hexc(hex), k = t > 0 ? 255 : 40; t = Math.abs(t); return '#' + c.map(v => Math.round(v + (k - v) * t).toString(16).padStart(2, '0')).join(''); }
+
+// ---- 湯ぶね: 大きさ・形・ふちを自由に ----
+// rは湯口の向き(0 奥 → 右 → 手前 → 左)
+function edgeDist(i, j, W, D, round) { const m = 1.5, R = round ? Math.min(W, D) / 2 - m : 2, x = Math.abs(i + .5 - W / 2) - (W / 2 - m - R), y = Math.abs(j + .5 - D / 2) - (D / 2 - m - R); return R - Math.hypot(Math.max(x, 0), Math.max(y, 0)) - Math.min(Math.max(x, y), 0); }
+function bathVox(o) {
+  const v = new Vox(o.w, o.d, 0, 40), W = o.w * Q, D = o.d * Q, R = RIMS[o.rim], wl = Math.max(2, R.h - 2), wc = WATERS[o.c] || WATERS[0], wL = lighter(wc, .32), wD = lighter(wc, -.12);
+  for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
+    const e = edgeDist(i, j, W, D, o.round); if (e < 0) continue;
+    if (e < R.t) { if (o.rim === 'rock') v.box(i, j, 0, 1, 1, 2, '#b8a88e'); else for (let k = 0; k < R.h; k++) v.set(i, j, k, k === R.h - 1 && e < 1 ? lighter(R.f(i, j, k), .25) : R.f(i, j, k)); }
+    if (e >= (o.rim === 'rock' ? 3 : R.t)) { v.box(i, j, 0, 1, 1, wl - 1, wc); v.set(i, j, wl - 1, e < R.t + 1.4 ? '#ffffff' : e < R.t + 6 ? wL : hash(i >> 2, j >> 1) > .9 ? wL : hash(i >> 2, j >> 1, 4) > .92 ? wD : wc, F.water); }
+  }
+  if (o.rim === 'rock') {                            // ふちに岩をならべる
+    let last = null, n = 0; const P = [], steps = 4 * (W + D); const cx = W / 2, cy = D / 2;
+    for (let s = 0; s < steps; s++) { const a = s / steps * Math.PI * 2; let lo = 0, hi = Math.hypot(W, D); for (let t = 0; t < 14; t++) { const m = (lo + hi) / 2; edgeDist(cx + Math.cos(a) * m - .5, cy + Math.sin(a) * m - .5, W, D, o.round) > 4.2 ? lo = m : hi = m; } P.push([cx + Math.cos(a) * lo, cy + Math.sin(a) * lo]); }
+    for (const p of P) { if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < last[2] * 1.45) continue; const r = 3.6 + hash(n, W, D) * 2.6; if (P.length && n && Math.hypot(p[0] - P[0][0], p[1] - P[0][1]) < 5) continue; const big = hash(n, 7, W + D) > .8; v.ball(p[0], p[1], r * .45, r + (big ? 1.2 : 0), M.rock(n), r * (big ? 1.5 : 1)); if (hash(n, 3) > .72) v.ball(p[0] + 1, p[1] - 2, r * 1.1, 2.2, M.moss, 1.5); last = [...p, r]; n++; }
+  }
+  // 湯口
+  const s = o.r, mx = s % 2 ? (s === 1 ? W - 5 : 4) : W / 2 | 0, my = s % 2 ? D / 2 | 0 : (s === 0 ? 4 : D - 5), dx = [0, -1, 0, 1][s], dy = [1, 0, -1, 0][s], top = wl + 8;
+  const wide = (k, a, b, c, f) => { for (let q = -a; q <= a; q++) v.set(mx + dx * b + (dy ? q : 0), my + dy * b + (dx ? q : 0), k, c, f); };
+  if (o.rim === 'rock') { v.ball(mx - dx, my - dy, 5, 5.5, M.rock(1), 8); } else for (let k = 0; k < top - 1; k++) for (let b = -2; b < 2; b++) wide(k, 3, b, o.rim === 'hinoki' ? M.dark(b, k, k) : lighter('#8c8a9c', hash(b, k) * .2));
+  for (let b = -1; b < 6; b++) { wide(top - 1, 2, b, '#8a5638'); wide(top, 1, b, '#d6f6ff', F.fall); }
+  for (let k = wl; k <= top; k++) wide(k, 1, 6, k % 2 ? '#ffffff' : '#d6f6ff', F.fall); for (const [a, b] of [[-3, 6], [3, 6], [0, 8], [-2, 8], [2, 8]]) v.set(mx + (dy ? a : dx * b), my + (dx ? a : dy * b), wl - 1, '#ffffff', F.water);
+  return v;
+}
+
+// ---- 内湯の部屋: 奥のかべは高く、手前は低くして中を見せる ----
+const WALLS = ['木のかべ', 'タイルのかべ', '山の絵', '大きなまど'];
+const WH = 32;
+function wallFn(style, L) {                          // u:かべにそった位置 k:高さ L:長さ
+  if (style === 0) return (u, k) => k >= WH - 3 || k < 3 ? '#8a5638' : u % 8 === 0 ? '#b97a45' : k % 13 === 0 ? '#c4854c' : hash(u >> 3, k >> 2) > .8 ? '#d99e60' : '#e2aa6c';
+  if (style === 1) return (u, k) => k >= WH - 3 ? '#8a5638' : k < 16 ? (u % 5 === 0 || k % 5 === 0 ? '#b9d3e6' : ((u / 5 | 0) + (k / 5 | 0)) % 4 === 0 ? '#74b7e8' : '#f6fbff') : k < 18 ? '#4b8fd0' : '#fff3da';
+  if (style === 2) return (u, k) => {
+    if (k >= WH - 3) return '#8a5638'; if (k < 6) return u % 5 === 0 || k === 5 ? '#b9d3e6' : '#f6fbff';
+    const x = Math.abs(u - L * .5), top = 26 - x * .5, y2 = 17 - Math.abs(u - L * .5 - 34) * .34, y3 = 16 - Math.abs(u - L * .5 + 36) * .3;
+    if (k < 10) return (u + k * 3) % 11 < 3 && k % 2 ? '#a8e0f6' : '#4a9fdc'; if (k < 11 + (u % 13 < 5 ? 1 : 0)) return '#57b26c';
+    if (k <= top) return k > 20 - (u % 6 < 3 ? 2 : 0) ? '#ffffff' : u < L * .5 ? '#5f82d6' : '#4a68bc'; if (k <= y2 || k <= y3) return '#8fa8e6';
+    if (Math.abs(u - L * .5 + 26) < 6 && k > 21 && k < 24 || Math.abs(u - L * .5 - 24) < 5 && k > 23 && k < 26) return '#ffffff'; return Math.hypot(u - L * .5 - 40, k - 23) < 3.4 ? '#ff7a5c' : '#a9e2f9';
+  };
+  return (u, k) => k >= WH - 3 || k < 8 ? (k === 7 ? '#a86a40' : '#8a5638') : u % 24 < 2 || k === 19 ? '#8a5638' : (u - k + 200) % 24 < 3 ? '#ffffff' : (u + k) % 2 ? null : '#c9effa';
+}
+function doorCells(o) { const s = o.r, L = s % 2 ? o.d : o.w, a = (L - 2) >> 1; return [a, a + 1].map(t => s === 0 ? [o.x + t, o.y + o.d - 1, 0, 1] : s === 1 ? [o.x + o.w - 1, o.y + t, 1, 0] : s === 2 ? [o.x + t, o.y, 0, -1] : [o.x, o.y + t, -1, 0]); }
+function roomVox(o) {
+  const v = new Vox(o.w, o.d, 0, 56), W = o.w * Q, D = o.d * Q, a = wallFn(o.wall, W), b = wallFn(o.wall, D), s = o.r, L = s % 2 ? o.d : o.w, d0 = ((L - 2) >> 1) * Q, inDoor = (side, u) => side === s && u >= d0 && u < d0 + 32;
+  for (let k = 0; k < WH; k++) for (let t = 1; t < 4; t++) { for (let i = -3; i < W; i++) if (!inDoor(2, i)) v.set(i, -t, k, t === 3 ? '#8a5638' : a(Math.max(0, i), k)); for (let j = 0; j < D; j++) if (!inDoor(3, j)) v.set(-t, j, k, t === 3 ? '#8a5638' : b(D - 1 - j, k)); }
+  for (let k = 0; k < 5; k++) for (let t = 0; t < 3; t++) { const c = k === 4 ? '#a86a40' : '#8a5638'; for (let i = -3; i < W + 3; i++) if (!inDoor(0, i)) v.set(i, D + t, k, c); for (let j = -3; j < D; j++) if (!inDoor(1, j)) v.set(W + t, j, k, c); }
+  // 入口ののれん
+  const put = (u, t, k, c) => s === 0 ? v.set(u, D + t, k, c) : s === 1 ? v.set(W + t, u, k, c) : s === 2 ? v.set(u, -1 - t, k, c) : v.set(-1 - t, u, k, c), col = ['#e8503a', '#2f6fc4', '#7a4fb0', '#2f9468'][o.c || 0];
+  for (let k = 0; k < 40; k++) for (let t = 0; t < 3; t++) { for (const u of [d0 - 2, d0 - 1, d0 + 32, d0 + 33]) put(u, t, k, '#8a5638'); if (k > 36) for (let u = d0 - 4; u < d0 + 36; u++) put(u, t, k, '#6d4230'); }
+  const YU = ['..#..#...', '..#..####', '.##.##..#', '.#.#.#..#', '.##..#..#', '.#...#..#', '.#.#.####', '..#..#...', '....##...'];
+  for (let k = 24; k < 37; k++) for (let u = d0; u < d0 + 32; u++) { if ((u - d0) % 11 === 10 && k < 31) continue; const x = u - d0 - 11, y = 35 - k, xx = s === 1 || s === 2 ? 8 - x : x; put(u, 1, k, YU[y]?.[xx] === '#' ? '#ffffff' : k === 24 ? lighter(col, -.2) : col); }
+  return v;
+}
+
+// ---- セット(ひとまとまりで置いて、まるごと回せる)と庭のもの。手前(j大)が正面 ----
+const stool = (v, i, j) => { v.box(i, j, 0, 6, 1, 4, '#e0a860'); v.box(i, j + 4, 0, 6, 1, 4, '#e0a860'); v.box(i, j, 4, 6, 5, 1, '#f5cf92'); };
+const bucket = (v, i, j, k = 0) => { v.cyl(i, j, k, 3, 5, (a, b, c) => c - k === 1 || c - k === 3 ? '#c98f4e' : '#f5cf92', 3.4); v.cyl(i, j, k + 4, 2.2, 1, '#8adff2'); };
+const flower = (v, cols, s = 0) => (i, j, k) => { const n = hash(i, j, k + s); return n > .8 ? cols[2] : n > .45 ? cols[1] : cols[0]; };
+const crown = (v, L, cols) => L.forEach(([i, j, k, r, z], n) => v.ball(i, j, k, r, flower(v, cols, n), z || r));
+const trunk = (v, h, r = 1.8) => v.cyl(8, 8, 0, r, h, (i, j, k) => hash(i, k >> 1) > .7 ? '#6d4230' : '#8a5638', r * .8);
+const lantern = (v, i, j, k = 0) => { v.box(i - 5, j - 5, k, 10, 10, 2, '#a3a5b0'); v.box(i - 2, j - 2, k + 2, 4, 4, 9, '#b5b6bc'); v.box(i - 4, j - 4, k + 11, 8, 8, 2, '#a3a5b0'); v.box(i - 3, j - 3, k + 13, 6, 6, 5, '#ffe58a', F.lit); for (const a of [-3, 2]) for (const b of [-3, 2]) v.box(i + a, j + b, k + 13, 1, 1, 5, '#8d8f9e'); for (let q = 0; q < 5; q++) v.box(i - 6 + q, j - 6 + q, k + 18 + q, 12 - 2 * q, 12 - 2 * q, 1, '#9597a6'); v.box(i - 1, j - 1, k + 23, 2, 2, 2, '#b5b6bc'); };
+const pour = (v, i, j, k0, k1, w = 2) => { for (let k = k0; k < k1; k++) for (let a = 0; a < w; a++) v.set(i + a, j, k, (k + a) % 3 ? '#d6f6ff' : '#ffffff', F.fall); };
+const pool = (v, i0, j0, w, d, k, c, edge = '#ffffff') => { for (let j = j0; j < j0 + d; j++) for (let i = i0; i < i0 + w; i++) v.set(i, j, k, i === i0 || j === j0 || i === i0 + w - 1 || j === j0 + d - 1 ? edge : hash(i >> 2, j >> 1) > .88 ? lighter(c, .32) : c, F.water); };
+const PINK = [['#f58ab4', '#ffb0cf', '#fff0f5'], ['#ef6a9e', '#ff93bd', '#ffd9e8'], ['#ffd3e2', '#fff0f5', '#ffffff']], RED = [['#d9402f', '#f0683c', '#ffa054'], ['#e88a1f', '#fbb23c', '#ffe07a'], ['#5fae4a', '#85c95c', '#c0e67e']], GREEN = [['#2f7d57', '#3f9a65', '#6cc07c'], ['#4f9a3e', '#6db84d', '#9ad867']];
+const CLOTH = ['#e8503a', '#2f6fc4', '#7a4fb0', '#2f9468', '#f0922c'];
+const ITEMS = {
+  arai: { cat: 'set', name: 'あらい場', w: 3, d: 1, spots: [[7, 12, 5], [23, 12, 5], [39, 12, 5]], use: 1, say: ['ごしごし', 'さっぱり！', 'シャンプー！'], make(v, c) {
+      v.box(1, 1, 0, 46, 3, 22, (i, j, k) => k >= 20 ? '#8a5638' : i % 4 === 1 || k % 4 === 0 ? '#b9d3e6' : ((i >> 2) + (k >> 2)) % 3 ? '#ffffff' : ['#74b7e8', '#8fd6a0', '#ffb3a0'][c]);
+      for (let n = 0; n < 3; n++) { const x = 1 + n * 16; v.box(x + 3, 4, 8, 9, 1, 11, '#c98a50'); v.box(x + 4, 4, 9, 7, 2, 9, (i, j, k) => i - x + k === 16 || i - x + k === 17 ? '#ffffff' : '#8fd8f0'); v.box(x + 2, 4, 6, 11, 3, 1, '#e3e6ee'); v.box(x + 7, 4, 7, 1, 3, 1, '#8d8f9e'); v.box(x + 3, 5, 7, 1, 1, 3, '#ff8fa8'); v.box(x + 11, 5, 7, 1, 1, 3, '#7ed08a'); stool(v, x + 3, 9); bucket(v, x + 12, 11); }
+    }, cols: 3 },
+  tsubo: { cat: 'set', name: 'つぼ湯', w: 4, d: 2, bath: 1, water: 1, spots: [[15, 15, 14], [47, 15, 14]], say: ['すっぽり！'], cols: 6, make(v, c) { for (const x of [16, 48]) { v.cyl(x - .5, 15.5, 0, 9, 6, (i, j, k) => hash(i >> 1, j >> 1, k) > .85 ? '#b05f3a' : '#c4704a', 14); v.cyl(x - .5, 15.5, 6, 14, 8, (i, j, k) => k === 10 ? '#8f4a30' : hash(i >> 1, j >> 1, k) > .85 ? '#c97a52' : '#d98a5e', 13); v.cyl(x - .5, 15.5, 14, 13.6, 2, '#eba77a'); v.clear(x - 11, 5, 13, 22, 22, 3); v.cyl(x - .5, 15.5, 13, 13.6, 3, (i, j) => Math.hypot(i - x + .5, j - 15.5) > 10.6 ? '#eba77a' : null); v.cyl(x - .5, 15.5, 13, 10.8, 1, (i, j) => Math.hypot(i - x + .5, j - 15.5) > 9.8 ? '#ffffff' : hash(i >> 2, j >> 1) > .88 ? lighter(WATERS[c], .32) : WATERS[c], F.water); } } },
+  neyu: { cat: 'set', name: 'ねころび湯', w: 3, d: 2, bath: 1, water: 1, lie: 1, spots: [[8, 10, 3], [24, 10, 3], [40, 10, 3]], say: ['ねむくなってきた…', 'ぷか〜'], cols: 6, make(v, c) { v.box(1, 1, 0, 46, 30, 5, M.granite); v.clear(4, 4, 2, 40, 24, 3); v.box(4, 4, 0, 40, 24, 2, '#645e78'); pool(v, 4, 4, 40, 24, 2, WATERS[c]); for (const x of [8, 24, 40]) { v.box(x - 5, 4, 2, 10, 3, 4, M.hinoki); if (x < 40) v.box(x + 7, 4, 2, 2, 24, 2, M.granite); } } },
+  utase: { cat: 'set', name: '打たせ湯', w: 3, d: 2, bath: 1, water: 1, spots: [[12, 13, 3], [35, 13, 3]], say: ['かたにきく〜', 'ドドドド…'], cols: 6, make(v, c) { v.box(1, 1, 0, 46, 30, 4, M.stone); v.clear(4, 6, 2, 40, 22, 3); v.box(4, 6, 0, 40, 22, 2, '#8d8f9e'); pool(v, 4, 6, 40, 22, 2, WATERS[c]); v.box(1, 1, 0, 46, 4, 34, (i, j, k) => k > 31 ? '#6d4230' : i % 8 === 1 ? '#a86a40' : '#c98a50'); v.box(3, 5, 29, 42, 3, 2, '#8a5638'); for (const x of [11, 34]) { v.box(x - 1, 5, 27, 4, 7, 2, '#a86a40'); pour(v, x, 12, 3, 28, 3); for (const [a, b] of [[-2, 12], [4, 12], [0, 14], [2, 14]]) v.set(x + a, b, 3, '#ffffff', F.fall); } } },
+  taki: { cat: 'set', name: '岩のたき湯', w: 4, d: 2, bath: 1, water: 1, spots: [[18, 23, 3], [45, 23, 3]], say: ['ザバーン！', 'すごい水！'], cols: 6, make(v, c) { v.box(3, 10, 0, 58, 19, 2, '#83879a'); pool(v, 4, 12, 56, 16, 2, WATERS[c]); [[9, 8, 8, 9, 13], [54, 8, 8, 9, 14], [20, 7, 11, 9, 16], [43, 7, 11, 9, 15], [32, 5, 12, 10, 18], [13, 5, 18, 6, 7], [50, 6, 19, 6, 7]].forEach((q, n) => v.ball(q[0], q[1], q[2], q[3], M.rock(n), q[4])); [[3, 18], [5, 27], [14, 30], [25, 30], [37, 30], [49, 30], [59, 26], [61, 17]].forEach(([i, j], n) => v.ball(i, j, 1, 3.6, M.rock(n + 2), 4)); for (let k = 3; k < 29; k++) { const j = k > 24 ? 12 : 14 + (k < 14 ? 2 : 0); for (let i = 27; i < 38; i++) { for (let q = 9; q <= j; q++) v.set(i, q, k, hash(i, k >> 2) > .55 ? '#d6f6ff' : (i + (k >> 1)) % 4 ? '#a9e6fb' : '#ffffff', F.fall); } } for (let i = 24; i < 41; i++) if (hash(i, 9) > .3) v.set(i, 17 + (i % 2), 3, '#ffffff', F.fall); v.ball(20, 7, 26, 5, M.moss, 3); v.ball(45, 8, 25, 5, M.moss, 3); } },
+  ashi: { cat: 'set', name: '足湯', w: 3, d: 2, bath: 1, water: 1, sit: 1, spots: [[9, 9, 7], [24, 9, 7], [39, 9, 7]], say: ['足がぽかぽか', 'のんびり〜'], cols: 6, make(v, c) { v.box(1, 2, 0, 46, 10, 7, M.wood); v.box(1, 12, 0, 46, 18, 6, M.hinoki); v.clear(4, 12, 3, 40, 15, 4); v.box(4, 12, 0, 40, 15, 3, '#e0a860'); pool(v, 4, 12, 40, 15, 3, WATERS[c]); } },
+  kake: { cat: 'set', name: 'かけ湯', w: 1, d: 1, n: 1, use: 1, water: 1, say: ['ざばーっ'], cols: 1, make(v) { v.cyl(7.5, 7, 0, 6, 9, M.rock(0), 7); v.cyl(7.5, 7, 8, 5, 1, '#5fcdeb', 5, F.water); v.box(7, 5, 10, 1, 9, 1, '#a86a40'); v.cyl(7, 5, 9, 2, 3, '#f5cf92'); } },
+  dana: { cat: 'set', name: '着がえだな', w: 2, d: 1, n: 1, use: 1, say: ['着がえよう'], cols: 1, make(v) { v.box(1, 2, 0, 30, 10, 26, (i, j, k) => M.wood(i, k, j)); for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { const x = 3 + a * 9, k = 2 + b * 8; v.clear(x, 5, k, 8, 7, 6); v.box(x, 4, k, 8, 1, 6, '#4a2c28'); if ((a + b * 2) % 4 !== 3) { v.box(x + 1, 6, k, 6, 6, 2, '#ffd98f'); v.box(x + 1, 7, k + 2, 6, 5, 2, ['#ffffff', '#ff7f9c', '#4fa3e6', '#8fd06a'][(a * 2 + b) % 4]); } } } },
+  kasa: { cat: 'set', name: 'かさの休み台', w: 3, d: 2, spots: [[10, 19, 8], [24, 19, 8]], sit: 1, say: ['ひと休み', 'お茶がおいしい'], cols: 5, make(v, c) { v.box(2, 12, 5, 30, 14, 2, M.wood); for (const i of [3, 29]) for (const j of [13, 23]) v.box(i, j, 0, 2, 2, 5, '#6d4230'); v.box(3, 13, 7, 28, 12, 1, '#e8503a'); v.cyl(39, 10, 0, 1.4, 40, '#6d4230'); for (let q = 0; q < 9; q++) { const R = 17 - q * 1.85; v.cyl(35, 13, 33 + q, R, 1, (i, j) => { const a = Math.atan2(j - 13, i - 35), z = Math.hypot(i - 35, j - 13); return z > 15.6 ? '#ffffff' : Math.floor((a + 7) / .5236) % 2 ? CLOTH[c] : lighter(CLOTH[c], .16); }); } v.box(34, 12, 42, 3, 3, 2, '#6d4230'); v.box(17, 15, 8, 4, 4, 1, '#6d4230'); v.box(18, 16, 9, 2, 2, 2, '#8fd6a0'); } },
+  shishi: { cat: 'set', name: 'ししおどし', w: 2, d: 2, water: 1, n: 1, use: 1, say: ['カッコーン！'], cols: 1, make(v) { v.box(2, 2, 0, 28, 28, 1, M.moss); v.cyl(15, 18, 1, 8, 6, M.rock(1), 9); v.cyl(15, 18, 6, 6, 1, '#5fcdeb', 6, F.water); v.box(7, 6, 0, 2, 2, 20, '#6fae4e'); v.box(22, 6, 0, 2, 2, 20, '#6fae4e'); v.box(6, 6, 14, 19, 2, 1, '#4f8a3a'); for (let q = 0; q < 20; q++) v.box(14, 2 + q, 18 - (q >> 1), 3, 1, 3, q % 9 === 0 ? '#d3b04a' : '#9ccc5c'); pour(v, 15, 21, 7, 10, 1); v.ball(26, 24, 1, 4, M.rock(3)); v.ball(5, 25, 1, 3, M.rock(2)); v.ball(26, 12, 2, 4, M.leaf('#4f9a3e', '#7cc257')); } },
+  toroniwa: { cat: 'set', name: '灯ろうの庭', w: 3, d: 2, see: 1, n: 1, say: ['すてきな庭だね'], cols: 1, lamp: [[13, 12]], make(v) { v.box(2, 2, 0, 44, 28, 1, (i, j) => (j + Math.round(Math.sin(i / 9) * 2)) % 4 === 0 ? '#d9d0b8' : '#f4eeda'); lantern(v, 13, 12); v.ball(35, 11, 9, 9, M.leaf('#3f9a65', '#6cc07c'), 5); v.cyl(35, 11, 0, 1.6, 9, '#8a5638'); v.ball(30, 16, 6, 6, M.leaf('#2f7d57', '#55ad70'), 3.5); v.ball(24, 23, 2, 5, M.rock(0)); v.ball(31, 26, 1, 3.4, M.rock(2)); v.ball(6, 24, 1, 4, M.moss, 3); } },
+  take2: { cat: 'set', name: '竹の目かくし', w: 3, d: 1, thin: 1, cols: 2, make(v, c) { for (let n = 0; n < 12; n++) v.cyl(n * 4 + 1.5, 7.5, 0, 1.7, 27 + (n % 3), (i, j, k) => (k + n * 3) % 10 === 0 ? ['#a88a34', '#4f8a3a'][c] : ['#dcc060', '#8cc456'][c]); for (const k of [6, 20]) v.box(0, 9, k, 48, 2, 2, '#6d4230'); } },
+  mon: { cat: 'set', name: 'のれんの門', w: 2, d: 1, thin: 1, walk: 1, cols: 5, make(v, c) { for (const i of [0, 29]) v.box(i, 6, 0, 3, 3, 42, M.dark); v.box(-3, 5, 42, 38, 5, 3, '#6d4230'); const YU = ['..#..#...', '..#..####', '.##.##..#', '.#.#.#..#', '.##..#..#', '.#...#..#', '.#.#.####', '..#..#...', '....##...']; for (let k = 28; k < 42; k++) for (let i = 3; i < 29; i++) { if ((i === 11 || i === 20) && k < 35) continue; const x = i - 11, y = 40 - k; v.set(i, 7, k, YU[y]?.[x] === '#' ? '#ffffff' : CLOTH[c]); } } },
+
+  sakura: { cat: 'niwa', name: 'さくら', w: 1, d: 1, see: 1, n: 1, say: ['きれい！'], cols: 3, petal: PINK, make(v, c) { trunk(v, 18, 2.2); crown(v, [[8, 8, 28, 9, 8], [3, 11, 22, 6], [13, 5, 23, 6], [12, 12, 21, 5.5], [8, 7, 36, 5.5]], PINK[c]); } },
+  momiji: { cat: 'niwa', name: 'もみじ', w: 1, d: 1, see: 1, n: 1, say: ['まっ赤だね'], cols: 3, petal: RED, make(v, c) { trunk(v, 18, 2); crown(v, [[8, 8, 27, 8.5, 6], [2, 10, 22, 6, 4], [14, 6, 24, 6, 4], [11, 13, 20, 6, 4], [8, 7, 34, 6, 4.5]], RED[c]); } },
+  matsu: { cat: 'niwa', name: '松', w: 1, d: 1, cols: 2, make(v, c) { trunk(v, 30, 2); crown(v, [[3, 12, 16, 6.5, 3], [13, 4, 23, 6.5, 3], [7, 9, 32, 8, 4]], GREEN[c]); } },
+  take: { cat: 'niwa', name: '竹', w: 1, d: 1, cols: 1, make(v) { [[3, 4, 40], [9, 2, 48], [13, 8, 36], [6, 10, 44], [12, 13, 32], [2, 13, 35]].forEach(([i, j, h], n) => { v.cyl(i, j, 0, 1.2, h, (a, b, k) => (k + n * 2) % 8 === 0 ? '#4f8a3a' : '#8cc456'); for (let q = 0; q < 3; q++) v.ball(i + (q - 1) * 2, j + (q % 2) * 2, h - q * 5, 3, M.leaf('#6db84d', '#a4dc6c'), 1.6); }); } },
+  shiba: { cat: 'niwa', name: 'つつじ', w: 1, d: 1, see: 1, n: 1, say: ['いいかおり'], cols: 3, make(v, c) { const p = ['#ff6fa0', '#ffffff', '#ffb03a'][c]; [[5, 5, 5], [11, 6, 5.5], [8, 11, 5.5]].forEach(([i, j, r], n) => v.ball(i, j, 3, r, (a, b, k) => k > 3 && hash(a >> 1, b >> 1, k >> 1) > .7 ? p : hash(a, b, k) > .6 ? '#6db84d' : '#4f9a3e', r)); } },
+  iwa: { cat: 'niwa', name: '庭石', w: 1, d: 1, cols: 1, make(v) { v.ball(7, 7, 4, 6.5, M.rock(0), 8); v.ball(12, 12, 1, 3.4, M.rock(1)); v.ball(4, 12, 1, 3, M.moss, 2.4); } },
+  toro: { cat: 'niwa', name: '灯ろう', w: 1, d: 1, cols: 1, lamp: [[7, 7]], make(v) { lantern(v, 8, 8); } },
+  cho: { cat: 'niwa', name: 'ちょうちん', w: 1, d: 1, cols: 3, lamp: [[11, 8]], make(v, c) { v.box(2, 7, 0, 2, 2, 40, '#6d4230'); v.box(2, 7, 38, 11, 2, 2, '#6d4230'); const p = ['#ff6a4a', '#fff0b8', '#ffa23a'][c]; v.box(10, 7, 35, 2, 2, 3, '#3b2447'); v.ball(10.5, 7.5, 28, 5, (i, j, k) => k % 3 === 0 ? lighter(p, -.12) : p, 7, F.lit); v.box(9, 6, 34, 4, 4, 1, '#3b2447'); v.box(9, 6, 20, 4, 4, 1, '#3b2447'); } },
+};
+// ---- 建物: 大きさ、階、屋根の色、入口の向きを自由に ----
+// rは入口の向き(0 手前 1 右手前 2 右奥 3 左奥)。どのかべも同じ粒の積み方で作る
+const HOUSES = {
+  main: { name: '本館', def: [6, 4, 2], cap: 2, say: ['ひろ〜い！', '部屋はどこかな', 'おじゃまします'] },
+  kyaku: { name: '客室', def: [4, 3, 1], cap: 2, say: ['すやすや…', 'ふとんがふかふか', 'ごろごろ〜'] },
+  meshi: { name: '食事どころ', def: [5, 4, 1], cap: 2, say: ['おいしい！', 'おかわり！', 'もぐもぐ'] },
+  miyage: { name: 'おみやげ屋', def: [4, 3, 1], cap: 2, say: ['どれにしよう？', 'これください！'] },
+  sauna: { name: 'サウナ小屋', def: [3, 3, 1], cap: 2, say: ['あつ〜い！', 'ととのった〜'] },
+};
+const ROOFS = ['#5b7fb4', '#dc6340', '#4fa077', '#8f6cba', '#e2ad45', '#6a7086'], FH = 24;
+const ICON = {
+  main: ['..#..#..#..', '.#..#..#...', '..#..#..#..', '.#..#..#...', '#.........#', '##.......##', '.#########.', '...#####...'],
+  meshi: ['..#.#.#..', '.#.#.#...', '.........', '#########', '#########', '.#######.', '..#####..', '...###...'],
+  miyage: ['..###..', '.#...#.', '.#...#.', '#######', '#######', '#######', '#######', '#######'],
+  sauna: ['...#...', '..##...', '..###.#', '.#####.', '#######', '##.#.##', '##...##', '.#...#.'],
+  kyaku: ['..###...', '.##.....', '##......', '##......', '##.....#', '.##...##', '..#####.', '...###..'],
+};
+function houseVox(o) {
+  const W = o.w * Q, D = o.d * Q, s = o.r, st = o.st, top = FH * o.fl, half = Math.min(W, D) / 2, rise = Math.min(22, Math.round(half * .46)), v = new Vox(o.w, o.d, 0, top + rise + 12), I = 4, roof = ROOFS[o.roof], cloth = CLOTH[o.c], log = st === 'sauna';
+  const roofL = lighter(roof, .16), roofD = lighter(roof, -.16);
+  // 面: 0手前(+j) 1右(+i) 2奥 3左。uは面にそった位置、tは外への出っぱり
+  const L = f => (f % 2 ? D : W) - I * 2, put = (f, u, t, k, c, fl) => f === 0 ? v.set(I + u, D - I - 1 + t, k, c, fl) : f === 1 ? v.set(W - I - 1 + t, D - I - 1 - u, k, c, fl) : f === 2 ? v.set(W - I - 1 - u, I - t, k, c, fl) : v.set(I - t, I + u, k, c, fl);
+  const dw = Math.min(22, L(s) - 6), d0 = (L(s) - dw) >> 1;
+  v.box(2, 2, 0, W - 4, D - 4, 2, M.stone);
+  for (let f = 0; f < 4; f++) for (let u = 0; u < L(f); u++) for (let k = 2; k < top; k++) {
+    const y = k % FH, fl = k / FH | 0, len = L(f), n = Math.max(1, Math.round(len / 18)), cw = len / n, x = u % cw, post = x < 2 || u >= len - 2; let c, lit = 0;
+    if (f === s && fl === 0 && u >= d0 && u < d0 + dw && y < 19) { const e = u === d0 || u === d0 + dw - 1; c = e ? '#6d4230' : y < 3 ? '#a86a40' : '#ffd488'; lit = e || y < 3 ? 0 : F.lit; }
+    else if (log) { c = y % 5 === 0 ? '#7a4a30' : u < 3 || u >= len - 3 ? (y % 5 < 3 ? '#e0a860' : '#c98a50') : hash(u >> 3, k) > .8 ? '#b9753f' : '#a8673a'; if (x > cw / 2 - 4 && x < cw / 2 + 4 && y > 9 && y < 17) { const e = x < cw / 2 - 3 || x > cw / 2 + 2.9 || y === 10 || y === 16; c = e ? '#6d4230' : '#ffc060'; lit = e ? 0 : F.lit; } }
+    else if (y < 5) c = post ? '#6d4230' : fl === 0 ? (st === 'miyage' ? '#c98a50' : (u + (k >> 1)) % 6 < 1 ? '#8a5638' : '#a86a40') : '#a86a40';
+    else if (y >= FH - 3) c = '#7a4a30'; else if (post) c = '#7a4a30';
+    else if (x > 3 && x < cw - 2 && y > 7 && y < 19) { const e = x < 5 || x >= cw - 3 || y === 8 || y === 18; const g = Math.floor(x - 5) % 4 === 3 || (y - 8) % 4 === 0; c = e ? '#6d4230' : g ? '#c98a50' : '#fff3cf'; lit = e || g ? 0 : F.lit; }
+    else c = hash(u >> 2, k >> 1, f) > .9 ? '#f3e2bf' : '#fff3da';
+    put(f, u, 0, k, c, lit); put(f, u, -1, k, c);
+  }
+  // 2階との間のひさし
+  for (let fl = 1; fl < o.fl; fl++) for (let e = 0; e < I + 1; e++) for (let i = e; i < W - e; i++) for (let j = e; j < D - e; j++) if (i < I + 1 || j < I + 1 || i >= W - I - 1 || j >= D - I - 1) v.set(i, j, fl * FH - 2 + (e >> 1), (i + j) % 4 === 0 ? roofD : e === 0 ? roofL : roof);
+  // 屋根
+  const hip = st === 'main' || st === 'miyage', alongI = W >= D, ridgeH = Math.round((half - .5) * rise / half);
+  for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
+    const ei = Math.min(i, W - 1 - i), ej = Math.min(j, D - 1 - j), a = alongI ? ej : ei, b = alongI ? ei : ej, e = hip ? Math.min(a, b) : a, h = Math.round(e * rise / half), k = top + h, q = hip && b < a ? (alongI ? j : i) : (alongI ? i : j);
+    const c = e < 1 || (!hip && b < 1) ? roofD : e % 5 === 4 ? roofD : q % 4 === 0 ? roofL : roof; v.box(i, j, k, 1, 1, 2, c); if (h) v.set(i, j, k - 1, roofD);
+    if (!hip && (b === 4 || b === 5)) for (let z = top; z < k; z++) v.set(i, j, z, log ? (z % 5 ? '#a8673a' : '#7a4a30') : (z - top) > ridgeH - 5 && a > half - 4 ? '#7a4a30' : a % 12 === 0 ? '#7a4a30' : '#fff3da');
+    if (h >= ridgeH && (hip ? b >= half - 1 : true) && a >= half - 1.5) v.box(i, j, k + 2, 1, 1, 2, '#6d4230');
+  }
+  // のれん
+  const ic = ICON[st], iw = ic[0].length, x0 = d0 + ((dw - iw) >> 1);
+  for (let k = 11; k < 22; k++) for (let u = d0; u < d0 + dw; u++) { if ((u - d0) % 7 === 6 && k < 14) continue; const r = ic[19 - k]; put(s, u, 1, k, k === 21 ? '#6d4230' : r?.[u - x0] === '#' ? '#ffffff' : k === 11 ? lighter(cloth, -.2) : cloth); }
+  for (let u = d0 + 2; u < d0 + dw - 2; u++) for (let t = 1; t < 4; t++) put(s, u, t, 1, '#8d8f9e');
+  // それぞれのかざり
+  if (st === 'main' || st === 'meshi') for (const u of [d0 - 4, d0 + dw + 3]) { const c = st === 'main' ? '#fff0b8' : '#ff6a4a'; for (let k = 9; k < 18; k++) for (let a = -2; a <= 2; a++) for (let t = 1; t < 4; t++) if (Math.abs(a) < 2 || (k > 10 && k < 16)) put(s, u + a, t, k, k === 9 || k === 17 ? '#3b2447' : k % 3 === 0 ? lighter(c, -.12) : c, k === 9 || k === 17 ? 0 : F.lit); }
+  if (st === 'miyage') { for (let u = -2; u < L(s) + 2; u++) for (let t = 1; t < 5; t++) { const z = 23 - (t >> 1); put(s, u, t, z, (u + 2 >> 2) % 2 ? '#ffffff' : cloth); if (t === 4) put(s, u, t, z - 1, (u + 2 >> 2) % 2 ? '#e8e2ee' : lighter(cloth, -.15)); } for (let u = 1; u < L(s) - 1; u++) if (u < d0 - 1 || u > d0 + dw) for (let t = 1; t < 5; t++) { for (let k = 0; k < 6; k++) put(s, u, t, k, k === 5 ? '#e0a860' : u % 6 === 0 ? '#8a5638' : '#c98a50'); if (u % 5 > 0) for (let k = 6; k < 9; k++) put(s, u, t, k, ['#e8503a', '#ffd95e', '#7ed08a', '#74b7e8', '#ff8fa8'][(u / 5 | 0) % 5]); } }
+  if (log) { const ci = W >> 2, cj = D >> 2; v.box(ci, cj, top, 6, 6, rise + 8, (i, j, k) => k % 4 === 0 ? '#8f4a30' : '#c4704a'); v.box(ci - 1, cj - 1, top + rise + 7, 8, 8, 2, '#8d8f9e'); v.clear(ci + 1, cj + 1, top + rise + 6, 4, 4, 3); }
+  return v;
+}
+const FLOORS = {                                      // (i,j)は庭ぜんたいでの粒の位置
+  g: { name: 'しばふ', f: (i, j) => { const n = hash(i >> 1, j >> 1); return n > .95 ? '#c9ee84' : n < .06 ? '#6db84d' : hash(i >> 4, j >> 4, 5) > .5 ? '#8fd163' : '#89cb5e'; } },
+  s: { name: '石だたみ', f: (i, j) => { const r = j >> 3, x = (i + r % 2 * 8) % 16; return x === 0 || j % 8 === 0 ? '#a7a6ac' : hash((i + r % 2 * 8) >> 4, r) > .6 ? '#dcd9d2' : '#cfcdca'; } },
+  j: { name: '玉じゃり', f: (i, j) => { const n = hash(i >> 1, j >> 1, 2); return n > .75 ? '#ffffff' : n < .22 ? '#c9c2b4' : '#ece6d8'; } },
+  w: { name: '木の板', f: (i, j) => j % 8 === 0 ? '#a86a40' : (i + (j >> 3) * 11) % 32 === 0 ? '#b97a45' : hash(i >> 3, j) > .85 ? '#d99e60' : '#e2aa6c' },
+  t: { name: 'タイル', f: (i, j) => i % 8 === 0 || j % 8 === 0 ? '#a9c6da' : ((i >> 3) + (j >> 3)) % 2 ? '#f4faff' : '#d2e9f6' },
+  k: { name: '黒い石', f: (i, j) => i % 16 === 0 || j % 16 === 0 ? '#5a5470' : hash(i, j) > .92 ? '#a19bb5' : '#857f9b' },
+  o: { name: 'こけ', f: (i, j) => { const r = j >> 3, x = (i + r % 2 * 5) % 10, y = j % 8, e = Math.hypot(x - 4.5, (y - 3.5) * 1.2); return e > 4.6 ? '#2f6b3a' : y < 3 && x > 2 && x < 6 ? '#7cc05e' : hash(i, j, 7) > .8 ? '#5aa04c' : '#468a42'; } },
+};
+const sized = o => o.t === 'bath' || o.t === 'room' || o.t === 'house';
+const dimOf = o => sized(o) ? [o.w, o.d] : o.r % 2 ? [ITEMS[o.t].d, ITEMS[o.t].w] : [ITEMS[o.t].w, ITEMS[o.t].d];
+const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c].join() : [o.t, o.r, o.c].join();
+const cache = new Map();
+function sprite(o) {
+  const k = keyOf(o); let s = cache.get(k); if (s) return s; let v;
+  if (o.t === 'bath') v = bathVox(o); else if (o.t === 'room') v = roomVox(o); else if (o.t === 'house') v = houseVox(o); else { const it = ITEMS[o.t]; v = new Vox(it.w, it.d, o.r, 56); it.make(v, o.c); }
+  s = v.render(); if (cache.size > 160) cache.delete(cache.keys().next().value); cache.set(k, s); return s;
+}

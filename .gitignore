@@ -1,0 +1,6 @@
+node_modules/
+private-words.txt
+.DS_Store
+.env*
+*.pem
+*.key
