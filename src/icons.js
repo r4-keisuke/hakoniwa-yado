@@ -37,6 +37,7 @@ const ICONS = {
   drop: '.......X......../......XX......../......XXX......./.....XXXX......./....XXXXXX....../....XwXXXX....../...XwXXXXXX...../...XwXXXXXX...../...XXXXXXXX...../...XXXXXXXX...../....XXXXXX....../.....XXXX.......',
   roof: '.......XX......./.....XXXXXX...../....XXXXXXXX..../..XXXXXXXXXXXX../.XXXXXXXXXXXXXX./XXXXXXXXXXXXXXXX/..cccccccccccc../..ccnnccccnncc../..ccnnccccnncc../..cccccnnccccc../..cccccnnccccc..',
   noren: 'nnnnnnnnnnnnnnnn/nnnnnnnnnnnnnnnn/.XXXXXXXXXXXXXX./.XXXXXwwwwXXXXX./.XXXXwXXXXwXXXX./.XXXXwXXXXwXXXX./.XXXXXwwwwXXXXX./.XXXX.XXXX.XXXX./.XXXX.XXXX.XXXX./.XXXX.XXXX.XXXX./.XXXX.XXXX.XXXX.',
+  deguchi: 'nnnnnnnnnnn...../nnnnnnnnnnn...../nnXXXXXXXnn...../nnXXXXXXXnn...../nnwwwwwwwnn...../nnXX.X.XXnn...../nn.......nn.p.../nn.......nn.pp../nn...pppppppppp./nn...ppppppppppp/nn...pppppppppp./nn.......nn.pp../nn.......nn.p...',
   brush: '............nnn./...........nnnn./..........nnnn../.........nnnn.../........nnnn..../.......xnnn...../......xxxn....../.....XxxX......./....XXXX......../...XXXXX......../..XXXXX........./.XXXXX........../XXXX............',
   fl1: '................/................/................/.......bb......./.....bbbbbb...../...bbbbbbbbbb.../.bbbbbbbbbbbbbb./..cccccccccccc../..cyycccccyycc../..cyyccnncyycc../..cccccnnccccc..',
   fl2: '.......bb......./.....bbbbbb...../...bbbbbbbbbb.../.bbbbbbbbbbbbbb./..cccccccccccc../..cyyccyycyycc../..cccccccccccc../.bbbbbbbbbbbbbb./..cccccccccccc../..cyycccccyycc../..cyyccnncyycc../..cccccnnccccc..',

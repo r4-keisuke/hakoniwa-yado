@@ -113,16 +113,19 @@ function wallFn(style, L) {                          // u:かべにそった位�
   };
   return (u, k) => k >= WH - 3 || k < 8 ? (k === 7 ? '#a86a40' : '#8a5638') : u % 24 < 2 || k === 19 ? '#8a5638' : (u - k + 200) % 24 < 3 ? '#ffffff' : (u + k) % 2 ? null : '#c9effa';
 }
-function doorCells(o) { const s = o.r, L = s % 2 ? o.d : o.w, a = (L - 2) >> 1; return [a, a + 1].map(t => s === 0 ? [o.x + t, o.y + o.d - 1, 0, 1] : s === 1 ? [o.x + o.w - 1, o.y + t, 1, 0] : s === 2 ? [o.x + t, o.y, 0, -1] : [o.x, o.y + t, -1, 0]); }
+const doorsOf = o => o.d2 ? [o.r, (o.r + o.d2) % 4] : [o.r];   // d2 は、おふろ場のもう1つの出口(入口から見て 1 右、2 おく、3 左)
+const doorCells = o => doorsOf(o).flatMap(s => sideCells(o, s));
+function sideCells(o, s) { const L = s % 2 ? o.d : o.w, a = (L - 2) >> 1; return [a, a + 1].map(t => s === 0 ? [o.x + t, o.y + o.d - 1, 0, 1] : s === 1 ? [o.x + o.w - 1, o.y + t, 1, 0] : s === 2 ? [o.x + t, o.y, 0, -1] : [o.x, o.y + t, -1, 0]); }
 function roomVox(o) {
-  const v = new Vox(o.w, o.d, 0, 56), W = o.w * Q, D = o.d * Q, a = wallFn(o.wall, W), b = wallFn(o.wall, D), s = o.r, L = s % 2 ? o.d : o.w, d0 = ((L - 2) >> 1) * Q, inDoor = (side, u) => side === s && u >= d0 && u < d0 + 32;
+  const v = new Vox(o.w, o.d, 0, 56), W = o.w * Q, D = o.d * Q, a = wallFn(o.wall, W), b = wallFn(o.wall, D), doors = doorsOf(o).map(s => [s, (((s % 2 ? o.d : o.w) - 2) >> 1) * Q]), inDoor = (side, u) => doors.some(([s, d0]) => side === s && u >= d0 && u < d0 + 32);
   for (let k = 0; k < WH; k++) for (let t = 1; t < 4; t++) { for (let i = -3; i < W; i++) if (!inDoor(2, i)) v.set(i, -t, k, t === 3 ? '#8a5638' : a(Math.max(0, i), k)); for (let j = 0; j < D; j++) if (!inDoor(3, j)) v.set(-t, j, k, t === 3 ? '#8a5638' : b(D - 1 - j, k)); }
   for (let k = 0; k < 5; k++) for (let t = 0; t < 3; t++) { const c = k === 4 ? '#a86a40' : '#8a5638'; for (let i = -3; i < W + 3; i++) if (!inDoor(0, i)) v.set(i, D + t, k, c); for (let j = -3; j < D; j++) if (!inDoor(1, j)) v.set(W + t, j, k, c); }
-  // 入口ののれん
+  doors.forEach(([s, d0], n) => {                    // 入口ののれん。もう1つの出口は、字のない、しまののれん
   const put = (u, t, k, c) => s === 0 ? v.set(u, D + t, k, c) : s === 1 ? v.set(W + t, u, k, c) : s === 2 ? v.set(u, -1 - t, k, c) : v.set(-1 - t, u, k, c), col = ['#e8503a', '#2f6fc4', '#7a4fb0', '#2f9468'][o.c || 0];
   for (let k = 0; k < 40; k++) for (let t = 0; t < 3; t++) { for (const u of [d0 - 2, d0 - 1, d0 + 32, d0 + 33]) put(u, t, k, '#8a5638'); if (k > 36) for (let u = d0 - 4; u < d0 + 36; u++) put(u, t, k, '#6d4230'); }
   const YU = ['..#..#...', '..#..####', '.##.##..#', '.#.#.#..#', '.##..#..#', '.#...#..#', '.#.#.####', '..#..#...', '....##...'];
-  for (let k = 24; k < 37; k++) for (let u = d0; u < d0 + 32; u++) { if ((u - d0) % 11 === 10 && k < 31) continue; const x = u - d0 - 11, y = 35 - k, xx = s === 1 || s === 2 ? 8 - x : x; put(u, 1, k, YU[y]?.[xx] === '#' ? '#ffffff' : k === 24 ? lighter(col, -.2) : col); }
+  for (let k = 24; k < 37; k++) for (let u = d0; u < d0 + 32; u++) { if ((u - d0) % 11 === 10 && k < 31) continue; const x = u - d0 - 11, y = 35 - k, xx = s === 1 || s === 2 ? 8 - x : x; put(u, 1, k, n ? k > 25 && k < 29 ? '#ffffff' : k === 24 ? lighter(col, -.2) : col : YU[y]?.[xx] === '#' ? '#ffffff' : k === 24 ? lighter(col, -.2) : col); }
+  });
   return v;
 }
 
@@ -293,7 +296,7 @@ const FLOORS = {                                      // (i,j)は庭ぜんたい
 };
 const sized = o => o.t === 'bath' || o.t === 'room' || o.t === 'house';
 const dimOf = o => sized(o) ? [o.w, o.d] : o.r % 2 ? [ITEMS[o.t].d, ITEMS[o.t].w] : [ITEMS[o.t].w, ITEMS[o.t].d];
-const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c].join() : [o.t, o.r, o.c].join();
+const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.d2 || 0].join() : [o.t, o.r, o.c].join();
 const cache = new Map();
 // part: なし=ぜんぶ、-1=動かない所だけ、0から=動く所の何こま目
 function sprite(o, part) {
