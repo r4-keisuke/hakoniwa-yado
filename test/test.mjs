@@ -105,6 +105,27 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
   ok(!stop && inn > 0 && leave > 3 && !q.errors.length, `出口の場所: ${n}(帰った人 ${leave})`);
 }
 
+// かべ: なぞって置く、角やT字でつながる、消す、よけて歩く
+{
+  const q = start(), g = q.game, inn = (objs, gw = 18, gd = 16) => g.loadInn({ gw, gd, floor: 's'.repeat(gw * gd), objs }), walls = () => g.S.objs.filter(o => o.t === 'kabe').map(o => [o.x, o.y, o.c].join()).sort().join(' '), at = (x, y) => g.S.objs.find(o => o.t === 'kabe' && o.x === x && o.y === y), draw = () => { g.step(.05); g.render(); };
+  const trail = pts => { let p = q.at(...pts[0]); q.touch('pointerdown', p); for (const e of pts.slice(1)) { const z = q.at(...e); for (let i = 1; i <= 24; i++) q.touch('pointermove', [p[0] + (z[0] - p[0]) * i / 24 + (i % 4 - 1.5) * 4, p[1] + (z[1] - p[1]) * i / 24]); p = z; } q.touch('pointerup', p); };
+  inn([{ t: 'bath', x: 10, y: 9, w: 4, d: 4, r: 0, c: 0, rim: 'rock', round: 0 }]); q.click('[data-cat="kabe"]'); ok([...q.$('cards').children].map(b => b.textContent).join() === '白いかべ,板のかべ,石がき,タイルのかべ,竹の目かくし,のれんの門,かべを消す', 'かべの分類に、かべに近い物がまとまっている');
+  q.card('白いかべ'); trail([[2.5, 2.5], [8.5, 2.5], [8.5, 6.5]]); draw(); ok(walls() === ['2,2', '3,2', '4,2', '5,2', '6,2', '7,2', '8,2', '8,3', '8,4', '8,5', '8,6'].map(e => e + ',0').sort().join(' '), '1回なぞるだけで、まっすぐなかべと角ができる'); ok(at(8, 2).m === '0220' && at(5, 2).m === '2200' && at(2, 2).m === '2000', '角とはしの形が決まる');
+  trail([[5.5, 2.5], [5.5, 5.5]]); draw(); ok(at(5, 2).m === '2220', 'T字につながる'); trail([[5.5, 2.5], [5.5, .5]]); draw(); ok(at(5, 2).m === '2222', '十字につながる'); q.click('#undo'); draw(); ok(at(5, 2).m === '2220', 'もどすと、つながりももどる');
+  q.card('板のかべ'); trail([[9.5, 6.5], [12.5, 6.5]]); draw(); ok(at(8, 6).m === '1002' && at(9, 6).m === '2100', 'ちがうかべどうしも、すき間なくつながる'); trail([[8.5, 10.5], [12.5, 10.5]]); ok(!at(10, 10) && at(9, 10), '湯ぶねの上には置けない'); const n = walls(); trail([[8.5, 10.5], [9.5, 10.5]]); ok(walls() === n, '同じ所をなぞっても変わらない'); q.card('石がき'); trail([[8.5, 10.5], [9.5, 10.5]]); ok(at(8, 10).c === 2, 'ちがうかべでなぞると、ぬりかえられる');
+  q.card('かべを消す'); trail([[2.5, 2.5], [7.5, 2.5]]); draw(); ok(!at(2, 2) && !at(7, 2) && at(8, 2).m === '0020' && g.S.objs.some(o => o.t === 'bath'), 'なぞって消せる。ほかの物は消えない'); q.touch('pointerdown', q.at(8.5, 3.5)); q.touch('pointerdown', [20, 20], 2); ok(!!at(8, 3), '2本目の指でやめられる'); q.touch('pointerup', [20, 20], 2); q.touch('pointerup', q.at(8.5, 3.5)); q.card('かべを消す');
+  await wait(30); ok(start({ saved: q.saved() }).game.S.objs.filter(o => o.t === 'kabe').map(o => [o.x, o.y, o.c].join()).sort().join(' ') === walls(), '開き直しても残る'); q.tap(q.at(8.5, 4.5, 10)); ok(g.sel?.t === 'kabe', '1つだけえらぶこともできる'); q.click('[data-part="c"]'); q.click('[data-v="4"]'); ok(g.sel.c === 4, 'えらんだかべだけ、種類をかえられる'); q.click('[data-act="back"]'); q.click('[data-act="del"]');
+  inn([{ t: 'room', x: 2, y: 2, w: 7, d: 6, r: 0, c: 0, wall: 1, f: 't' }, ...[2, 3, 4].map(x => ({ t: 'kabe', x, y: 4, r: 0, c: 3 })), { t: 'kabe', x: 1, y: 4, r: 0, c: 1 }]); draw(); ok(at(2, 4).m === '2100' && at(1, 4).m === '1000', '部屋のかべにもくっつく'); q.tap(q.at(7, 6)); q.drag(q.at(7, 6), q.at(10, 7)); ok(at(5, 5) && at(7, 5) && at(1, 4), '部屋を動かすと、中のかべもいっしょに動く'); ok(!q.errors.length, 'まちがいなし');
+  // 前からある竹の目かくしは、そのまま残る
+  inn([{ t: 'take2', x: 2, y: 2, r: 0, c: 1 }, { t: 'kabe', x: 5, y: 2, r: 0, c: 4 }]); draw(); ok(g.S.objs[0].t === 'take2' && g.S.objs[0].c === 1 && at(5, 2).m === '0100', '前の竹の目かくしは残り、新しいかべがつながる');
+}
+{
+  const run = (label, objs, sec, check) => { const q = start(), g = q.game; g.loadInn({ gw: 16, gd: 14, floor: 's'.repeat(224), objs }); const still = new Map(); let stop = 0, through = 0, tub = 0, left = 0, seen = new Set(); for (let i = 0; i < sec * 20; i++) { g.step(.05); for (const e of g.guests) { const k = e.x.toFixed(2) + e.y.toFixed(2) + e.st, l = still.get(e); if (!l || l[0] !== k) still.set(e, [k, i]); else if (i - l[1] > 900) stop++; if (!e.over && g.S.objs.some(o => o.t === 'kabe' && o.x === Math.floor(e.x) && o.y === Math.floor(e.y))) through++; if (e.at?.t === 'bath') tub++; } for (const e of seen) if (!g.guests.includes(e)) left++; seen = new Set(g.guests); check?.(g, i); } g.render(); ok(!stop && !through && left > 0 && !q.errors.length, `${label}(帰った人 ${left})`); return tub; };
+  const line = (x0, y0, x1, y1) => { const l = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) l.push({ t: 'kabe', x, y, r: 0, c: 0 }); return l; }, bath = { t: 'bath', x: 5, y: 4, w: 5, d: 4, r: 0, c: 0, rim: 'rock', round: 1 }, ring = [...line(3, 2, 12, 2), ...line(3, 10, 12, 10), ...line(3, 3, 3, 9), ...line(12, 3, 12, 9)];
+  ok(run('かべの切れ目を通って湯ぶねへ行く', [bath, ...ring.filter(o => !(o.y === 2 && o.x === 7))], 200) > 0, '遠回りしても入れる');
+  let caged = 0; run('かこまれた人は、かべをのりこえて帰る', [bath], 400, (g, i) => { if (i === 1600) { for (const o of ring) g.S.objs.push({ ...o, id: 9000 + g.S.objs.length }); g.changed(); caged = g.guests.filter(e => e.x > 3 && e.x < 12 && e.y > 2 && e.y < 10).length; } }); ok(caged > 0, 'かこんだ人数 ' + caged);
+}
+
 // ベンチ: 小さくて、回せて、お客さんがすわる。雨のときはすわらない
 {
   const q = start(), g = q.game; g.loadInn({ gw: 12, gd: 12, floor: 's'.repeat(144), objs: [{ t: 'bath', x: 7, y: 7, w: 3, d: 3, r: 0, c: 0, rim: 'hinoki', round: 0 }] }); q.click('[data-cat="set"]'); q.card('ベンチ'); const o = g.sel, [w, d] = g.dimOf(o); q.click('[data-act="turn"]'); ok(o.t === 'bench' && w === 2 && d === 1 && g.dimOf(o).join() === '1,2', 'ベンチは2×1マスで、回せる'); q.click('[data-part="c"]'); q.click('[data-v="2"]'); q.click('[data-act="done"]');
@@ -126,7 +147,7 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
 // 湯上がりの物と、かざり: 置けて、回せて、お客さんが使う
 {
   const NEW = ['gyu', 'fan', 'momi', 'pon', 'koi', 'tanu', 'kao', 'rin'], q = start(), g = q.game, bath = (x, y) => ({ t: 'bath', x, y, w: 8, d: 4, r: 0, c: 0, rim: 'hinoki', round: 0 });
-  for (const [cat, l] of [['set', ['あらい場', 'かけ湯', '着がえだな', 'かさの休み台', 'ベンチ', '牛にゅう台', 'せんぷうき', 'マッサージ', 'ピンポン台']], ['kaza', ['ししおどし', '灯ろうの庭', 'こいの池', 'たぬき', '顔出しパネル', 'ふうりん', '竹の目かくし', 'のれんの門']]]) { q.click(`[data-cat="${cat}"]`); const now = [...q.win.document.querySelectorAll("#cards .b")].map(b => b.getAttribute('aria-label')); ok(now.join() === l.join(), 'カードのならび ' + cat + ' ' + now.length); ok(now.every(n => n.length <= 6), '名前は6文字まで'); }
+  for (const [cat, l] of [['set', ['あらい場', 'かけ湯', '着がえだな', 'かさの休み台', 'ベンチ', '牛にゅう台', 'せんぷうき', 'マッサージ', 'ピンポン台']], ['kaza', ['ししおどし', '灯ろうの庭', 'こいの池', 'たぬき', '顔出しパネル', 'ふうりん']]]) { q.click(`[data-cat="${cat}"]`); const now = [...q.win.document.querySelectorAll("#cards .b")].map(b => b.getAttribute('aria-label')); ok(now.join() === l.join(), 'カードのならび ' + cat + ' ' + now.length); ok(now.every(n => n.length <= 6), '名前は6文字まで'); }
   const pos = [[1, 6], [5, 6], [8, 6], [12, 6], [1, 11], [6, 11], [9, 11], [13, 11]], used = new Set(); let pair = 0;
   for (const r of [0, 1, 2, 3]) {
     g.loadInn({ gw: 18, gd: 16, floor: 's'.repeat(288), objs: [bath(0, 0), bath(9, 0), ...NEW.map((t, i) => ({ t, x: pos[i][0], y: pos[i][1], r, c: 0 }))] }); ok(g.S.objs.length === 10, 'ぜんぶ置ける ' + r);

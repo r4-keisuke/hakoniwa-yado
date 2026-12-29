@@ -12,7 +12,7 @@ function ramp(hex) {
   r = [m(0), m(.15), m(.34), m(.62, INK)]; ramps.set(hex, r); return r;
 }
 const hash = (a, b = 0, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-const F = { water: 1, fall: 2, lit: 4, awa: 16, moya: 32, kuro: 64 };   // 8 は水たまり(game.js)
+const F = { water: 1, fall: 2, lit: 4, awa: 16, moya: 32, kuro: 64, seam: 128 };   // 8 は水たまり(game.js)
 
 class Vox {
   constructor(w, d, r = 0, h = 64) {                // w,dは回す前のマス数
@@ -223,8 +223,9 @@ const ITEMS = {
     }, move: { n: 8, rate: 5, make(v, c, f) {
       for (let a = 0; a < 4; a++) { const x = 6.5 + a * 6.3, s = Math.sin(f / 8 * 6.283 + a * 1.4), p = ['#ff8fb0', '#7fd0f5', '#ffd95e', '#a6e08a'][a], e = s * .7; v.box(Math.round(x), 7, 34, 1, 1, 3, '#ffffff'); v.ball(x + e, 7.5, 31, 2.9, (i, j, k) => k < 29 ? 0 : k === 32 ? '#ffffff' : p, 3); v.box(Math.round(x + s), 7, 25, 1, 1, 4, '#b9a4c8'); v.box(Math.round(x + s * 1.8) - 1, 7, 17, 3, 1, 8, (i, j, k) => k === 17 || k === 24 ? p : '#ffffff'); }
     } } },
-  take2: { cat: 'set', kaza: 1, name: '竹の目かくし', w: 3, d: 1, thin: 1, cols: 2, make(v, c) { for (let n = 0; n < 12; n++) v.cyl(n * 4 + 1.5, 7.5, 0, 1.7, 27 + (n % 3), (i, j, k) => (k + n * 3) % 10 === 0 ? ['#a88a34', '#4f8a3a'][c] : ['#dcc060', '#8cc456'][c]); for (const k of [6, 20]) v.box(0, 9, k, 48, 2, 2, '#6d4230'); } },
-  mon: { cat: 'set', kaza: 1, name: 'のれんの門', w: 2, d: 1, thin: 1, walk: 1, cols: 5, make(v, c) { for (const i of [0, 29]) v.box(i, 6, 0, 3, 3, 42, M.dark); v.box(-3, 5, 42, 38, 5, 3, '#6d4230'); const YU = ['..#..#...', '..#..####', '.##.##..#', '.#.#.#..#', '.##..#..#', '.#...#..#', '.#.#.####', '..#..#...', '....##...']; for (let k = 28; k < 42; k++) for (let i = 3; i < 29; i++) { if ((i === 11 || i === 20) && k < 35) continue; const x = i - 11, y = 40 - k; v.set(i, 7, k, YU[y]?.[x] === '#' ? '#ffffff' : CLOTH[c]); } } },
+  kabe: { cat: 'kabe', name: 'かべ', w: 1, d: 1, cols: 5 },
+  take2: { cat: 'set', group: 'kabe', name: '竹の目かくし', w: 3, d: 1, thin: 1, cols: 2, make(v, c) { for (let n = 0; n < 12; n++) v.cyl(n * 4 + 1.5, 7.5, 0, 1.7, 27 + (n % 3), (i, j, k) => (k + n * 3) % 10 === 0 ? ['#a88a34', '#4f8a3a'][c] : ['#dcc060', '#8cc456'][c]); for (const k of [6, 20]) v.box(0, 9, k, 48, 2, 2, '#6d4230'); } },
+  mon: { cat: 'set', group: 'kabe', name: 'のれんの門', w: 2, d: 1, thin: 1, walk: 1, cols: 5, make(v, c) { for (const i of [0, 29]) v.box(i, 6, 0, 3, 3, 42, M.dark); v.box(-3, 5, 42, 38, 5, 3, '#6d4230'); const YU = ['..#..#...', '..#..####', '.##.##..#', '.#.#.#..#', '.##..#..#', '.#...#..#', '.#.#.####', '..#..#...', '....##...']; for (let k = 28; k < 42; k++) for (let i = 3; i < 29; i++) { if ((i === 11 || i === 20) && k < 35) continue; const x = i - 11, y = 40 - k; v.set(i, 7, k, YU[y]?.[x] === '#' ? '#ffffff' : CLOTH[c]); } } },
 
   sakura: { cat: 'niwa', name: 'さくら', w: 1, d: 1, see: 1, n: 1, say: ['きれい！'], cols: 3, petal: PINK, make(v, c) { trunk(v, 18, 2.2); crown(v, [[8, 8, 28, 9, 8], [3, 11, 22, 6], [13, 5, 23, 6], [12, 12, 21, 5.5], [8, 7, 36, 5.5]], PINK[c]); } },
   momiji: { cat: 'niwa', name: 'もみじ', w: 1, d: 1, see: 1, n: 1, say: ['まっ赤だね'], cols: 3, petal: RED, make(v, c) { trunk(v, 18, 2); crown(v, [[8, 8, 27, 8.5, 6], [2, 10, 22, 6, 4], [14, 6, 24, 6, 4], [11, 13, 20, 6, 4], [8, 7, 34, 6, 4.5]], RED[c]); } },
@@ -298,13 +299,37 @@ const FLOORS = {                                      // (i,j)は庭ぜんたい
   k: { name: '黒い石', f: (i, j) => i % 16 === 0 || j % 16 === 0 ? '#5a5470' : hash(i, j) > .92 ? '#a19bb5' : '#857f9b' },
   o: { name: 'こけ', f: (i, j) => { const r = j >> 3, x = (i + r % 2 * 5) % 10, y = j % 8, e = Math.hypot(x - 4.5, (y - 3.5) * 1.2); return e > 4.6 ? '#2f6b3a' : y < 3 && x > 2 && x < 6 ? '#7cc05e' : hash(i, j, 7) > .8 ? '#5aa04c' : '#468a42'; } },
 };
+// ---- つなげて置くかべ: 1マスに1つ。となりとのつながり方 m で形が決まる ----
+// m は右・左・手前・おくの順の4けた。0 何もない、1 ちがう物につく(はしの柱を立てる)、2 同じかべが続く
+const KABE = [
+  { name: '白いかべ', col: '#fff3da', h: 21, t: 2.6, f: (u, k, d) => k < 4 ? M.stone(u, d * 3, k) : k === 4 || k > 18 ? '#8a5638' : k === 15 ? '#dcc9a4' : hash(u >> 1, k >> 1) > .9 ? '#f3e2bf' : '#fff6e4', cap: d => d < 5.6 ? 21 + Math.round((5.5 - d) * .7) : 0, roof: (u, d) => d < 1 ? '#4f6488' : u % 4 === 0 ? '#8fa6c8' : u % 4 === 1 ? '#5f7aa6' : '#6f8bb6', post: '#8a5638' },
+  { name: '板のかべ', col: '#a86a40', h: 21, t: 1.6, f: (u, k) => k < 2 || k === 16 || k === 17 ? '#6d4230' : u % 4 === 0 ? '#7d4c30' : hash(u >> 2, k >> 2, 3) > .75 ? '#b9774a' : '#a86a40', cap: d => d < 3.6 ? 22 : 0, roof: () => '#8a5638', post: '#6d4230' },
+  { name: '石がき', col: '#a3a6b3', h: 11, t: 4.6, f: (u, k, d) => { const y = k / 4 | 0, x = (u + y * 5) % 16, a = [0, 6, 11][x < 6 ? 0 : x < 11 ? 1 : 2]; return x === a || k % 4 === 0 && k ? '#6f7386' : k === 10 && hash(u >> 1, d) > .55 ? '#7ec25a' : ['#a3a6b3', '#bfbdb6', '#8a8ea2', '#b1b0b4'][(a + y * 3) % 4]; } },
+  { name: 'タイルのかべ', col: '#74b7e8', h: 20, t: 2.6, f: (u, k) => k < 3 ? '#8fb4d2' : k > 17 ? '#4a8fc8' : u % 4 === 0 || (k - 3) % 4 === 0 ? '#c3d8e8' : k > 9 && k < 14 ? '#74b7e8' : '#ffffff', cap: d => d < 3.6 ? 20 : 0, roof: u => u % 4 === 0 ? '#c3d8e8' : '#ffffff' },
+  { name: '竹の目かくし', col: '#dcc060', h: 29, t: 3.6, f: (u, k, d) => { const n = u >> 2, top = 26 + (n * 5 + 1) % 3; return (k === 6 || k === 7 || k === 20 || k === 21) && d > 2 && d < 3.6 ? '#6d4230' : k > top || d > 1.6 || u % 4 === 3 && d > .6 ? null : (k + n * 3) % 10 === 0 ? '#a88a34' : u % 4 === 1 ? '#e8cf74' : u % 4 === 3 ? '#b99b42' : '#dcc060'; } },
+];
+function kabeVox(c, cells, w = 1, dd = 1) {
+  const K = KABE[c], v = new Vox(w, dd, 0, 40), C = 7.5;
+  for (const [x, y, m] of cells) {
+    const go = [...String(m).padStart(4, '0')].map(Number), n = go.filter(Boolean).length, arm = go.map(q => q > 0); if (!n) arm[0] = arm[1] = true; else if (n === 1) arm[go.findIndex(Boolean) ^ 1] = true;     // はしのかべは、マスのはしまでのばす
+    const far = go.map((q, e) => q === 2 ? 6 : arm[e] && !q ? -1 : 0);
+    for (let j = -6; j < 22; j++) for (let i = -6; i < 22; i++) {
+      const di = Math.abs(i - C), dj = Math.abs(j - C); let d = Math.max(di, dj), al = di >= dj ? 0 : 1, out = d < 8 ? 0 : 1; const base = d <= 5.6;
+      if (!base) d = 99; for (let e = 0; e < 4; e++) { if (!arm[e]) continue; const s = e % 2 ? -1 : 1, a = e < 2 ? (i - C) * s : (j - C) * s, b = e < 2 ? dj : di; if (a > 0 && a <= 8 + far[e] && b < d) { d = b; al = e < 2 ? 0 : 1; } }
+      if (d > 5.6 || out && cells.length > 1) continue; const u = ((al ? j : i) + 16) % 16, fl = out ? F.seam : 0; let end = false; for (let e = 0; e < 4; e++) if (arm[e] && go[e] !== 2) { const s = e % 2 ? -1 : 1, a = e < 2 ? (i - C) * s : (j - C) * s; if (a > 6 + far[e]) end = true; }
+      if (d <= K.t + .4) for (let k = 0; k < K.h; k++) v.set(x * Q + i, y * Q + j, k, K.post && (end || d === Math.max(di, dj) && di < 2 && dj < 2 && n > 0 && (arm[0] || arm[1]) && (arm[2] || arm[3])) ? K.post : K.f(u, k, d), fl);
+      const top = K.cap?.(d); if (top) for (let k = K.h; k <= top; k++) v.set(x * Q + i, y * Q + j, k, K.roof(u, d), fl);
+    }
+  }
+  return v;
+}
 const sized = o => o.t === 'bath' || o.t === 'room' || o.t === 'house';
 const dimOf = o => sized(o) ? [o.w, o.d] : o.r % 2 ? [ITEMS[o.t].d, ITEMS[o.t].w] : [ITEMS[o.t].w, ITEMS[o.t].d];
-const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.d2 || 0, ...doorsOf(o).map(s => doorAt(o, s))].join() : [o.t, o.r, o.c].join();
+const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.d2 || 0, ...doorsOf(o).map(s => doorAt(o, s))].join() : o.t === 'kabe' ? ['k', o.c, o.m || 0].join() : [o.t, o.r, o.c].join();
 const cache = new Map();
 // part: なし=ぜんぶ、-1=動かない所だけ、0から=動く所の何こま目
 function sprite(o, part) {
   const k = keyOf(o) + (part === undefined ? '' : '/' + part); let s = cache.get(k); if (s) return s; let v;
-  if (o.t === 'bath') v = bathVox(o); else if (o.t === 'room') v = roomVox(o); else if (o.t === 'house') v = houseVox(o); else { const it = ITEMS[o.t]; v = new Vox(it.w, it.d, o.r, 56); if (!(part >= 0)) it.make(v, o.c); if (it.move && !(part < 0)) it.move.make(v, o.c, part || 0); }
-  s = v.render(); if (cache.size > 240) cache.delete(cache.keys().next().value); cache.set(k, s); return s;
+  if (o.t === 'bath') v = bathVox(o); else if (o.t === 'room') v = roomVox(o); else if (o.t === 'house') v = houseVox(o); else if (o.t === 'kabe') v = o.m === 'L' ? kabeVox(o.c, [[0, 0, '2000'], [1, 0, '2200'], [2, 0, '0220'], [2, 1, '0002']], 3, 2) : kabeVox(o.c, [[0, 0, o.m || 0]]); else { const it = ITEMS[o.t]; v = new Vox(it.w, it.d, o.r, 56); if (!(part >= 0)) it.make(v, o.c); if (it.move && !(part < 0)) it.move.make(v, o.c, part || 0); }
+  s = v.render(); if (o.t === 'kabe') s.flg.forEach((f, n) => { if (f & F.seam) s.col[n] = s.flg[n] = 0; }); if (cache.size > 400) cache.delete(cache.keys().next().value); cache.set(k, s); return s;
 }
