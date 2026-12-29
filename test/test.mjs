@@ -116,8 +116,25 @@ await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, '
 // 湯ぶねの欄は、横長のiPadではぜんぶ見える。入らない幅では、はしの1まいを半分だけ見せる
 for (const [w, all] of [[1366, 1], [1180, 1], [1133, 1], [1024, 0], [820, 0], [744, 0], [390, 0]]) { const q = start({ w, h: 700 }), n = q.$('cards').children.length, one = parseInt(q.$('cards').style.getPropertyValue('--cw')) + 8, cut = (w - 16) / one % 1; ok(n === 12 && one >= 92 && (all ? n * one <= w - 16 : n * one > w && cut > .35 && cut < .75), `湯ぶねの欄 ${w} ` + (all ? 'ぜんぶ見える' : '続きが見える')); }
 
+// スマホ: 小さい画面だけ、下の品物の段をたためて、庭がぜんぶ見える。iPad の画面は変わらない
+for (const [w, h] of [[1180, 820], [820, 1180], [1133, 744], [744, 1133], [1024, 690]]) { const q = start({ w, h }), c = q.win.document.body.classList; ok(!c.contains('ph') && !c.contains('yoko') && !q.$('cards').hidden && q.game.view.k >= 1, `iPad ${w}×${h} は今までどおり`); }
+for (const [w, h] of [[375, 553], [390, 664], [430, 932], [320, 460], [667, 331], [844, 390], [932, 430]]) {
+  const q = start({ w, h }), g = q.game, c = q.win.document.body.classList, tab = k => q.click(`[data-cat="${k}"]`), side = w > h; ok(c.contains('ph') && c.contains('yoko') === side, `スマホ ${w}×${h}`);
+  ok(q.$('cards').hidden && q.$('dock').classList.contains('fold'), '品物の段は、はじめはたたんである'); const p = [[0, 0], [g.GW, 0], [g.GW, g.GD], [0, g.GD]].map(e => q.at(...e)); ok(p.every(([x, y]) => x > -45 && x < w + 45 && y > 0 && y < h), '庭がぜんぶ見える');
+  tab('set'); ok(!q.$('cards').hidden, '種類をおすと開く'); tab('set'); ok(q.$('cards').hidden, 'もう一度おすとたたむ'); g.loadInn({ gw: 16, gd: 16, floor: 'g'.repeat(256), objs: [] }); g.render(); tab('bath'); q.tap(q.at(8, 8)); ok(q.$('cards').hidden, '庭をおしてもたたむ');
+  tab('set'); q.card('ベンチ'); const o = g.sel; ok(o && g.view.k >= 1 && !q.$('panel').hidden, '置くと、指で動かせる大きさになる'); const s = q.at(o.x + 1, o.y + .5), n = [o.x, o.y];
+  q.touch('pointerdown', s); q.touch('pointermove', [s[0] - 40, s[1] + 20]); g.frame(50); ok(c.contains('drag'), '動かす間は下の欄をかくす'); q.touch('pointerup', [s[0] - 40, s[1] + 20]); g.frame(100); ok(!c.contains('drag') && (o.x !== n[0] || o.y !== n[1]), 'はなすと置かれて、欄がもどる');
+  const x0 = g.view.x, e = q.at(o.x + 1, o.y + .5); q.touch('pointerdown', e); q.touch('pointermove', [4, e[1]]); for (let i = 1; i < 12; i++) g.frame(100 + i * 50); ok(g.view.x > x0 + 20, 'はしまで動かすと、庭の方が動く'); q.touch('pointerup', [4, e[1]]); g.frame(900); q.click('[data-act="done"]'); ok(!q.$('cards').hidden && !g.sel, '決定すると、続けて選べる');
+  q.click('#more'); q.click('[data-go="wx"]'); ok(!q.$('menu').open && !q.$('wxpop').hidden, 'メニューから天気'); q.click('[data-wx="snow"]'); const night = g.S.night; q.click('[data-go="night"]'); ok(g.S.wx === 'snow' && g.S.night !== night, 'メニューから昼と夜'); q.click('[data-go="camera"]'); ok(q.$('photo').open, 'メニューから写真'); q.$('photo').close();
+  q.turn(h, w); ok(c.contains('yoko') !== side && c.contains('ph'), '向きを変えると、ならべ方も変わる'); q.turn(1180, 820); ok(!c.contains('ph') && !q.$('cards').hidden, '大きい画面では、いつものならべ方'); ok(!q.errors.length, 'まちがいなし');
+}
+{ // iPad で作ったいちばん広い庭を、スマホで開く
+  const pad = start({ w: 1180, h: 820 }), big = { gw: 24, gd: 24, floor: 'g'.repeat(576), objs: [{ t: 'bath', x: 0, y: 0, w: 6, d: 5, r: 0, c: 0, rim: 'rock', round: 1 }, { t: 'kasa', x: 20, y: 21, r: 0, c: 0 }] }; pad.game.loadInn(big); pad.click('#night'); const kept = pad.saved(), plain = g => JSON.stringify(g.S.objs.map(({ id, ...o }) => o));
+  for (const [w, h] of [[375, 553], [667, 331]]) { const q = start({ w, h, saved: kept }), g = q.game; ok(g.GW === 24 && g.S.objs.length === 2 && plain(g) === plain(pad.game), `iPad の広い庭が、同じまま開く ${w}×${h}`); ok([[0, 0], [24, 0], [24, 24], [0, 24]].map(e => q.at(...e)).every(([x, y]) => x > -45 && x < w + 45 && y > -10 && y < h), '広い庭も、ぜんぶ見える'); g.view.k = 1; g.view.x += w / 2 - q.at(21, 22)[0]; g.view.y += h / 2 - q.at(21, 22)[1]; g.render(); q.tap(q.at(21, 21.6, 6)); ok(g.sel?.t === 'kasa', '大きくすれば、奥の物もおせる'); }
+}
+
 // でたらめに遊んでも、物が重なったり止まったりしない
-for (const [w, h] of [[1180, 600], [820, 1000], [390, 700]]) {
+for (const [w, h] of [[1180, 600], [820, 1000], [390, 700], [667, 331]]) {
   const q = start({ w, h }), R = Math.random, seen = l => [...l].filter(e => !e.closest('[hidden]')); 
   for (let i = 0; i < 300; i++) { const z = R(), one = l => l.length && l[R() * l.length | 0].click(); if (z < .15) one(seen(q.win.document.querySelectorAll('#tabs button,#gsize2,#night,#wxpop button'))); else if (z < .4) one(seen(q.$('cards').children)); else if (z < .7) q.drag([R() * w, R() * h], [R() * w, R() * h], 4); else if (z < .75) q.click('#undo'); else if (z < .95) one(seen(q.$('panel').querySelectorAll('button'))); else { q.run(1); if (q.$('gpanel').hidden === false) q.click('#gdone'); } if (i % 30 === 0) q.game.render(); for (const o of q.game.S.objs) assert.ok(q.game.fits(o, q.game.S.objs)); }
   ok(!q.errors.length, `でたらめに300回 ${w}×${h} ` + q.errors.slice(0, 1));

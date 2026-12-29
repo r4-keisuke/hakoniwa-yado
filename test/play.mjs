@@ -4,7 +4,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
 const page = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
-const PEEK = `window.game={get S(){return S},get sel(){return sel},get guests(){return guests},get store(){return store},get GW(){return GW},get GD(){return GD},get weather(){return wxNow},loadInn,pick(o){sel=o;pop='';refresh()},step,render,P,fits,dimOf,rectOf,handles,isRoom,KINDS,person};\n`;
+const PEEK = `window.game={get S(){return S},get sel(){return sel},get guests(){return guests},get store(){return store},get GW(){return GW},get GD(){return GD},get weather(){return wxNow},view,frame,loadInn,pick(o){sel=o;pop='';refresh()},step,render,P,fits,dimOf,rectOf,handles,isRoom,KINDS,person};\n`;
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function start({ w = 1180, h = 600, saved = null, other = {}, view = null } = {}) {
@@ -33,6 +33,7 @@ export function start({ w = 1180, h = 600, saved = null, other = {}, view = null
     card(name) { const b = [...$('cards').children].find(c => c.getAttribute('aria-label')?.includes(name)); if (!b) throw Error('品物がない: ' + name); b.click(); },
     tap(p) { touch('pointerdown', p); touch('pointerup', p); },
     drag(p, q, n = 8) { touch('pointerdown', p); for (let i = 1; i <= n; i++) touch('pointermove', [p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n]); touch('pointerup', q); },
+    turn(w2, h2) { win.innerWidth = w2; win.innerHeight = h2; game.frame(1); },
     run(sec) { for (let i = 0; i < sec * 20; i++) game.step(.05); },
     saved: () => win.localStorage.getItem('onsen-yado.v2'),
   };
