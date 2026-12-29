@@ -12,7 +12,7 @@ function ramp(hex) {
   r = [m(0), m(.15), m(.34), m(.62, INK)]; ramps.set(hex, r); return r;
 }
 const hash = (a, b = 0, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-const F = { water: 1, fall: 2, lit: 4, awa: 16, moya: 32 };   // 8 は水たまり(game.js)
+const F = { water: 1, fall: 2, lit: 4, awa: 16, moya: 32, kuro: 64 };   // 8 は水たまり(game.js)
 
 class Vox {
   constructor(w, d, r = 0, h = 64) {                // w,dは回す前のマス数
@@ -56,9 +56,12 @@ const M = {
   moss: (i, j, k) => hash(i >> 1, j >> 1, k) > .6 ? '#7ec25a' : '#66ab4d',
   leaf: (a, b) => (i, j, k) => hash(i >> 1, j >> 1, k >> 1) > .62 ? b : a,
 };
-// お湯の種類。0〜5は色だけ、6はあわがのぼり、7は白いもやが動く。保存は c の番号なので、ならびは変えず、うしろに足す
-const WATERS = ['#5fcdeb', '#bfeee4', '#8fdc9c', '#ffb48f', '#ffd95e', '#b9a4f0', '#3fbfe0', '#d9ebf8'], WNAME = ['とうめい', 'にごり湯', '緑の湯', '赤湯', 'ゆず湯', 'ラベンダー', 'たんさん湯', 'すいそ湯'], AWA = 6, MOYA = 7;
-const wflag = c => F.water | (c === AWA ? F.awa : c === MOYA ? F.moya : 0);
+// お湯の種類。0〜5は色だけ、6はあわがのぼり、7は白いもやが動き、8はこいほど暗い。保存は c の番号なので、ならびは変えず、うしろに足す
+const WATERS = ['#5fcdeb', '#bfeee4', '#8fdc9c', '#ffb48f', '#ffd95e', '#b9a4f0', '#3fbfe0', '#d9ebf8', '#4a2e24'], WNAME = ['とうめい', 'にごり湯', '緑の湯', '赤湯', 'ゆず湯', 'ラベンダー', 'たんさん湯', 'すいそ湯', '黒湯'], AWA = 6, MOYA = 7, KURO = 8;
+// 黒湯は、ふちに近い浅い所ほど茶色くすけて見える。e はふちからの粒の数、h はお湯のはばの半分(小さい湯ぶねでも、まん中は黒くする)
+const KUROS = ['#d99b4e', '#b87838', '#965b2e', '#774527', '#5e3826', '#4a2e24'], kuro = (e, i, j, h) => { const q = Math.min(5, Math.max(0, e / Math.min(2, h / 8) + (hash(i >> 1, j >> 1, 5) - .5) * .9 | 0)); return q === 5 && hash(i >> 2, j >> 1, 8) > .93 ? '#5c392b' : KUROS[q]; };
+const falls = c => c === KURO ? ['#c98f52', '#a9692f', '#f3dcb4'] : ['#d6f6ff', '#a9e6fb', '#ffffff'];   // 落ちるお湯の色: 明るい、こい、しぶき
+const wflag = c => F.water | (c === AWA ? F.awa : c === MOYA ? F.moya : c === KURO ? F.kuro : 0);
 // あわともやの絵。画面の点(x,y)と時間から色を決めるので、お湯が何マスあっても重さは点の数だけ。hi は白、lo はかげの色
 function liquid(c, fl, x, y, T, hi, lo, mix) {
   if (fl & F.moya) {                                // こまかい白いもやが、ゆっくり流れる
@@ -78,11 +81,11 @@ function lighter(hex, t) { const c = hexc(hex), k = t > 0 ? 255 : 40; t = Math.a
 // rは湯口の向き(0 奥 → 右 → 手前 → 左)
 function edgeDist(i, j, W, D, round) { const m = 1.5, R = round ? Math.min(W, D) / 2 - m : 2, x = Math.abs(i + .5 - W / 2) - (W / 2 - m - R), y = Math.abs(j + .5 - D / 2) - (D / 2 - m - R); return R - Math.hypot(Math.max(x, 0), Math.max(y, 0)) - Math.min(Math.max(x, y), 0); }
 function bathVox(o) {
-  const v = new Vox(o.w, o.d, 0, 40), W = o.w * Q, D = o.d * Q, R = RIMS[o.rim], wl = Math.max(2, R.h - 2), wc = WATERS[o.c] || WATERS[0], wL = lighter(wc, .32), wD = lighter(wc, -.12), wf = wflag(o.c), calm = o.c >= AWA;
+  const v = new Vox(o.w, o.d, 0, 40), W = o.w * Q, D = o.d * Q, R = RIMS[o.rim], wl = Math.max(2, R.h - 2), wc = WATERS[o.c] || WATERS[0], wL = lighter(wc, .32), wD = lighter(wc, -.12), wf = wflag(o.c), calm = o.c >= AWA, fc = falls(o.c);
   for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
     const e = edgeDist(i, j, W, D, o.round); if (e < 0) continue;
     if (e < R.t) { if (o.rim === 'rock') v.box(i, j, 0, 1, 1, 2, '#b8a88e'); else for (let k = 0; k < R.h; k++) v.set(i, j, k, k === R.h - 1 && e < 1 ? lighter(R.f(i, j, k), .25) : R.f(i, j, k)); }
-    if (e >= (o.rim === 'rock' ? 3 : R.t)) { v.box(i, j, 0, 1, 1, wl - 1, wc); v.set(i, j, wl - 1, e < R.t + 1.4 ? '#ffffff' : e < R.t + (calm ? 3 : 6) ? wL : calm ? wc : hash(i >> 2, j >> 1) > .9 ? wL : hash(i >> 2, j >> 1, 4) > .92 ? wD : wc, wf); }
+    if (e >= (o.rim === 'rock' ? 3 : R.t)) { v.box(i, j, 0, 1, 1, wl - 1, wc); v.set(i, j, wl - 1, e < R.t + 1.4 ? '#ffffff' : o.c === KURO ? kuro(e - R.t - 1.4, i, j, Math.min(W, D) / 2 - R.t) : e < R.t + (calm ? 3 : 6) ? wL : calm ? wc : hash(i >> 2, j >> 1) > .9 ? wL : hash(i >> 2, j >> 1, 4) > .92 ? wD : wc, wf); }
   }
   if (o.rim === 'rock') {                            // ふちに岩をならべる
     let last = null, n = 0; const P = [], steps = 4 * (W + D); const cx = W / 2, cy = D / 2;
@@ -93,8 +96,8 @@ function bathVox(o) {
   const s = o.r, mx = s % 2 ? (s === 1 ? W - 5 : 4) : W / 2 | 0, my = s % 2 ? D / 2 | 0 : (s === 0 ? 4 : D - 5), dx = [0, -1, 0, 1][s], dy = [1, 0, -1, 0][s], top = wl + 8;
   const wide = (k, a, b, c, f) => { for (let q = -a; q <= a; q++) v.set(mx + dx * b + (dy ? q : 0), my + dy * b + (dx ? q : 0), k, c, f); };
   if (o.rim === 'rock') { v.ball(mx - dx, my - dy, 5, 5.5, M.rock(1), 8); } else for (let k = 0; k < top - 1; k++) for (let b = -2; b < 2; b++) wide(k, 3, b, o.rim === 'hinoki' ? M.dark(b, k, k) : lighter('#8c8a9c', hash(b, k) * .2));
-  for (let b = -1; b < 6; b++) { wide(top - 1, 2, b, '#8a5638'); wide(top, 1, b, '#d6f6ff', F.fall); }
-  for (let k = wl; k <= top; k++) wide(k, 1, 6, k % 2 ? '#ffffff' : '#d6f6ff', F.fall); for (const [a, b] of [[-3, 6], [3, 6], [0, 8], [-2, 8], [2, 8]]) v.set(mx + (dy ? a : dx * b), my + (dx ? a : dy * b), wl - 1, '#ffffff', F.water);
+  for (let b = -1; b < 6; b++) { wide(top - 1, 2, b, '#8a5638'); wide(top, 1, b, fc[0], F.fall); }
+  for (let k = wl; k <= top; k++) wide(k, 1, 6, k % 2 ? fc[2] : fc[0], F.fall); for (const [a, b] of [[-3, 6], [3, 6], [0, 8], [-2, 8], [2, 8]]) v.set(mx + (dy ? a : dx * b), my + (dx ? a : dy * b), wl - 1, '#ffffff', F.water);
   return v;
 }
 
@@ -136,8 +139,8 @@ const flower = (v, cols, s = 0) => (i, j, k) => { const n = hash(i, j, k + s); r
 const crown = (v, L, cols) => L.forEach(([i, j, k, r, z], n) => v.ball(i, j, k, r, flower(v, cols, n), z || r));
 const trunk = (v, h, r = 1.8) => v.cyl(8, 8, 0, r, h, (i, j, k) => hash(i, k >> 1) > .7 ? '#6d4230' : '#8a5638', r * .8);
 const lantern = (v, i, j, k = 0) => { v.box(i - 5, j - 5, k, 10, 10, 2, '#a3a5b0'); v.box(i - 2, j - 2, k + 2, 4, 4, 9, '#b5b6bc'); v.box(i - 4, j - 4, k + 11, 8, 8, 2, '#a3a5b0'); v.box(i - 3, j - 3, k + 13, 6, 6, 5, '#ffe58a', F.lit); for (const a of [-3, 2]) for (const b of [-3, 2]) v.box(i + a, j + b, k + 13, 1, 1, 5, '#8d8f9e'); for (let q = 0; q < 5; q++) v.box(i - 6 + q, j - 6 + q, k + 18 + q, 12 - 2 * q, 12 - 2 * q, 1, '#9597a6'); v.box(i - 1, j - 1, k + 23, 2, 2, 2, '#b5b6bc'); };
-const pour = (v, i, j, k0, k1, w = 2) => { for (let k = k0; k < k1; k++) for (let a = 0; a < w; a++) v.set(i + a, j, k, (k + a) % 3 ? '#d6f6ff' : '#ffffff', F.fall); };
-const pool = (v, i0, j0, w, d, k, c, edge = '#ffffff') => { for (let j = j0; j < j0 + d; j++) for (let i = i0; i < i0 + w; i++) v.set(i, j, k, i === i0 || j === j0 || i === i0 + w - 1 || j === j0 + d - 1 ? edge : hash(i >> 2, j >> 1) > .88 && WATERS.indexOf(c) < AWA ? lighter(c, .32) : c, wflag(WATERS.indexOf(c))); };
+const pour = (v, i, j, k0, k1, w = 2, c = falls(0)) => { for (let k = k0; k < k1; k++) for (let a = 0; a < w; a++) v.set(i + a, j, k, (k + a) % 3 ? c[0] : c[2], F.fall); };
+const pool = (v, i0, j0, w, d, k, c, edge = '#ffffff') => { for (let j = j0; j < j0 + d; j++) for (let i = i0; i < i0 + w; i++) v.set(i, j, k, i === i0 || j === j0 || i === i0 + w - 1 || j === j0 + d - 1 ? edge : WATERS.indexOf(c) === KURO ? kuro(Math.min(i - i0, j - j0, i0 + w - 1 - i, j0 + d - 1 - j) - 1, i, j, Math.min(w, d) / 2) : hash(i >> 2, j >> 1) > .88 && WATERS.indexOf(c) < AWA ? lighter(c, .32) : c, wflag(WATERS.indexOf(c))); };
 const PINK = [['#f58ab4', '#ffb0cf', '#fff0f5'], ['#ef6a9e', '#ff93bd', '#ffd9e8'], ['#ffd3e2', '#fff0f5', '#ffffff']], RED = [['#d9402f', '#f0683c', '#ffa054'], ['#e88a1f', '#fbb23c', '#ffe07a'], ['#5fae4a', '#85c95c', '#c0e67e']], GREEN = [['#2f7d57', '#3f9a65', '#6cc07c'], ['#4f9a3e', '#6db84d', '#9ad867']];
 const CLOTH = ['#e8503a', '#2f6fc4', '#7a4fb0', '#2f9468', '#f0922c'];
 const ITEMS = {
@@ -145,10 +148,10 @@ const ITEMS = {
       v.box(1, 1, 0, 46, 3, 22, (i, j, k) => k >= 20 ? '#8a5638' : i % 4 === 1 || k % 4 === 0 ? '#b9d3e6' : ((i >> 2) + (k >> 2)) % 3 ? '#ffffff' : ['#74b7e8', '#8fd6a0', '#ffb3a0'][c]);
       for (let n = 0; n < 3; n++) { const x = 1 + n * 16; v.box(x + 3, 4, 8, 9, 1, 11, '#c98a50'); v.box(x + 4, 4, 9, 7, 2, 9, (i, j, k) => i - x + k === 16 || i - x + k === 17 ? '#ffffff' : '#8fd8f0'); v.box(x + 2, 4, 6, 11, 3, 1, '#e3e6ee'); v.box(x + 7, 4, 7, 1, 3, 1, '#8d8f9e'); v.box(x + 3, 5, 7, 1, 1, 3, '#ff8fa8'); v.box(x + 11, 5, 7, 1, 1, 3, '#7ed08a'); stool(v, x + 3, 9); bucket(v, x + 12, 11); }
     }, cols: 3 },
-  tsubo: { cat: 'set', name: 'つぼ湯', w: 4, d: 2, bath: 1, water: 1, spots: [[15, 15, 14], [47, 15, 14]], say: ['すっぽり！'], cols: WATERS.length, make(v, c) { for (const x of [16, 48]) { v.cyl(x - .5, 15.5, 0, 9, 6, (i, j, k) => hash(i >> 1, j >> 1, k) > .85 ? '#b05f3a' : '#c4704a', 14); v.cyl(x - .5, 15.5, 6, 14, 8, (i, j, k) => k === 10 ? '#8f4a30' : hash(i >> 1, j >> 1, k) > .85 ? '#c97a52' : '#d98a5e', 13); v.cyl(x - .5, 15.5, 14, 13.6, 2, '#eba77a'); v.clear(x - 11, 5, 13, 22, 22, 3); v.cyl(x - .5, 15.5, 13, 13.6, 3, (i, j) => Math.hypot(i - x + .5, j - 15.5) > 10.6 ? '#eba77a' : null); v.cyl(x - .5, 15.5, 13, 10.8, 1, (i, j) => Math.hypot(i - x + .5, j - 15.5) > 9.8 ? '#ffffff' : c < AWA && hash(i >> 2, j >> 1) > .88 ? lighter(WATERS[c], .32) : WATERS[c], 10.8, c < AWA ? 0 : wflag(c)); } } },
+  tsubo: { cat: 'set', name: 'つぼ湯', w: 4, d: 2, bath: 1, water: 1, spots: [[15, 15, 14], [47, 15, 14]], say: ['すっぽり！'], cols: WATERS.length, make(v, c) { for (const x of [16, 48]) { v.cyl(x - .5, 15.5, 0, 9, 6, (i, j, k) => hash(i >> 1, j >> 1, k) > .85 ? '#b05f3a' : '#c4704a', 14); v.cyl(x - .5, 15.5, 6, 14, 8, (i, j, k) => k === 10 ? '#8f4a30' : hash(i >> 1, j >> 1, k) > .85 ? '#c97a52' : '#d98a5e', 13); v.cyl(x - .5, 15.5, 14, 13.6, 2, '#eba77a'); v.clear(x - 11, 5, 13, 22, 22, 3); v.cyl(x - .5, 15.5, 13, 13.6, 3, (i, j) => Math.hypot(i - x + .5, j - 15.5) > 10.6 ? '#eba77a' : null); v.cyl(x - .5, 15.5, 13, 10.8, 1, (i, j) => Math.hypot(i - x + .5, j - 15.5) > 9.8 ? '#ffffff' : c === KURO ? kuro(9.8 - Math.hypot(i - x + .5, j - 15.5), i, j, 9) : c < AWA && hash(i >> 2, j >> 1) > .88 ? lighter(WATERS[c], .32) : WATERS[c], 10.8, c < AWA ? 0 : wflag(c)); } } },
   neyu: { cat: 'set', name: 'ねころび湯', w: 3, d: 2, bath: 1, water: 1, lie: 1, spots: [[8, 10, 3], [24, 10, 3], [40, 10, 3]], say: ['ねむくなってきた…', 'ぷか〜'], cols: WATERS.length, make(v, c) { v.box(1, 1, 0, 46, 30, 5, M.granite); v.clear(4, 4, 2, 40, 24, 3); v.box(4, 4, 0, 40, 24, 2, '#645e78'); pool(v, 4, 4, 40, 24, 2, WATERS[c]); for (const x of [8, 24, 40]) { v.box(x - 5, 4, 2, 10, 3, 4, M.hinoki); if (x < 40) v.box(x + 7, 4, 2, 2, 24, 2, M.granite); } } },
-  utase: { cat: 'set', name: '打たせ湯', w: 3, d: 2, bath: 1, water: 1, spots: [[12, 13, 3], [35, 13, 3]], say: ['かたにきく〜', 'ドドドド…'], cols: WATERS.length, make(v, c) { v.box(1, 1, 0, 46, 30, 4, M.stone); v.clear(4, 6, 2, 40, 22, 3); v.box(4, 6, 0, 40, 22, 2, '#8d8f9e'); pool(v, 4, 6, 40, 22, 2, WATERS[c]); v.box(1, 1, 0, 46, 4, 34, (i, j, k) => k > 31 ? '#6d4230' : i % 8 === 1 ? '#a86a40' : '#c98a50'); v.box(3, 5, 29, 42, 3, 2, '#8a5638'); for (const x of [11, 34]) { v.box(x - 1, 5, 27, 4, 7, 2, '#a86a40'); pour(v, x, 12, 3, 28, 3); for (const [a, b] of [[-2, 12], [4, 12], [0, 14], [2, 14]]) v.set(x + a, b, 3, '#ffffff', F.fall); } } },
-  taki: { cat: 'set', name: '岩のたき湯', w: 4, d: 2, bath: 1, water: 1, spots: [[18, 23, 3], [45, 23, 3]], say: ['ザバーン！', 'すごい水！'], cols: WATERS.length, make(v, c) { v.box(3, 10, 0, 58, 19, 2, '#83879a'); pool(v, 4, 12, 56, 16, 2, WATERS[c]); [[9, 8, 8, 9, 13], [54, 8, 8, 9, 14], [20, 7, 11, 9, 16], [43, 7, 11, 9, 15], [32, 5, 12, 10, 18], [13, 5, 18, 6, 7], [50, 6, 19, 6, 7]].forEach((q, n) => v.ball(q[0], q[1], q[2], q[3], M.rock(n), q[4])); [[3, 18], [5, 27], [14, 30], [25, 30], [37, 30], [49, 30], [59, 26], [61, 17]].forEach(([i, j], n) => v.ball(i, j, 1, 3.6, M.rock(n + 2), 4)); for (let k = 3; k < 29; k++) { const j = k > 24 ? 12 : 14 + (k < 14 ? 2 : 0); for (let i = 27; i < 38; i++) { for (let q = 9; q <= j; q++) v.set(i, q, k, hash(i, k >> 2) > .55 ? '#d6f6ff' : (i + (k >> 1)) % 4 ? '#a9e6fb' : '#ffffff', F.fall); } } for (let i = 24; i < 41; i++) if (hash(i, 9) > .3) v.set(i, 17 + (i % 2), 3, '#ffffff', F.fall); v.ball(20, 7, 26, 5, M.moss, 3); v.ball(45, 8, 25, 5, M.moss, 3); } },
+  utase: { cat: 'set', name: '打たせ湯', w: 3, d: 2, bath: 1, water: 1, spots: [[12, 13, 3], [35, 13, 3]], say: ['かたにきく〜', 'ドドドド…'], cols: WATERS.length, make(v, c) { v.box(1, 1, 0, 46, 30, 4, M.stone); v.clear(4, 6, 2, 40, 22, 3); v.box(4, 6, 0, 40, 22, 2, '#8d8f9e'); pool(v, 4, 6, 40, 22, 2, WATERS[c]); v.box(1, 1, 0, 46, 4, 34, (i, j, k) => k > 31 ? '#6d4230' : i % 8 === 1 ? '#a86a40' : '#c98a50'); v.box(3, 5, 29, 42, 3, 2, '#8a5638'); for (const x of [11, 34]) { v.box(x - 1, 5, 27, 4, 7, 2, '#a86a40'); pour(v, x, 12, 3, 28, 3, falls(c)); for (const [a, b] of [[-2, 12], [4, 12], [0, 14], [2, 14]]) v.set(x + a, b, 3, '#ffffff', F.fall); } } },
+  taki: { cat: 'set', name: '岩のたき湯', w: 4, d: 2, bath: 1, water: 1, spots: [[18, 23, 3], [45, 23, 3]], say: ['ザバーン！', 'すごい水！'], cols: WATERS.length, make(v, c) { v.box(3, 10, 0, 58, 19, 2, '#83879a'); pool(v, 4, 12, 56, 16, 2, WATERS[c]); [[9, 8, 8, 9, 13], [54, 8, 8, 9, 14], [20, 7, 11, 9, 16], [43, 7, 11, 9, 15], [32, 5, 12, 10, 18], [13, 5, 18, 6, 7], [50, 6, 19, 6, 7]].forEach((q, n) => v.ball(q[0], q[1], q[2], q[3], M.rock(n), q[4])); [[3, 18], [5, 27], [14, 30], [25, 30], [37, 30], [49, 30], [59, 26], [61, 17]].forEach(([i, j], n) => v.ball(i, j, 1, 3.6, M.rock(n + 2), 4)); for (let k = 3; k < 29; k++) { const j = k > 24 ? 12 : 14 + (k < 14 ? 2 : 0); for (let i = 27; i < 38; i++) { for (let q = 9; q <= j; q++) v.set(i, q, k, hash(i, k >> 2) > .55 ? falls(c)[0] : (i + (k >> 1)) % 4 ? falls(c)[1] : '#ffffff', F.fall); } } for (let i = 24; i < 41; i++) if (hash(i, 9) > .3) v.set(i, 17 + (i % 2), 3, '#ffffff', F.fall); v.ball(20, 7, 26, 5, M.moss, 3); v.ball(45, 8, 25, 5, M.moss, 3); } },
   ashi: { cat: 'set', name: '足湯', w: 3, d: 2, bath: 1, water: 1, sit: 1, spots: [[9, 9, 7], [24, 9, 7], [39, 9, 7]], say: ['足がぽかぽか', 'のんびり〜'], cols: WATERS.length, make(v, c) { v.box(1, 2, 0, 46, 10, 7, M.wood); v.box(1, 12, 0, 46, 18, 6, M.hinoki); v.clear(4, 12, 3, 40, 15, 4); v.box(4, 12, 0, 40, 15, 3, '#e0a860'); pool(v, 4, 12, 40, 15, 3, WATERS[c]); } },
   kake: { cat: 'set', name: 'かけ湯', w: 1, d: 1, n: 1, use: 1, water: 1, say: ['ざばーっ'], cols: 1, make(v) { v.cyl(7.5, 7, 0, 6, 9, M.rock(0), 7); v.cyl(7.5, 7, 8, 5, 1, '#5fcdeb', 5, F.water); v.box(7, 5, 10, 1, 9, 1, '#a86a40'); v.cyl(7, 5, 9, 2, 3, '#f5cf92'); } },
   dana: { cat: 'set', name: '着がえだな', w: 2, d: 1, n: 1, use: 1, say: ['着がえよう'], cols: 1, make(v) { v.box(1, 2, 0, 30, 10, 26, (i, j, k) => M.wood(i, k, j)); for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { const x = 3 + a * 9, k = 2 + b * 8; v.clear(x, 5, k, 8, 7, 6); v.box(x, 4, k, 8, 1, 6, '#4a2c28'); if ((a + b * 2) % 4 !== 3) { v.box(x + 1, 6, k, 6, 6, 2, '#ffd98f'); v.box(x + 1, 7, k + 2, 6, 5, 2, ['#ffffff', '#ff7f9c', '#4fa3e6', '#8fd06a'][(a * 2 + b) % 4]); } } } },
