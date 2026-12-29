@@ -156,10 +156,64 @@ const ITEMS = {
       for (const [j, q] of [[5, s], [8, d], [11, s]]) v.box(1, j, 5, 29, 2, 1, q); v.box(2, 5, 4, 27, 8, 1, g);                 // すわる板
       for (const [k, q] of [[8, s], [12, d], [16, s]]) v.box(1, 3, k, 29, 1, 3, q);                                            // せもたれ
     } },
-  shishi: { cat: 'set', name: 'ししおどし', w: 2, d: 2, water: 1, n: 1, use: 1, say: ['カッコーン！'], cols: 1, make(v) { v.box(2, 2, 0, 28, 28, 1, M.moss); v.cyl(15, 18, 1, 8, 6, M.rock(1), 9); v.cyl(15, 18, 6, 6, 1, '#5fcdeb', 6, F.water); v.box(7, 6, 0, 2, 2, 20, '#6fae4e'); v.box(22, 6, 0, 2, 2, 20, '#6fae4e'); v.box(6, 6, 14, 19, 2, 1, '#4f8a3a'); for (let q = 0; q < 20; q++) v.box(14, 2 + q, 18 - (q >> 1), 3, 1, 3, q % 9 === 0 ? '#d3b04a' : '#9ccc5c'); pour(v, 15, 21, 7, 10, 1); v.ball(26, 24, 1, 4, M.rock(3)); v.ball(5, 25, 1, 3, M.rock(2)); v.ball(26, 12, 2, 4, M.leaf('#4f9a3e', '#7cc257')); } },
-  toroniwa: { cat: 'set', name: '灯ろうの庭', w: 3, d: 2, see: 1, n: 1, say: ['すてきな庭だね'], cols: 1, lamp: [[13, 12]], make(v) { v.box(2, 2, 0, 44, 28, 1, (i, j) => (j + Math.round(Math.sin(i / 9) * 2)) % 4 === 0 ? '#d9d0b8' : '#f4eeda'); lantern(v, 13, 12); v.ball(35, 11, 9, 9, M.leaf('#3f9a65', '#6cc07c'), 5); v.cyl(35, 11, 0, 1.6, 9, '#8a5638'); v.ball(30, 16, 6, 6, M.leaf('#2f7d57', '#55ad70'), 3.5); v.ball(24, 23, 2, 5, M.rock(0)); v.ball(31, 26, 1, 3.4, M.rock(2)); v.ball(6, 24, 1, 4, M.moss, 3); } },
-  take2: { cat: 'set', name: '竹の目かくし', w: 3, d: 1, thin: 1, cols: 2, make(v, c) { for (let n = 0; n < 12; n++) v.cyl(n * 4 + 1.5, 7.5, 0, 1.7, 27 + (n % 3), (i, j, k) => (k + n * 3) % 10 === 0 ? ['#a88a34', '#4f8a3a'][c] : ['#dcc060', '#8cc456'][c]); for (const k of [6, 20]) v.box(0, 9, k, 48, 2, 2, '#6d4230'); } },
-  mon: { cat: 'set', name: 'のれんの門', w: 2, d: 1, thin: 1, walk: 1, cols: 5, make(v, c) { for (const i of [0, 29]) v.box(i, 6, 0, 3, 3, 42, M.dark); v.box(-3, 5, 42, 38, 5, 3, '#6d4230'); const YU = ['..#..#...', '..#..####', '.##.##..#', '.#.#.#..#', '.##..#..#', '.#...#..#', '.#.#.####', '..#..#...', '....##...']; for (let k = 28; k < 42; k++) for (let i = 3; i < 29; i++) { if ((i === 11 || i === 20) && k < 35) continue; const x = i - 11, y = 40 - k; v.set(i, 7, k, YU[y]?.[x] === '#' ? '#ffffff' : CLOTH[c]); } } },
+  gyu: { cat: 'set', name: '牛にゅう台', w: 2, d: 1, n: 2, use: 1, pose: 'gyunyu', yu: 1, mood: 'heart', say: ['ぷはーっ！', 'つめたい！'], cols: 1, make(v) {
+      for (const i of [2, 27]) for (const j of [3, 11]) v.box(i, j, 0, 2, 2, j === 3 ? 27 : 10, '#6d4230');
+      v.box(1, 3, 2, 30, 10, 8, (i, j, k) => k < 4 || k > 8 ? '#6fb9e8' : (i + k * 5) % 11 < 4 && k % 5 < 3 ? '#4a4458' : '#ffffff'); v.box(3, 4, 10, 26, 8, 1, (i, j) => hash(i >> 1, j >> 1) > .5 ? '#bfe9fb' : '#eafaff');   // 牛もようの箱と、氷
+      for (let a = 0; a < 5; a++) for (let b = 0; b < 2; b++) { const x = 5 + a * 5, y = 6 + b * 4, c = ['#ffffff', '#c08a5a', '#ffd76a'][(a + b) % 3]; v.cyl(x, y, 11, 1.5, 4, c); v.cyl(x, y, 15, 1, 1, c); v.cyl(x, y, 16, 1, 1, ['#4a90d0', '#8a4a30', '#e8703a'][(a + b) % 3]); }
+      for (let j = 0; j < 13; j++) v.box(0, j, 28 - (j >> 2), 32, 1, 2, i => (i >> 2) % 2 ? '#ffffff' : '#5fb0e6');
+      v.cyl(15.5, 6, 30, 3.6, 8, '#ffffff'); v.cyl(15.5, 6, 38, 3.4, 3, '#ffffff', 1.8); v.cyl(15.5, 6, 41, 2.2, 2, '#4a90d0'); v.box(13, 9, 33, 6, 1, 3, '#4a90d0');   // 屋根の上の大きなびん
+    } },
+  fan: { cat: 'set', name: 'せんぷうき', w: 1, d: 1, n: 1, face: 1, use: 1, pose: 'nobi', yu: 1, mood: 'shine', say: ['あ〜〜〜〜', 'すずしい〜'], cols: 1, make(v) {
+      v.cyl(7.5, 7.5, 0, 5.4, 2, '#4f9fd8'); v.box(9, 11, 2, 2, 1, 1, '#ffffff'); v.box(6, 11, 2, 2, 1, 1, '#ff8f6a'); v.cyl(7.5, 6.5, 2, 1.4, 16, '#e9eef6'); v.box(5, 2, 20, 5, 5, 5, '#4f9fd8');
+      for (let k = 11; k < 34; k++) for (let i = -4; i < 20; i++) { const r = Math.hypot(i - 7.5, k - 22); if (r > 8.4 && r < 9.8) { v.set(i, 7, k, '#ffffff'); v.set(i, 9, k, '#ffffff'); } }
+    }, move: { n: 3, rate: 9, make(v, c, f) {
+      for (let k = 12; k < 33; k++) for (let i = -2; i < 18; i++) { const x = i - 7.5, y = k - 22, r = Math.hypot(x, y); if (r > 8.2) continue; const a = ((Math.atan2(y, x) / 6.2832 * 3 + r * .05 - f / 3) % 1 + 1) % 1; v.set(i, 8, k, r < 2 ? '#ff8f6a' : a < .55 ? '#4fb4ea' : '#d5f0fb'); }
+      for (const [i, c] of [[2, '#ff7f9c'], [12, '#ffb03a']]) for (let q = 0; q < 6; q++) v.set(i, 10 + q, 17 + ((q + f) % 3 === 0 ? 1 : 0), c);
+    } } },
+  momi: { cat: 'set', name: 'マッサージ', w: 1, d: 1, spots: [[8, 9, 9]], sit: 1, seat: 1, yu: 1, mood: 'note', say: ['ほぐれる〜', 'ウィンウィン'], cols: 3, make(v, c) {
+      const f = ['#c0573f', '#4a83c4', '#8a5c40'][c], a = lighter(f, .3), b = lighter(f, -.22);
+      v.box(1, 2, 0, 14, 11, 3, '#4a4458'); v.box(3, 5, 3, 10, 9, 6, a); v.box(2, 1, 3, 12, 4, 24, (i, j, k) => k % 6 === 0 ? b : f); v.box(4, 4, 8, 8, 2, 15, (i, j, k) => k % 5 === 0 ? f : a); v.box(4, 4, 23, 8, 2, 4, '#fff6e0');
+      for (const i of [0, 13]) { v.box(i, 4, 3, 3, 10, 9, f); v.box(i, 4, 12, 3, 11, 1, b); } v.box(4, 13, 1, 8, 3, 6, f); v.box(5, 14, 6, 6, 2, 1, a); v.box(13, 11, 13, 2, 2, 3, '#fff6e0'); v.set(14, 12, 15, '#e8503a');
+    } },
+  pon: { cat: 'set', name: 'ピンポン台', w: 3, d: 2, spots: [[3, 16, 0], [44, 16, 0]], play: 1, yu: 1, fair: 1, mood: 'note', say: ['それっ！', 'まけないぞ！', 'スマッシュ！'], cols: 2, make(v, c) {
+      const f = ['#3f9a6a', '#3f7fc8'][c]; for (const i of [13, 33]) for (const j of [7, 23]) v.box(i, j, 0, 2, 2, 9, '#4a4458'); v.box(13, 15, 3, 22, 1, 1, '#4a4458');
+      v.box(10, 5, 9, 28, 22, 2, (i, j, k) => i === 10 || i === 37 || j === 5 || j === 26 || j === 15 ? '#ffffff' : f); v.box(23, 4, 11, 1, 24, 4, (i, j, k) => k === 14 ? '#ffffff' : (j + k) % 2 ? '#e8edf5' : '#aeb8cc');
+    } },
+  shishi: { cat: 'set', kaza: 1, name: 'ししおどし', w: 2, d: 2, water: 1, n: 1, use: 1, say: ['カッコーン！'], cols: 1, make(v) { v.box(2, 2, 0, 28, 28, 1, M.moss); v.cyl(15, 18, 1, 8, 6, M.rock(1), 9); v.cyl(15, 18, 6, 6, 1, '#5fcdeb', 6, F.water); v.box(7, 6, 0, 2, 2, 20, '#6fae4e'); v.box(22, 6, 0, 2, 2, 20, '#6fae4e'); v.box(6, 6, 14, 19, 2, 1, '#4f8a3a'); for (let q = 0; q < 20; q++) v.box(14, 2 + q, 18 - (q >> 1), 3, 1, 3, q % 9 === 0 ? '#d3b04a' : '#9ccc5c'); pour(v, 15, 21, 7, 10, 1); v.ball(26, 24, 1, 4, M.rock(3)); v.ball(5, 25, 1, 3, M.rock(2)); v.ball(26, 12, 2, 4, M.leaf('#4f9a3e', '#7cc257')); } },
+  toroniwa: { cat: 'set', kaza: 1, name: '灯ろうの庭', w: 3, d: 2, see: 1, n: 1, say: ['すてきな庭だね'], cols: 1, lamp: [[13, 12]], make(v) { v.box(2, 2, 0, 44, 28, 1, (i, j) => (j + Math.round(Math.sin(i / 9) * 2)) % 4 === 0 ? '#d9d0b8' : '#f4eeda'); lantern(v, 13, 12); v.ball(35, 11, 9, 9, M.leaf('#3f9a65', '#6cc07c'), 5); v.cyl(35, 11, 0, 1.6, 9, '#8a5638'); v.ball(30, 16, 6, 6, M.leaf('#2f7d57', '#55ad70'), 3.5); v.ball(24, 23, 2, 5, M.rock(0)); v.ball(31, 26, 1, 3.4, M.rock(2)); v.ball(6, 24, 1, 4, M.moss, 3); } },
+  koi: { cat: 'set', kaza: 1, name: 'こいの池', w: 3, d: 2, water: 1, n: 2, see: 1, say: ['こいだ！', '大きいね〜'], cols: 1, make(v) {
+      const R = (i, j) => Math.hypot((i - 23.5) / 22, (j - 15.5) / 14) + Math.sin(Math.atan2(j - 15.5, i - 23.5) * 3) * .05;
+      v.box(0, 0, 0, 48, 32, 2, (i, j, k) => R(i, j) > 1.06 ? 0 : R(i, j) > .92 ? M.moss(i, j, k) : '#2f9a8c'); v.box(0, 0, 1, 48, 32, 1, (i, j) => R(i, j) < .92 ? (hash(i >> 2, j >> 1, 5) > .7 ? '#46b3a0' : '#3aa594') : 0, F.water);
+      for (let q = 0; q < 17; q++) { const a = q / 17 * 6.283, s = 1 - Math.sin(a * 3) * .05, x = 23.5 + Math.cos(a) * 21.4 * s, y = 15.5 + Math.sin(a) * 13.4 * s; if (q === 3) continue; v.ball(x, y, 1, 2.4 + hash(q, 3) * 1.5, M.rock(q), 2.4 + hash(q, 4) * (y < 14 ? 3 : 1)); }
+      for (const [x, y, r] of [[13, 10, 3.6], [18, 7, 2.6], [35, 21, 3.4]]) v.cyl(x, y, 2, r, 1, (i, j) => i > x && Math.abs(j - y) < 1 ? 0 : '#8fd06a');   // はすの葉と花
+      v.ball(13, 10, 4, 2.4, (i, j, k) => k > 4 ? '#ffd3e4' : '#ff8fb8', 2); v.ball(38, 8, 3, 3.6, M.leaf('#4f9a3e', '#7cc257'), 4);
+    } },
+  tanu: { cat: 'set', kaza: 1, name: 'たぬき', w: 1, d: 1, n: 1, see: 1, say: ['ぽんぽこ！', 'かわいい！'], cols: 1, make(v) {
+      const b = '#a8714a', d = '#6f4530', c = '#ffecc8', K = '#3b2447', at = (f, s) => [7.5 + (f + s) * .707, 7.5 + (f - s) * .707], ball = (f, s, k, r, q, z) => v.ball(...at(f, s), k, r, q, z), px = (f, s, k, q) => v.set(...at(f, s).map(Math.round), k, q);   // 顔は、ななめ手前を向く
+      v.cyl(7.5, 7.5, 0, 7.8, 2, M.rock(0)); ball(-7, -4, 6, 3, (i, j, k) => k > 7 ? d : b, 4.5); for (const e of [-3.6, 3.6]) ball(4.6, e, 3, 2.4, d, 1.8);
+      ball(0, 0, 9, 6.2, b, 8); ball(2.6, 0, 9.5, 4.8, c, 6.2); for (const e of [-6, 6]) ball(1.6, e, 11, 2.1, b, 3.4);
+      ball(0, 0, 21, 7.2, b, 5.8); for (const e of [-3.4, 3.4]) ball(5, e, 20.6, 2.7, d, 2.4); ball(5.4, 0, 18, 3.2, c, 2.4); ball(8.4, 0, 19.4, 1.2, K, 1);
+      for (const e of [-3.4, 3.4]) { for (const z of [21, 22, 23]) for (const u of [-.8, .8]) px(8, e + u, z, z === 23 && u < 0 ? '#ffffff' : K); }
+      for (const e of [-5.6, 5.6]) { ball(-1, e, 27, 2.2, d, 2.4); ball(-.2, e, 27, 1.2, '#e8a080', 1.4); }
+      v.cyl(...at(-2.8, 0), 26, 5.6, 5, (i, j, k) => (i + j + k * 2) % 6 === 0 ? '#d8a850' : '#f2cc78', 1.4); v.cyl(...at(4.8, 6.6), 6, 2.2, 5, (i, j, k) => k === 8 ? '#9c6236' : '#f0c98c');   // かさと、小さなおけ
+    } },
+  kao: { cat: 'set', kaza: 1, name: '顔出しパネル', w: 2, d: 1, spots: [[10, 5, 0], [23, 5, 0]], seat: 1, stand: 1, mood: 'heart', say: ['はい、チーズ！', 'にてる？'], cols: 1, make(v) {
+      for (const i of [3, 27]) { v.box(i, 5, 0, 2, 8, 1, '#6d4230'); v.box(i, 8, 0, 2, 2, 14, '#6d4230'); }
+      const A = [10, 18], B = [23, 18], D = (i, k, [x, y], a, b) => Math.hypot((i - x) / a, (k - y) / b);
+      for (let k = 2; k < 38; k++) for (let i = 1; i < 32; i++) {
+        const a = D(i, k, A, 1, 1), b = D(i, k, B, 1, 1), ear = Math.min(D(i, k, [3.4, 20], 2.6, 3), D(i, k, [16.6, 20], 2.6, 3)), lop = Math.min(D(i, k, [19.5, 30], 2.7, 7.6), D(i, k, [26.5, 30], 2.7, 7.6)), wave = 11 + Math.round(Math.sin(i / 2.4) * .9);
+        if (D(i, k, A, 4.6, 4.4) < 1 || D(i, k, B, 4.6, 4.4) < 1) continue; let c = k > 33 || i < 2 || i > 30 || k < 4 ? 0 : (i + k) % 9 === 0 ? '#ffe9a0' : '#ffd96a';
+        if (lop < 1) c = lop < .32 ? '#ffb0c8' : '#ffffff'; if (a < 7.4) c = '#9a6240'; if (b < 7) c = '#ffffff'; if (ear < 1) c = ear < .5 ? '#ffc9a0' : '#9a6240'; if (k > 23 && k < 28 && Math.abs(i - 10) < 5 - (k > 26 ? 1 : 0)) c = k === 24 ? '#cfe0f0' : '#f4f9ff';
+        if (k < wave) c = k === wave - 1 ? '#ffffff' : (i * 3 + k * 5) % 13 < 2 ? '#bff0fb' : '#4fc3e6'; if (!c && k <= 33) c = '#c0573f'; if (c) v.box(i, 10, k, 1, 1, 1, c);
+      }
+    } },
+  rin: { cat: 'set', kaza: 1, name: 'ふうりん', w: 2, d: 1, n: 1, pose: 'sora', mood: 'note', say: ['チリンチリン…', 'いい音だね'], cols: 1, make(v) {
+      for (const i of [1, 29]) { v.box(i, 7, 0, 2, 2, 40, '#8a5638'); v.box(i, 4, 0, 2, 8, 2, '#6d4230'); } v.box(-1, 7, 37, 34, 2, 2, '#a86a40'); for (let q = 0; q < 4; q++) v.box(-2, 4 + q, 40 + q, 36, 9 - q * 2, 1, q === 3 ? '#4a6fae' : '#5f8acb');
+    }, move: { n: 8, rate: 5, make(v, c, f) {
+      for (let a = 0; a < 4; a++) { const x = 6.5 + a * 6.3, s = Math.sin(f / 8 * 6.283 + a * 1.4), p = ['#ff8fb0', '#7fd0f5', '#ffd95e', '#a6e08a'][a], e = s * .7; v.box(Math.round(x), 7, 34, 1, 1, 3, '#ffffff'); v.ball(x + e, 7.5, 31, 2.9, (i, j, k) => k < 29 ? 0 : k === 32 ? '#ffffff' : p, 3); v.box(Math.round(x + s), 7, 25, 1, 1, 4, '#b9a4c8'); v.box(Math.round(x + s * 1.8) - 1, 7, 17, 3, 1, 8, (i, j, k) => k === 17 || k === 24 ? p : '#ffffff'); }
+    } } },
+  take2: { cat: 'set', kaza: 1, name: '竹の目かくし', w: 3, d: 1, thin: 1, cols: 2, make(v, c) { for (let n = 0; n < 12; n++) v.cyl(n * 4 + 1.5, 7.5, 0, 1.7, 27 + (n % 3), (i, j, k) => (k + n * 3) % 10 === 0 ? ['#a88a34', '#4f8a3a'][c] : ['#dcc060', '#8cc456'][c]); for (const k of [6, 20]) v.box(0, 9, k, 48, 2, 2, '#6d4230'); } },
+  mon: { cat: 'set', kaza: 1, name: 'のれんの門', w: 2, d: 1, thin: 1, walk: 1, cols: 5, make(v, c) { for (const i of [0, 29]) v.box(i, 6, 0, 3, 3, 42, M.dark); v.box(-3, 5, 42, 38, 5, 3, '#6d4230'); const YU = ['..#..#...', '..#..####', '.##.##..#', '.#.#.#..#', '.##..#..#', '.#...#..#', '.#.#.####', '..#..#...', '....##...']; for (let k = 28; k < 42; k++) for (let i = 3; i < 29; i++) { if ((i === 11 || i === 20) && k < 35) continue; const x = i - 11, y = 40 - k; v.set(i, 7, k, YU[y]?.[x] === '#' ? '#ffffff' : CLOTH[c]); } } },
 
   sakura: { cat: 'niwa', name: 'さくら', w: 1, d: 1, see: 1, n: 1, say: ['きれい！'], cols: 3, petal: PINK, make(v, c) { trunk(v, 18, 2.2); crown(v, [[8, 8, 28, 9, 8], [3, 11, 22, 6], [13, 5, 23, 6], [12, 12, 21, 5.5], [8, 7, 36, 5.5]], PINK[c]); } },
   momiji: { cat: 'niwa', name: 'もみじ', w: 1, d: 1, see: 1, n: 1, say: ['まっ赤だね'], cols: 3, petal: RED, make(v, c) { trunk(v, 18, 2); crown(v, [[8, 8, 27, 8.5, 6], [2, 10, 22, 6, 4], [14, 6, 24, 6, 4], [11, 13, 20, 6, 4], [8, 7, 34, 6, 4.5]], RED[c]); } },
@@ -237,8 +291,9 @@ const sized = o => o.t === 'bath' || o.t === 'room' || o.t === 'house';
 const dimOf = o => sized(o) ? [o.w, o.d] : o.r % 2 ? [ITEMS[o.t].d, ITEMS[o.t].w] : [ITEMS[o.t].w, ITEMS[o.t].d];
 const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c].join() : [o.t, o.r, o.c].join();
 const cache = new Map();
-function sprite(o) {
-  const k = keyOf(o); let s = cache.get(k); if (s) return s; let v;
-  if (o.t === 'bath') v = bathVox(o); else if (o.t === 'room') v = roomVox(o); else if (o.t === 'house') v = houseVox(o); else { const it = ITEMS[o.t]; v = new Vox(it.w, it.d, o.r, 56); it.make(v, o.c); }
-  s = v.render(); if (cache.size > 160) cache.delete(cache.keys().next().value); cache.set(k, s); return s;
+// part: なし=ぜんぶ、-1=動かない所だけ、0から=動く所の何こま目
+function sprite(o, part) {
+  const k = keyOf(o) + (part === undefined ? '' : '/' + part); let s = cache.get(k); if (s) return s; let v;
+  if (o.t === 'bath') v = bathVox(o); else if (o.t === 'room') v = roomVox(o); else if (o.t === 'house') v = houseVox(o); else { const it = ITEMS[o.t]; v = new Vox(it.w, it.d, o.r, 56); if (!(part >= 0)) it.make(v, o.c); if (it.move && !(part < 0)) it.move.make(v, o.c, part || 0); }
+  s = v.render(); if (cache.size > 240) cache.delete(cache.keys().next().value); cache.set(k, s); return s;
 }
