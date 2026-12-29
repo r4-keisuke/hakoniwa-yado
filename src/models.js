@@ -160,27 +160,27 @@ const ITEMS = {
       v.box(3, 3, 5, 26, 10, 1, (i, j) => j === 6 || j === 9 ? '#75492f' : hash(i >> 3, j, 4) > .7 ? '#93613c' : '#a8724a');
     } },
   gyu: { cat: 'set', name: '牛にゅう台', w: 2, d: 1, n: 2, use: 1, pose: 'gyunyu', yu: 1, mood: 'heart', say: ['ぷはーっ！', 'つめたい！'], cols: 1, make(v) {
-      for (const i of [2, 27]) for (const j of [3, 11]) v.box(i, j, 0, 2, 2, j === 3 ? 27 : 10, '#6d4230');
-      v.box(1, 3, 2, 30, 10, 8, (i, j, k) => k < 4 || k > 8 ? '#6fb9e8' : (i + k * 5) % 11 < 4 && k % 5 < 3 ? '#4a4458' : '#ffffff'); v.box(3, 4, 10, 26, 8, 1, (i, j) => hash(i >> 1, j >> 1) > .5 ? '#bfe9fb' : '#eafaff');   // 牛もようの箱と、氷
-      for (let a = 0; a < 5; a++) for (let b = 0; b < 2; b++) { const x = 5 + a * 5, y = 6 + b * 4, c = ['#ffffff', '#c08a5a', '#ffd76a'][(a + b) % 3]; v.cyl(x, y, 11, 1.5, 4, c); v.cyl(x, y, 15, 1, 1, c); v.cyl(x, y, 16, 1, 1, ['#4a90d0', '#8a4a30', '#e8703a'][(a + b) % 3]); }
-      for (let j = 0; j < 13; j++) v.box(0, j, 28 - (j >> 2), 32, 1, 2, i => (i >> 2) % 2 ? '#ffffff' : '#5fb0e6');
-      v.cyl(15.5, 6, 30, 3.6, 8, '#ffffff'); v.cyl(15.5, 6, 38, 3.4, 3, '#ffffff', 1.8); v.cyl(15.5, 6, 41, 2.2, 2, '#4a90d0'); v.box(13, 9, 33, 6, 1, 3, '#4a90d0');   // 屋根の上の大きなびん
+      const d = '#6d4230', Y = ['.kk.', '.ww.', 'wwww', 'wwww', 'wwww', 'wwww', 'wwww']; for (const i of [1, 29]) v.box(i, 2, 0, 2, 2, 33, d);
+      v.box(1, 4, 1, 30, 9, 10, (i, j, k) => { const y = 9 - k, x = (i - 4) % 9, m = j === 12 && y >= 0 && y < 7 && x >= 0 && x < 4 && Y[y][x]; return m === 'w' ? '#fffdf5' : m === 'k' ? '#3f5f95' : k > 9 || k < 2 ? '#7a4a30' : (i + 1) % 9 === 0 ? '#8a5a3a' : '#b07a50'; });   // 前の板に、びんのしるし
+      v.box(3, 5, 11, 26, 7, 1, (i, j) => hash(i >> 1, j >> 1) > .5 ? '#cfe6ea' : '#eef7f6');
+      for (let a = 0; a < 5; a++) for (let b = 0; b < 2; b++) { const x = 5 + a * 5, y = 6 + b * 4, k = 12 + (b ? 0 : 1), c = ['#fffdf5', '#b98055', '#f0cf7a'][(a + b * 2) % 3]; v.cyl(x, y, k, 1.7, 5, c); v.cyl(x, y, k + 5, 1.1, 1, c); v.cyl(x, y, k + 6, 1.1, 1, ['#4a6fa5', '#7a4a30', '#c8643c'][(a + b * 2) % 3]); }
+      for (let q = 0; q < 4; q++) v.box(-1, q * 2, 35 - q, 34, 2, 1, (i, j) => q === 3 && j === 7 ? '#5f3f30' : hash(i >> 2, q) > .6 ? '#93674a' : '#83593f'); v.box(-1, -1, 34, 34, 2, 2, '#5f3f30');   // 小さな板ぶきの屋根
     } },
   fan: { cat: 'set', name: 'せんぷうき', w: 1, d: 1, n: 1, face: 1, use: 1, pose: 'nobi', yu: 1, mood: 'shine', say: ['あ〜〜〜〜', 'すずしい〜'], cols: 1, make(v) {
-      v.cyl(7.5, 7.5, 0, 5.4, 2, '#4f9fd8'); v.box(9, 11, 2, 2, 1, 1, '#ffffff'); v.box(6, 11, 2, 2, 1, 1, '#ff8f6a'); v.cyl(7.5, 6.5, 2, 1.4, 16, '#e9eef6'); v.box(5, 2, 20, 5, 5, 5, '#4f9fd8');
-      for (let k = 11; k < 34; k++) for (let i = -4; i < 20; i++) { const r = Math.hypot(i - 7.5, k - 22); if (r > 8.4 && r < 9.8) { v.set(i, 7, k, '#ffffff'); v.set(i, 9, k, '#ffffff'); } }
+      v.cyl(7.5, 7.5, 0, 5.4, 2, '#4f6b62'); v.cyl(7.5, 7.5, 2, 3.6, 1, '#5f7d72'); v.box(6, 11, 2, 4, 1, 1, '#d8b35c'); v.cyl(7.5, 6.5, 2, 1.4, 16, '#4f6b62'); v.box(5, 2, 20, 5, 5, 5, '#4f6b62');
+      for (let k = 11; k < 34; k++) for (let i = -4; i < 20; i++) { const r = Math.hypot(i - 7.5, k - 22); if (r > 8.4 && r < 9.8) { v.set(i, 7, k, '#c9a55a'); v.set(i, 9, k, '#d8b978'); } }
     }, move: { n: 3, rate: 9, make(v, c, f) {
-      for (let k = 12; k < 33; k++) for (let i = -2; i < 18; i++) { const x = i - 7.5, y = k - 22, r = Math.hypot(x, y); if (r > 8.2) continue; const a = ((Math.atan2(y, x) / 6.2832 * 3 + r * .05 - f / 3) % 1 + 1) % 1; v.set(i, 8, k, r < 2 ? '#ff8f6a' : a < .55 ? '#4fb4ea' : '#d5f0fb'); }
-      for (const [i, c] of [[2, '#ff7f9c'], [12, '#ffb03a']]) for (let q = 0; q < 6; q++) v.set(i, 10 + q, 17 + ((q + f) % 3 === 0 ? 1 : 0), c);
+      for (let k = 12; k < 33; k++) for (let i = -2; i < 18; i++) { const x = i - 7.5, y = k - 22, r = Math.hypot(x, y); if (r > 8.2) continue; const a = ((Math.atan2(y, x) / 6.2832 * 3 + r * .05 - f / 3) % 1 + 1) % 1; v.set(i, 8, k, r < 2 ? '#d8b35c' : a < .55 ? '#6f9d92' : '#dcebdf'); }
+      for (const [i, c] of [[2, '#d9604f'], [12, '#fff6e0']]) for (let q = 0; q < 6; q++) v.set(i, 10 + q, 17 + ((q + f) % 3 === 0 ? 1 : 0), c);
     } } },
   momi: { cat: 'set', name: 'マッサージ', w: 1, d: 1, spots: [[8, 9, 9]], sit: 1, seat: 1, yu: 1, mood: 'note', say: ['ほぐれる〜', 'ウィンウィン'], cols: 3, make(v, c) {
-      const f = ['#c0573f', '#4a83c4', '#8a5c40'][c], a = lighter(f, .3), b = lighter(f, -.22);
-      v.box(1, 2, 0, 14, 11, 3, '#4a4458'); v.box(3, 5, 3, 10, 9, 6, a); v.box(2, 1, 3, 12, 4, 24, (i, j, k) => k % 6 === 0 ? b : f); v.box(4, 4, 8, 8, 2, 15, (i, j, k) => k % 5 === 0 ? f : a); v.box(4, 4, 23, 8, 2, 4, '#fff6e0');
-      for (const i of [0, 13]) { v.box(i, 4, 3, 3, 10, 9, f); v.box(i, 4, 12, 3, 11, 1, b); } v.box(4, 13, 1, 8, 3, 6, f); v.box(5, 14, 6, 6, 2, 1, a); v.box(13, 11, 13, 2, 2, 3, '#fff6e0'); v.set(14, 12, 15, '#e8503a');
+      const f = ['#96493c', '#50658c', '#80573d'][c], a = lighter(f, .22), b = lighter(f, -.22), w = '#a8724a';
+      v.box(1, 2, 0, 14, 11, 3, '#6d4230'); v.box(3, 5, 3, 10, 9, 6, a); v.box(2, 1, 3, 12, 4, 24, (i, j, k) => k % 6 === 0 ? b : f); v.box(4, 4, 8, 8, 2, 15, (i, j, k) => k % 5 === 0 ? f : a); v.box(4, 4, 23, 8, 2, 4, '#f3e6cb');
+      for (const i of [0, 13]) { v.box(i, 4, 3, 3, 10, 9, (x, y, k) => k > 9 ? w : f); v.box(i, 4, 12, 3, 11, 1, w); } v.box(4, 13, 1, 8, 3, 6, f); v.box(5, 14, 6, 6, 2, 1, a); v.box(13, 11, 13, 2, 2, 3, '#fff6e0'); v.set(14, 12, 15, '#e8503a');
     } },
   pon: { cat: 'set', name: 'ピンポン台', w: 3, d: 2, spots: [[3, 16, 0], [44, 16, 0]], play: 1, yu: 1, fair: 1, mood: 'note', say: ['それっ！', 'まけないぞ！', 'スマッシュ！'], cols: 2, make(v, c) {
-      const f = ['#3f9a6a', '#3f7fc8'][c]; for (const i of [13, 33]) for (const j of [7, 23]) v.box(i, j, 0, 2, 2, 9, '#4a4458'); v.box(13, 15, 3, 22, 1, 1, '#4a4458');
-      v.box(10, 5, 9, 28, 22, 2, (i, j, k) => i === 10 || i === 37 || j === 5 || j === 26 || j === 15 ? '#ffffff' : f); v.box(23, 4, 11, 1, 24, 4, (i, j, k) => k === 14 ? '#ffffff' : (j + k) % 2 ? '#e8edf5' : '#aeb8cc');
+      const f = ['#4f8a68', '#4f7296'][c]; for (const i of [12, 34]) { for (const j of [7, 23]) v.box(i, j, 0, 2, 2, 9, '#7a4a30'); v.box(i, 9, 3, 2, 14, 1, '#7a4a30'); } v.box(12, 15, 3, 24, 1, 1, '#7a4a30'); v.box(10, 5, 8, 28, 22, 1, '#a8724a');
+      v.box(10, 5, 9, 28, 22, 1, '#a8724a'); v.box(10, 5, 10, 28, 22, 1, (i, j) => i === 10 || i === 37 || j === 5 || j === 26 || j === 15 ? '#f7f1df' : f); v.box(23, 4, 11, 1, 24, 4, (i, j, k) => k === 14 ? '#f7f1df' : (j + k) % 2 ? '#6d7f9c' : '#4a5a7a');
     } },
   shishi: { cat: 'set', kaza: 1, name: 'ししおどし', w: 2, d: 2, water: 1, n: 1, use: 1, say: ['カッコーン！'], cols: 1, make(v) { v.box(2, 2, 0, 28, 28, 1, M.moss); v.cyl(15, 18, 1, 8, 6, M.rock(1), 9); v.cyl(15, 18, 6, 6, 1, '#5fcdeb', 6, F.water); v.box(7, 6, 0, 2, 2, 20, '#6fae4e'); v.box(22, 6, 0, 2, 2, 20, '#6fae4e'); v.box(6, 6, 14, 19, 2, 1, '#4f8a3a'); for (let q = 0; q < 20; q++) v.box(14, 2 + q, 18 - (q >> 1), 3, 1, 3, q % 9 === 0 ? '#d3b04a' : '#9ccc5c'); pour(v, 15, 21, 7, 10, 1); v.ball(26, 24, 1, 4, M.rock(3)); v.ball(5, 25, 1, 3, M.rock(2)); v.ball(26, 12, 2, 4, M.leaf('#4f9a3e', '#7cc257')); } },
   toroniwa: { cat: 'set', kaza: 1, name: '灯ろうの庭', w: 3, d: 2, see: 1, n: 1, say: ['すてきな庭だね'], cols: 1, lamp: [[13, 12]], make(v) { v.box(2, 2, 0, 44, 28, 1, (i, j) => (j + Math.round(Math.sin(i / 9) * 2)) % 4 === 0 ? '#d9d0b8' : '#f4eeda'); lantern(v, 13, 12); v.ball(35, 11, 9, 9, M.leaf('#3f9a65', '#6cc07c'), 5); v.cyl(35, 11, 0, 1.6, 9, '#8a5638'); v.ball(30, 16, 6, 6, M.leaf('#2f7d57', '#55ad70'), 3.5); v.ball(24, 23, 2, 5, M.rock(0)); v.ball(31, 26, 1, 3.4, M.rock(2)); v.ball(6, 24, 1, 4, M.moss, 3); } },
@@ -205,10 +205,11 @@ const ITEMS = {
       const A = [10, 18], B = [23, 18], D = (i, k, [x, y], a, b) => Math.hypot((i - x) / a, (k - y) / b);
       for (let k = 2; k < 38; k++) for (let i = 1; i < 32; i++) {
         const a = D(i, k, A, 1, 1), b = D(i, k, B, 1, 1), ear = Math.min(D(i, k, [3.4, 20], 2.6, 3), D(i, k, [16.6, 20], 2.6, 3)), lop = Math.min(D(i, k, [19.5, 30], 2.7, 7.6), D(i, k, [26.5, 30], 2.7, 7.6)), wave = 11 + Math.round(Math.sin(i / 2.4) * .9);
-        if (D(i, k, A, 4.6, 4.4) < 1 || D(i, k, B, 4.6, 4.4) < 1) continue; let c = k > 33 || i < 2 || i > 30 || k < 4 ? 0 : (i + k) % 9 === 0 ? '#ffe9a0' : '#ffd96a';
+        if (D(i, k, A, 4.6, 4.4) < 1 || D(i, k, B, 4.6, 4.4) < 1) continue; let c = k > 33 || i < 2 || i > 30 || k < 4 ? 0 : k % 8 === 1 ? '#dcc188' : '#ecd6a2';
         if (lop < 1) c = lop < .32 ? '#ffb0c8' : '#ffffff'; if (a < 7.4) c = '#9a6240'; if (b < 7) c = '#ffffff'; if (ear < 1) c = ear < .5 ? '#ffc9a0' : '#9a6240'; if (k > 23 && k < 28 && Math.abs(i - 10) < 5 - (k > 26 ? 1 : 0)) c = k === 24 ? '#cfe0f0' : '#f4f9ff';
-        if (k < wave) c = k === wave - 1 ? '#ffffff' : (i * 3 + k * 5) % 13 < 2 ? '#bff0fb' : '#4fc3e6'; if (!c && k <= 33) c = '#c0573f'; if (c) v.box(i, 10, k, 1, 1, 1, c);
+        if (k < wave) c = k === wave - 1 ? '#ffffff' : (i * 3 + k * 5) % 13 < 2 ? '#b9dfe0' : '#6fb3c2'; if (!c && k <= 33) c = '#7a4a30'; if (c) v.box(i, 10, k, 1, 1, 1, c);
       }
+      for (let q = 0; q < 3; q++) v.box(0, 8 + q * 2, 40 - q, 33, 2, 1, q ? '#8a5f45' : '#6d4a35'); for (const i of [1, 30]) v.box(i, 9, 33, 2, 2, 6, '#7a4a30');
     } },
   rin: { cat: 'set', kaza: 1, name: 'ふうりん', w: 2, d: 1, n: 1, pose: 'sora', mood: 'note', say: ['チリンチリン…', 'いい音だね'], cols: 1, make(v) {
       for (const i of [1, 29]) { v.box(i, 7, 0, 2, 2, 40, '#8a5638'); v.box(i, 4, 0, 2, 8, 2, '#6d4230'); } v.box(-1, 7, 37, 34, 2, 2, '#a86a40'); for (let q = 0; q < 4; q++) v.box(-2, 4 + q, 40 + q, 36, 9 - q * 2, 1, q === 3 ? '#4a6fae' : '#5f8acb');
