@@ -754,7 +754,19 @@ function beep(k) {
   if (!sound || !audio) return; const T = audio.currentTime, tone1 = (f, f2, d, type = 'sine', v = .16, at = 0) => { const o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.setValueAtTime(f, T + at); o.frequency.exponentialRampToValueAtTime(f2, T + at + d); g.gain.setValueAtTime(v, T + at); g.gain.exponentialRampToValueAtTime(.001, T + at + d); o.connect(g).connect(audio.destination); o.start(T + at); o.stop(T + at + d); };
   ({ pon: () => { tone1(420, 780, .13); tone1(780, 1040, .16, 'sine', .1, .08); }, tick: () => tone1(900, 700, .05, 'triangle', .08), no: () => tone1(300, 180, .16, 'triangle', .1), hi: () => { tone1(660, 880, .1); tone1(990, 1180, .14, 'sine', .1, .1); }, don: () => tone1(150, 60, .35, 'sine', .4) })[k]();
 }
-$('sound').onclick = () => { sound = !sound; try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { sound = false; } $('sound').setAttribute('aria-pressed', sound); $('sound').querySelector('canvas').replaceWith(icon(sound ? 'sound' : 'mute')); beep('hi'); };
+// 音楽は、はじめから鳴る。画面をはじめてさわった時に始まり、ほかのアプリに行くと止まる。切ったことは、宿とは別におぼえておく
+let music = true, volume = null; try { music = localStorage.getItem(LS + '.oto') !== '0'; } catch {}
+function wake() {                                   // 音の出る時かどうかを見て、始めたり止めたりする
+  if (!(music || sound) || document.hidden) { if (audio?.state === 'running') audio.suspend().catch(() => {}); return; }
+  try { if (!audio) { try { navigator.audioSession.type = 'ambient'; } catch {} audio = new (window.AudioContext || window.webkitAudioContext)(); volume = audio.createGain(); volume.gain.value = music ? .5 : 0; volume.connect(audio.destination); } if (audio.state !== 'running') audio.resume()?.catch?.(() => {}); } catch { audio = null; }
+}
+function playOn() {                                 // 1秒ほど先の分まで、音を予約しておく
+  if (!music || audio?.state !== 'running') return; const now = audio.currentTime; if (!band) band = makeBand(audio, volume); if (band.next < now) band.next = now + .12; moodOf(band, nightT, now); while (band.next < now + 1.2) { playBar(band, band.bar++, band.next, nightT); band.next += BEAT * 4; }
+}
+setInterval(playOn, 200); for (const k of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, wake, true); for (const [e, k] of [[document, 'visibilitychange'], [window, 'pageshow']]) e.addEventListener(k, () => { if (audio) wake(); });
+const musicMark = () => { $('bgm').setAttribute('aria-pressed', music); for (const e of [$('bgm'), document.querySelector('[data-go="bgm"]')]) e.querySelector('canvas').replaceWith(icon(music ? 'uta' : 'utano')); }; musicMark();
+$('bgm').onclick = () => { music = !music; try { localStorage.setItem(LS + '.oto', music ? '1' : '0'); } catch {} musicMark(); if (music) wake(); if (volume) { const t = audio.currentTime; volume.gain.cancelScheduledValues(t); volume.gain.setTargetAtTime(music ? .5 : 0, t, .12); } if (!music) setTimeout(wake, 700); };
+$('sound').onclick = () => { sound = !sound; wake(); if (!audio) sound = false; $('sound').setAttribute('aria-pressed', sound); $('sound').querySelector('canvas').replaceWith(icon(sound ? 'sound' : 'mute')); beep('hi'); if (!sound) setTimeout(wake, 700); };
 
 // ---- 保存 ----
 // この機器の控え(すぐ)と、ページの保存場所(少し後)の両方に残す
