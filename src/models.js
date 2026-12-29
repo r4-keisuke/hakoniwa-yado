@@ -117,10 +117,11 @@ function wallFn(style, L) {                          // u:かべにそった位�
   return (u, k) => k >= WH - 3 || k < 8 ? (k === 7 ? '#a86a40' : '#8a5638') : u % 24 < 2 || k === 19 ? '#8a5638' : (u - k + 200) % 24 < 3 ? '#ffffff' : (u + k) % 2 ? null : '#c9effa';
 }
 const doorsOf = o => o.d2 ? [o.r, (o.r + o.d2) % 4] : [o.r];   // d2 は、おふろ場のもう1つの出口(入口から見て 1 右、2 おく、3 左)
+const doorAt = (o, s) => { const L = s % 2 ? o.d : o.w, p = s === o.r ? o.p1 : o.p2; return Math.max(0, Math.min(L - 2, p ?? (L - 2) >> 1)); };   // p1 と p2 は、入口と出口の、かべのはしからのマスの数。ないときは、まん中
 const doorCells = o => doorsOf(o).flatMap(s => sideCells(o, s));
-function sideCells(o, s) { const L = s % 2 ? o.d : o.w, a = (L - 2) >> 1; return [a, a + 1].map(t => s === 0 ? [o.x + t, o.y + o.d - 1, 0, 1] : s === 1 ? [o.x + o.w - 1, o.y + t, 1, 0] : s === 2 ? [o.x + t, o.y, 0, -1] : [o.x, o.y + t, -1, 0]); }
+function sideCells(o, s) { const a = doorAt(o, s); return [a, a + 1].map(t => s === 0 ? [o.x + t, o.y + o.d - 1, 0, 1] : s === 1 ? [o.x + o.w - 1, o.y + t, 1, 0] : s === 2 ? [o.x + t, o.y, 0, -1] : [o.x, o.y + t, -1, 0]); }
 function roomVox(o) {
-  const v = new Vox(o.w, o.d, 0, 56), W = o.w * Q, D = o.d * Q, a = wallFn(o.wall, W), b = wallFn(o.wall, D), doors = doorsOf(o).map(s => [s, (((s % 2 ? o.d : o.w) - 2) >> 1) * Q]), inDoor = (side, u) => doors.some(([s, d0]) => side === s && u >= d0 && u < d0 + 32);
+  const v = new Vox(o.w, o.d, 0, 56), W = o.w * Q, D = o.d * Q, a = wallFn(o.wall, W), b = wallFn(o.wall, D), doors = doorsOf(o).map(s => [s, doorAt(o, s) * Q]), inDoor = (side, u) => doors.some(([s, d0]) => side === s && u >= d0 && u < d0 + 32);
   for (let k = 0; k < WH; k++) for (let t = 1; t < 4; t++) { for (let i = -3; i < W; i++) if (!inDoor(2, i)) v.set(i, -t, k, t === 3 ? '#8a5638' : a(Math.max(0, i), k)); for (let j = 0; j < D; j++) if (!inDoor(3, j)) v.set(-t, j, k, t === 3 ? '#8a5638' : b(D - 1 - j, k)); }
   for (let k = 0; k < 5; k++) for (let t = 0; t < 3; t++) { const c = k === 4 ? '#a86a40' : '#8a5638'; for (let i = -3; i < W + 3; i++) if (!inDoor(0, i)) v.set(i, D + t, k, c); for (let j = -3; j < D; j++) if (!inDoor(1, j)) v.set(W + t, j, k, c); }
   doors.forEach(([s, d0], n) => {                    // 入口ののれん。もう1つの出口は、字のない、しまののれん
@@ -299,7 +300,7 @@ const FLOORS = {                                      // (i,j)は庭ぜんたい
 };
 const sized = o => o.t === 'bath' || o.t === 'room' || o.t === 'house';
 const dimOf = o => sized(o) ? [o.w, o.d] : o.r % 2 ? [ITEMS[o.t].d, ITEMS[o.t].w] : [ITEMS[o.t].w, ITEMS[o.t].d];
-const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.d2 || 0].join() : [o.t, o.r, o.c].join();
+const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.d2 || 0, ...doorsOf(o).map(s => doorAt(o, s))].join() : [o.t, o.r, o.c].join();
 const cache = new Map();
 // part: なし=ぜんぶ、-1=動かない所だけ、0から=動く所の何こま目
 function sprite(o, part) {

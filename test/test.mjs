@@ -88,6 +88,23 @@ await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, '
   q.click('#night'); q.run(3); const [dark] = seen(); ok(dark[0] > dark[2] + 10 && sum(dark) > 100, '夜でも茶色が分かる ' + dark.map(Math.round)); await wait(30); ok(start({ saved: q.saved() }).game.S.objs.map(e => e.t + e.c).sort().join() === 'bath8,tsubo8' && !q.errors.length, '開き直しても残る');
 }
 
+// 入口と出口: 青い取っ手で、かべにそって動かせる
+{
+  const q = start(), g = q.game; g.loadInn({ gw: 18, gd: 16, floor: 's'.repeat(288), objs: [{ t: 'room', x: 4, y: 3, w: 8, d: 6, r: 0, c: 0, wall: 0, f: 't' }] }); const o = g.S.objs[0], pack = () => JSON.parse(g.snap())[1][0], old = JSON.stringify(pack()); q.tap(q.at(8, 5)); ok(g.sel === o && g.handles().filter(h => h.door).length === 1, '部屋をえらぶと、入口の取っ手が出る');
+  const pull = (k, cells) => { const h = g.handles().find(e => e.door === k), s = h.s % 2 ? [0, 1] : [1, 0], a = q.at(0, 0), b = q.at(...s); q.drag(h.p, [h.p[0] + (b[0] - a[0]) * cells, h.p[1] + (b[1] - a[1]) * cells]); };
+  pull('p1', 2); ok(pack().p1 === 5, '入口が2マス右へ動く'); q.click('#undo'); ok(JSON.stringify(pack()) === old, 'もどすと、前と同じ保存の形'); q.click('#redo'); q.tap(q.at(8, 5)); pull('p1', 9); ok(pack().p1 === 6, 'はしで止まる');
+  q.click('[data-part="d2"]'); q.click('[data-v="3"]'); ok(g.handles().filter(h => h.door).length === 2 && pack().p2 === undefined, '出口にも取っ手が出る'); pull('p2', -2); ok(pack().p2 === 0 && pack().p1 === 6, '出口だけが動く'); q.drag(q.at(12, 9), q.at(9, 9)); ok(pack().w === 5 && pack().p1 === 3 && pack().p2 === 0, 'せまくすると、かべの中におさまる');
+  q.drag(q.at(4, 3), q.at(3, 2)); ok(pack().x === 3 && pack().p1 === 4 && pack().p2 === 1, '左上を広げても、出口は同じ場所'); await wait(30); const z = start({ saved: q.saved() }); ok(JSON.stringify(JSON.parse(z.game.snap())[1]) === JSON.stringify(JSON.parse(g.snap())[1]), '開き直しても残る'); q.click('[data-act="back"]'); q.click('[data-act="turn"]'); ok(pack().p1 === undefined && pack().r === 3, '向きをかえると、まん中にもどる'); ok(!q.errors.length, 'まちがいなし');
+  // 広げる指が2本になったら、動かす前にもどる
+  const h = g.handles().find(e => e.door === 'p1').p; q.touch('pointerdown', h, 1); q.touch('pointermove', [h[0] + 60, h[1] - 30], 1); q.touch('pointermove', [h[0] + 90, h[1] - 45], 1); q.touch('pointerdown', [600, 200], 2); ok(pack().p1 === undefined, '2本目の指で、やめられる'); q.touch('pointerup', h, 1); q.touch('pointerup', [600, 200], 2);
+}
+// 出口がどこにあっても、前がふさがっていても、お客さんは止まらない
+for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入口', 5, 0, [{ t: 'iwa', x: 12, y: 7 }, { t: 'iwa', x: 13, y: 7 }]], ['外がふさがった出口', 3, 6, [{ t: 'iwa', x: 14, y: 6 }, { t: 'iwa', x: 14, y: 7 }]]]) {
+  const q = start(), g = q.game; g.loadInn({ gw: 20, gd: 16, floor: 's'.repeat(320), objs: [{ t: 'room', x: 7, y: 0, w: 7, d: 8, r: 0, c: 1, wall: 1, f: 't', d2: 1, p1, p2 }, { t: 'dana', x: 7, y: 4, r: 0, c: 0 }, { t: 'bath', x: 8, y: 0, w: 5, d: 3, r: 0, c: 0, rim: 'hinoki', round: 0 }, { t: 'bath', x: 15, y: 1, w: 5, d: 5, r: 0, c: 0, rim: 'rock', round: 1 }, ...x.map(e => ({ r: 0, c: 0, ...e }))] });
+  const still = new Map(); let stop = 0, inn = 0, leave = 0, seen = new Set(); for (let i = 0; i < 6000; i++) { g.step(.05); for (const e of g.guests) { const k = e.x.toFixed(2) + e.y.toFixed(2) + e.st, l = still.get(e); if (!l || l[0] !== k) still.set(e, [k, i]); else if (i - l[1] > 900) stop++; if (e.at?.t === 'bath' && e.at.y === 0) inn++; } for (const e of seen) if (!g.guests.includes(e)) leave++; seen = new Set(g.guests); }
+  ok(!stop && inn > 0 && leave > 3 && !q.errors.length, `出口の場所: ${n}(帰った人 ${leave})`);
+}
+
 // ベンチ: 小さくて、回せて、お客さんがすわる。雨のときはすわらない
 {
   const q = start(), g = q.game; g.loadInn({ gw: 12, gd: 12, floor: 's'.repeat(144), objs: [{ t: 'bath', x: 7, y: 7, w: 3, d: 3, r: 0, c: 0, rim: 'hinoki', round: 0 }] }); q.click('[data-cat="set"]'); q.card('ベンチ'); const o = g.sel, [w, d] = g.dimOf(o); q.click('[data-act="turn"]'); ok(o.t === 'bench' && w === 2 && d === 1 && g.dimOf(o).join() === '1,2', 'ベンチは2×1マスで、回せる'); q.click('[data-part="c"]'); q.click('[data-v="2"]'); q.click('[data-act="done"]');
