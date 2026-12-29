@@ -399,7 +399,7 @@ function fit() {
 function clampView() { const [a, b] = cellF(W / 2, H / 2), x = Math.max(-1.5, Math.min(GW + 1.5, a)), y = Math.max(-1.5, Math.min(GD + 1.5, b)), p = P(a, b), q = P(x, y); view.x += p[0] - q[0]; view.y += p[1] - q[1]; }   // 画面のまん中から庭がはなれすぎないように
 function zoom(k, x = W / 2, y = H * .42) { k = Math.max(1, Math.min(5, k)); view.x = x - (x - view.x) * k / view.k; view.y = y - (y - view.y) * k / view.k; view.k = k; moved = true; clampView(); }
 let moved = false;
-function resize() { const w = innerWidth, h = innerHeight; if (w === W && h === H) return; const turn = !W || (w > h) !== (W > H); W = w; H = h; dpr = Math.min(2, Math.max(1, Math.round(devicePixelRatio || 1))); cv.width = W * dpr; cv.height = H * dpr; if (turn || !moved) fit(); else clampView(); }
+function resize() { const w = innerWidth, h = innerHeight; if (w === W && h === H || W && pageBig()) return; const turn = !W || (w > h) !== (W > H); W = w; H = h; dpr = Math.min(2, Math.max(1, Math.round(devicePixelRatio || 1))); cv.width = W * dpr; cv.height = H * dpr; if (turn || !moved) fit(); else clampView(); }
 const cellF = (px, py) => { const a = ((px - view.x) / view.k - CX) / Q, b = ((py - view.y) / view.k - CY) / Q * 2; return [(a + b) / 2, (b - a) / 2]; }, cell = (px, py) => cellF(px, py).map(Math.floor);
 function hitObj(px, py) { const x = Math.floor((px - view.x) / view.k), y = Math.floor((py - view.y) / view.k); if (dirty) compose(); for (const [a, b] of [[0, 0], [-2, 0], [2, 0], [0, 2], [0, -2]]) { const id = ids[(y + b) * BW + x + a]; if (x + a >= 0 && x + a < BW && id) { const o = S.objs.find(q => q.id === id); if (o) return o; } } const [cx, cy] = cell(px, py); return objAt(cx, cy) || objAt(cx, cy, 1) || null; }
 const hitGuest = (px, py) => guests.find(g => { if (hidden(g)) return false; const [x, y] = P(g.x, g.y, g.at ? g.z || 0 : 0), h = g.at && bathy(g.at) ? 13 : 21; return Math.abs(px - x) < 9 * view.k && py < y + 4 * view.k && py > y - h * view.k; });
@@ -473,7 +473,11 @@ function up(e) {
 cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} down(e); });
 for (const [k, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) cv.addEventListener(k, f);
 let wheel = 0; cv.addEventListener('wheel', e => { e.preventDefault(); wheel += e.deltaY; if (Math.abs(wheel) > 40) { zoom(view.k + (wheel < 0 ? .5 : -.5), e.clientX, e.clientY); wheel = 0; } }, { passive: false });
-for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, e => e.preventDefault());
+// ページごとの拡大を止める。庭の拡大は pointer のほうで動くので、ここで止めても変わらない。
+// もしページが大きくなっていたら、じゃまをせず、どこでも指をとじればもどせるようにする(庭もふくめて)
+const pageBig = () => (window.visualViewport?.scale || 1) > 1.01, holdPage = e => { if (e.cancelable && !pageBig() && (!e.touches || e.touches.length > 1)) e.preventDefault(); };
+for (const k of ['gesturestart', 'gesturechange', 'touchmove']) document.addEventListener(k, holdPage, { passive: false, capture: true });
+const markBig = () => document.documentElement.classList.toggle('zoomed', pageBig()); window.visualViewport?.addEventListener('resize', markBig); markBig();
 
 // ---- 絵のボタン ----
 const ICP = { b: '#3f7fd0', l: '#a9e0f7', p: '#ff7a2f', y: '#ffcf33', w: '#ffffff', d: '#4b5876', e: '#2f3a55', r: '#e0402a', g: '#58ad4c', h: '#8fd06a', H: '#8fd06a', s: '#b9c0d0', t: '#8b94aa', n: '#a8693f', c: '#fff3d6', k: '#33263f', x: '#33263f' };

@@ -53,6 +53,21 @@ await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, '
   ok(named(q.win.document.querySelectorAll('.bar .b')) && q.win.document.querySelectorAll('.dn em').length === 4, '上のボタンにも名前がある');
 }
 
+// 2本の指でさわっても、ページごと大きくならない。大きくなるのは庭だけ
+{
+  const allow = [...html.matchAll(/([^{}]*)\{[^{}]*?touch-action:([^;}!]+)/g)].map(m => [m[1].trim(), m[2].trim()]);
+  ok(allow.some(([s]) => s.endsWith('html,body')) && allow.some(([s]) => s.endsWith('button')) && allow.every(([s, v]) => /zoomed/.test(s) || !/manipulation|pinch-zoom|auto/.test(v)), 'ページの拡大をゆるす所がない');
+  const q = start(), send = (e, type, n) => { const v = new q.win.Event(type, { bubbles: true, cancelable: true }); if (n) v.touches = Array(n).fill({}); e.dispatchEvent(v); return v.defaultPrevented; };
+  const all = [q.$('cv'), q.$('tabs').children[0], q.$('cards').children[0], q.$('more'), q.$('zin'), q.$('move'), q.$('code'), q.win.document.body];
+  ok(all.every(e => send(e, 'touchmove', 2) && send(e, 'gesturestart') && send(e, 'gesturechange')), '庭、下の欄、上のボタン、メニューのどこでも、2本の指では動かない');
+  ok(all.every(e => !send(e, 'touchmove', 1)), '1本の指の横スクロールは、そのまま');
+  const wide = () => { const [a] = q.at(0, 0), [b] = q.at(4, 0); return b - a; }, w0 = wide(); q.touch('pointerdown', [500, 300], 1); q.touch('pointerdown', [600, 300], 2); for (let i = 1; i <= 10; i++) { q.touch('pointermove', [500 - i * 10, 300], 1); q.touch('pointermove', [600 + i * 10, 300], 2); } q.touch('pointerup', [400, 300], 1); q.touch('pointerup', [700, 300], 2);
+  ok(wide() > w0 * 1.5, '庭は、2本の指で大きくなる'); ok([...html.matchAll(/#(?:code|nameIn)\{[^}]*?(\d+)px\/|#nameIn\{[^}]*?font-size:(\d+)px/g)].map(m => +(m[1] || m[2])).filter(n => n >= 16).length === 2, '文字を入れる所は16px以上');
+  // もし大きくなってしまったら、どこでも指をとじてもどせる
+  const view = { scale: 1, on: [], addEventListener(t, f) { this.on.push(f); } }, z = start({ view }), root = z.win.document.documentElement, set = s => { view.scale = s; view.on.forEach(f => f()); }, two = () => { const v = new z.win.Event('touchmove', { bubbles: true, cancelable: true }); v.touches = [{}, {}]; z.$('cv').dispatchEvent(v); return v.defaultPrevented; };
+  ok(!root.classList.contains('zoomed') && two(), 'ふだんは止めている'); set(2); ok(root.classList.contains('zoomed') && !two(), 'ページが大きいときは、じゃまをしない'); set(1); ok(!root.classList.contains('zoomed') && two(), 'もどったら、また止める'); ok(!q.errors.length && !z.errors.length, 'まちがいなし');
+}
+
 // でたらめに遊んでも、物が重なったり止まったりしない
 for (const [w, h] of [[1180, 600], [820, 1000], [390, 700]]) {
   const q = start({ w, h }), R = Math.random, seen = l => [...l].filter(e => !e.closest('[hidden]')); 
