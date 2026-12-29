@@ -12,7 +12,7 @@ function ramp(hex) {
   r = [m(0), m(.15), m(.34), m(.62, INK)]; ramps.set(hex, r); return r;
 }
 const hash = (a, b = 0, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-const F = { water: 1, fall: 2, lit: 4, awa: 16, moya: 32, kuro: 64, seam: 128 };   // 8 は水たまり(game.js)
+const F = { water: 1, fall: 2, lit: 4, awa: 16, moya: 32, kuro: 64, seam: 128, dry: 128 };   // 8 は水たまり(game.js)
 
 class Vox {
   constructor(w, d, r = 0, h = 64) {                // w,dは回す前のマス数
@@ -81,7 +81,7 @@ function lighter(hex, t) { const c = hexc(hex), k = t > 0 ? 255 : 40; t = Math.a
 // rは湯口の向き(0 奥 → 右 → 手前 → 左)
 function edgeDist(i, j, W, D, round) { const m = 1.5, R = round ? Math.min(W, D) / 2 - m : 2, x = Math.abs(i + .5 - W / 2) - (W / 2 - m - R), y = Math.abs(j + .5 - D / 2) - (D / 2 - m - R); return R - Math.hypot(Math.max(x, 0), Math.max(y, 0)) - Math.min(Math.max(x, y), 0); }
 function bathVox(o) {
-  const v = new Vox(o.w, o.d, 0, 40), W = o.w * Q, D = o.d * Q, R = RIMS[o.rim], wl = Math.max(2, R.h - 2), wc = WATERS[o.c] || WATERS[0], wL = lighter(wc, .32), wD = lighter(wc, -.12), wf = wflag(o.c), calm = o.c >= AWA, fc = falls(o.c);
+  const roofed = o.ya && !o.naka, v = new Vox(o.w, o.d, 0, roofed ? 64 : 40), W = o.w * Q, D = o.d * Q, R = RIMS[o.rim], wl = Math.max(2, R.h - 2), wc = WATERS[o.c] || WATERS[0], wL = lighter(wc, .32), wD = lighter(wc, -.12), wf = wflag(o.c), calm = o.c >= AWA, fc = falls(o.c);
   for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
     const e = edgeDist(i, j, W, D, o.round); if (e < 0) continue;
     if (e < R.t) { if (o.rim === 'rock') v.box(i, j, 0, 1, 1, 2, '#b8a88e'); else for (let k = 0; k < R.h; k++) v.set(i, j, k, k === R.h - 1 && e < 1 ? lighter(R.f(i, j, k), .25) : R.f(i, j, k)); }
@@ -98,7 +98,21 @@ function bathVox(o) {
   if (o.rim === 'rock') { v.ball(mx - dx, my - dy, 5, 5.5, M.rock(1), 8); } else for (let k = 0; k < top - 1; k++) for (let b = -2; b < 2; b++) wide(k, 3, b, o.rim === 'hinoki' ? M.dark(b, k, k) : lighter('#8c8a9c', hash(b, k) * .2));
   for (let b = -1; b < 6; b++) { wide(top - 1, 2, b, '#8a5638'); wide(top, 1, b, fc[0], F.fall); }
   for (let k = wl; k <= top; k++) wide(k, 1, 6, k % 2 ? fc[2] : fc[0], F.fall); for (const [a, b] of [[-3, 6], [3, 6], [0, 8], [-2, 8], [2, 8]]) v.set(mx + (dy ? a : dx * b), my + (dx ? a : dy * b), wl - 1, '#ffffff', F.water);
+  if (roofed) { for (let n = 0; n < v.c.length; n++) if (v.c[n]) v.f[n] |= F.dry; roofVox(v, W, D); }
   return v;
+}
+// 湯ぶねの屋根: お湯や人にかぶらない、おくの方だけ板をふき、手前は太い木のわくだけにする。dry は、屋根の下のしるし(雨や雪がかからない)
+function roofVox(v, W, D) {
+  const along = W >= D, L = along ? W : D, P = along ? D : W, set = (u, q, k, c, f) => along ? v.set(u, q, k, c, f) : v.set(q, u, k, c, f), top = 36, rise = 11, ridge = Math.min(P >> 1, 30), E = 5, full = P <= 36, end = full ? P + E - 1 : 37;
+  const h = q => q <= ridge ? top + Math.round((q + E) / (ridge + E) * rise) : top + Math.round((P + E - q) / (P + E - ridge) * rise);
+  for (const u of [1, L - 4]) for (const q of [1, P - 4]) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) for (let k = 0; k < h(q + b); k++) set(u + a, q + b, k, k < 3 ? '#8d8f9e' : M.dark(u + a, q + b, k));
+  for (let u = -E; u < L + E; u++) {
+    const side = u < -E + 3 || u >= L + E - 3;
+    for (let q = -E; q < P + E; q++) { const y = h(q), e = Math.abs(q - ridge) % 6; if (q <= end) { set(u, q, y, side ? '#6d4230' : e === 5 ? '#6b4634' : e === 0 ? '#ab7d5f' : hash(u >> 2, q / 6 | 0, 6) > .72 ? '#a07255' : '#91674c'); set(u, q, y - 1, '#5d3c2d'); } else if (side) { set(u, q, y, '#8a5638'); set(u, q, y - 1, '#6d4230'); } }
+    for (let b = -1; b < 2; b++) for (let k = 1; k < 3; k++) set(u, ridge + b, h(ridge) + k, side ? '#4a2f24' : '#6d4230');
+    for (let b = 0; b < 3; b++) for (const k of [0, 1]) set(u, P + E - 3 + b, h(P + E - 3 + b) - k, k ? '#6d4230' : '#8a5638');
+  }
+  const m = 8; for (let k = 21; k < 30; k++) for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) if (Math.abs(a) + Math.abs(b) < 4) set(m + a, P + 1 + b, k, k === 21 || k === 29 ? '#3b2447' : k % 3 === 0 ? '#eadba4' : '#fff0b8', k === 21 || k === 29 ? 0 : F.lit); for (let k = 30; k < 36; k++) set(m, P + 1, k, '#3b2447');
 }
 
 // ---- 内湯の部屋: 奥のかべは高く、手前は低くして中を見せる ----
@@ -325,7 +339,7 @@ function kabeVox(c, cells, w = 1, dd = 1) {
 }
 const sized = o => o.t === 'bath' || o.t === 'room' || o.t === 'house';
 const dimOf = o => sized(o) ? [o.w, o.d] : o.r % 2 ? [ITEMS[o.t].d, ITEMS[o.t].w] : [ITEMS[o.t].w, ITEMS[o.t].d];
-const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.d2 || 0, ...doorsOf(o).map(s => doorAt(o, s))].join() : o.t === 'kabe' ? ['k', o.c, o.m || 0].join() : [o.t, o.r, o.c].join();
+const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c, o.ya && !o.naka ? 1 : 0].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.d2 || 0, ...doorsOf(o).map(s => doorAt(o, s))].join() : o.t === 'kabe' ? ['k', o.c, o.m || 0].join() : [o.t, o.r, o.c].join();
 const cache = new Map();
 // part: なし=ぜんぶ、-1=動かない所だけ、0から=動く所の何こま目
 function sprite(o, part) {
