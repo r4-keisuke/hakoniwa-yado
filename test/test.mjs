@@ -84,7 +84,8 @@ await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, '
 {
   const q = start(), g = q.game; g.loadInn({ gw: 12, gd: 12, floor: 's'.repeat(144), objs: [{ t: 'bath', x: 7, y: 7, w: 3, d: 3, r: 0, c: 0, rim: 'hinoki', round: 0 }] }); q.click('[data-cat="set"]'); q.card('ベンチ'); const o = g.sel, [w, d] = g.dimOf(o); q.click('[data-act="turn"]'); ok(o.t === 'bench' && w === 2 && d === 1 && g.dimOf(o).join() === '1,2', 'ベンチは2×1マスで、回せる'); q.click('[data-part="c"]'); q.click('[data-v="2"]'); q.click('[data-act="done"]');
   let sat = 0; for (let i = 0; i < 900 && !sat; i++) { q.run(.5); sat = g.guests.some(e => e.at === o && e.st === 'stay'); } g.render(); ok(sat && !q.errors.length, 'お客さんがベンチにすわる'); q.click('#wx'); q.click('[data-wx="rain"]'); q.run(4); let wet = 0; for (let i = 0; i < 60; i++) { q.run(1); wet += g.guests.some(e => e.at === o); } ok(!wet, '雨の日は、外のベンチにすわらない'); await wait(30);
-  const z = start({ saved: q.saved() }); ok(z.game.S.objs.some(e => e.t === 'bench' && e.c === 2 && e.r === o.r), '開き直しても、色と向きが残る');
+  const z = start({ saved: q.saved() }); ok(z.game.S.objs.some(e => e.t === 'bench' && e.c === 2 && e.r === o.r), '開き直しても、材料と向きが残る');
+  const v = start(), old = [0, 1, 2].flatMap(c => [0, 1, 2, 3].map(r => ({ t: 'bench', x: 1 + r * 3, y: 1 + c * 4, r, c }))); v.game.loadInn({ gw: 14, gd: 14, floor: 's'.repeat(196), objs: old }); v.game.render(); ok(v.game.S.objs.map(e => [e.x, e.y, e.r, e.c].join()).join(' ') === old.map(e => [e.x, e.y, e.r, e.c].join()).join(' ') && !v.errors.length, '前に置いたベンチは、同じ場所で新しい形になる');
 }
 
 // お客さん: 形のちがう人が来て、宿にある物に合わせて動く
