@@ -16,11 +16,11 @@ function fits(o, list) {                            // ほかの物と重なら�
   return true;
 }
 const contents = r => S.objs.filter(o => !isRoom(o) && within(rectOf(o), rectOf(r)));
-const packObj = o => isHouse(o) ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, st: o.st, fl: o.fl, roof: o.roof } : o.t === 'bath' ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, rim: o.rim, round: o.round } : o.t === 'room' ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, wall: o.wall, f: o.f } : { t: o.t, x: o.x, y: o.y, r: o.r, c: o.c };
+const packObj = o => isHouse(o) ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, st: o.st, fl: o.fl, roof: o.roof } : o.t === 'bath' ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, rim: o.rim, round: o.round } : o.t === 'room' ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, wall: o.wall, f: o.f, ...(o.d2 ? { d2: o.d2 } : {}) } : { t: o.t, x: o.x, y: o.y, r: o.r, c: o.c };
 function clean(a) {                                 // 読みこんだ値をたしかめる
   const n = (v, lo, hi, d) => Number.isInteger(v) && v >= lo && v <= hi ? v : d; if (!a || typeof a !== 'object') return null; const o = { id: nextId++, t: a.t, x: n(a.x, 0, GW, 99), y: n(a.y, 0, GD, 99), r: n(a.r, 0, 3, 0) };
   if (a.t === 'bath') return Object.assign(o, { w: n(a.w, 2, 12, 3), d: n(a.d, 2, 12, 3), c: n(a.c, 0, WATERS.length - 1, 0), rim: Object.hasOwn(RIMS, a.rim) ? a.rim : 'hinoki', round: a.round ? 1 : 0 });
-  if (a.t === 'room') return Object.assign(o, { w: n(a.w, 4, GMAX, 6), d: n(a.d, 4, GMAX, 6), c: n(a.c, 0, 3, 0), wall: n(a.wall, 0, 3, 0), f: Object.hasOwn(FLOORS, a.f) ? a.f : 't' });
+  if (a.t === 'room') return Object.assign(o, { w: n(a.w, 4, GMAX, 6), d: n(a.d, 4, GMAX, 6), c: n(a.c, 0, 3, 0), wall: n(a.wall, 0, 3, 0), f: Object.hasOwn(FLOORS, a.f) ? a.f : 't' }, n(a.d2, 1, 3, 0) ? { d2: a.d2 } : {});
   if (a.t === 'house') return Object.assign(o, { w: n(a.w, 2, 8, 4), d: n(a.d, 2, 8, 3), c: n(a.c, 0, 4, 0), st: Object.hasOwn(HOUSES, a.st) ? a.st : 'kyaku', fl: n(a.fl, 1, 2, 1), roof: n(a.roof, 0, 5, 0) });
   return typeof a.t === 'string' && Object.hasOwn(ITEMS, a.t) ? Object.assign(o, { c: n(a.c, 0, ITEMS[a.t].cols - 1, 0) }) : null;
 }
@@ -67,17 +67,22 @@ const objAt = (x, y, room) => S.objs.find(o => isRoom(o) === !!room && (r => x >
 let nav = null;
 const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function getNav() {
-  if (nav) return nav; const n = GW * GD, blk = new Uint8Array(n), rm = new Int32Array(n), door = new Uint8Array(n), caps = new Map(); nav = { blk, rm, door, caps, want: 0, gate: null };
-  for (const o of S.objs) { const [a, b, c, d] = rectOf(o), room = isRoom(o); if (!room && ITEMS[o.t]?.walk) continue; for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (room) rm[y * GW + x] = o.id; else blk[y * GW + x] = 1; if (room) for (const [x, y, dx, dy] of doorCells(o)) door[y * GW + x] |= 1 << DIR.findIndex(q => q[0] === dx && q[1] === dy); }
+  if (nav) return nav; const n = GW * GD, blk = new Uint8Array(n), rm = new Int32Array(n), door = new Uint8Array(n), front = new Uint8Array(n), caps = new Map(); nav = { blk, rm, door, front, caps, want: 0, gate: null };
+  for (const o of S.objs) { const [a, b, c, d] = rectOf(o), room = isRoom(o); if (!room && ITEMS[o.t]?.walk) continue; for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (room) rm[y * GW + x] = o.id; else blk[y * GW + x] = 1; if (room) doorCells(o).forEach(([x, y, dx, dy], i) => { const m = 1 << DIR.findIndex(q => q[0] === dx && q[1] === dy); door[y * GW + x] |= m; if (o.d2 && i < 2) front[y * GW + x] |= m; }); }   // front は、出口が2つある部屋の表の入口。タオルすがたの人は通らない
   const way = s => { const len = s ? GD : GW, l = [...Array(len).keys()].map(t => s ? [GW - 1, t] : [t, GD - 1]), free = ([x, y]) => !blk[y * GW + x], road = c => free(c) && S.floor[c[1] * GW + c[0]] !== 'g' && !rm[c[1] * GW + c[0]]; let best = [0, 0], run = 0; l.forEach((c, t) => { run = road(c) ? run + 1 : 0; if (run > best[1] - best[0]) best = [t + 1 - run, t + 1]; }); if (best[1]) return { s, a: best[0], b: Math.min(best[1], best[0] + 3), road: true }; const m = len >> 2, t = [m, m + 1, m - 1, ...l.keys()].find(t => l[t] && free(l[t])); return t === undefined ? null : { s, a: t, b: t + 1 }; };
   const w0 = way(0), w1 = way(1); nav.gate = w0?.road ? w0 : w1?.road ? w1 : w0 || w1;
   let core = 0, extra = 0, in1 = 0; for (const o of S.objs) { const c = capOf(o); if (!c) continue; caps.set(o, c); if (isHouse(o) || roomIn(o.x, o.y)) in1 += bathy(o) || isHouse(o) ? c * .5 : c * .25; if (bathy(o) || isHouse(o)) core += c; else extra += c; }
-  nav.want = core + extra ? Math.min(36, Math.round(n / 11), Math.max(1, Math.round(core * .5 + extra * .25))) : 0; nav.wantIn = Math.min(nav.want, Math.ceil(in1)); return nav;
+  nav.want = core + extra ? Math.min(36, Math.round(n / 11), Math.max(1, Math.round(core * .5 + extra * .25))) : 0; nav.wantIn = Math.min(nav.want, Math.ceil(in1));
+  // お客さんの道順に使う物: 本館、部屋ごとの着がえだな・洗い場・湯ぶね、外の湯ぶね
+  nav.mains = S.objs.filter(o => isHouse(o) && o.st === 'main'); nav.rooms = new Map(); nav.out = []; nav.tana = [];
+  for (const o of S.objs) if (isRoom(o)) nav.rooms.set(o.id, { id: o.id, dana: [], wash: [], tub: [], two: !!o.d2 });
+  for (const o of S.objs) { if (isRoom(o) || isHouse(o)) continue; const R = nav.rooms.get(rm[o.y * GW + o.x]), tub = bathy(o) && !ITEMS[o.t]?.sit; if (o.t === 'dana') nav.tana.push(o); if (!R) { if (tub) nav.out.push(o); } else if (o.t === 'dana') R.dana.push(o); else if (WASH.has(o.t)) R.wash.push(o); else if (tub) R.tub.push(o); }
+  return nav;
 }
 const open = (x, y) => inside(x, y) && !getNav().blk[y * GW + x];
-function flood(x, y) {                              // いる場所から行ける所を、近い順に一度で調べる(草の上は少し遠く数える)
-  const { blk, rm, door } = getNav(), cost = new Int16Array(GW * GD).fill(-1), from = new Int16Array(GW * GD).fill(-1), q = [[y * GW + x, -1]]; let q1 = [], q2 = [], d = 0; cost[0] = -1;
-  for (let cur = q; cur.length || q1.length || q2.length; cur = q1, q1 = q2, q2 = [], d++) for (const [c, f] of cur) { if (cost[c] >= 0) continue; cost[c] = d; from[c] = f; const cx = c % GW, cy = c / GW | 0; for (let k = 0; k < 4; k++) { const nx = cx + DIR[k][0], ny = cy + DIR[k][1]; if (!inside(nx, ny)) continue; const n = ny * GW + nx; if (cost[n] >= 0 || blk[n]) continue; if (rm[c] !== rm[n] && !((!rm[c] || door[c] >> k & 1) && (!rm[n] || door[n] >> (k ^ 1) & 1))) continue; (S.floor[n] === 'g' ? q2 : q1).push([n, c]); } }
+function flood(x, y, ura) {                              // いる場所から行ける所を、近い順に一度で調べる(草の上は少し遠く数える)
+  const { blk, rm, door, front } = getNav(), cost = new Int16Array(GW * GD).fill(-1), from = new Int16Array(GW * GD).fill(-1), q = [[y * GW + x, -1]]; let q1 = [], q2 = [], d = 0; cost[0] = -1;
+  for (let cur = q; cur.length || q1.length || q2.length; cur = q1, q1 = q2, q2 = [], d++) for (const [c, f] of cur) { if (cost[c] >= 0) continue; cost[c] = d; from[c] = f; const cx = c % GW, cy = c / GW | 0; for (let k = 0; k < 4; k++) { const nx = cx + DIR[k][0], ny = cy + DIR[k][1]; if (!inside(nx, ny)) continue; const n = ny * GW + nx; if (cost[n] >= 0 || blk[n]) continue; if (rm[c] !== rm[n] && !((!rm[c] || door[c] >> k & 1) && (!rm[n] || door[n] >> (k ^ 1) & 1)) || ura && rm[c] !== rm[n] && (front[c] >> k & 1 || front[n] >> (k ^ 1) & 1)) continue; (S.floor[n] === 'g' ? q2 : q1).push([n, c]); } }
   return { cost, to(cells) { let b = -1; for (const [x, y] of cells) { if (!inside(x, y)) continue; const n = y * GW + x; if (cost[n] >= 0 && (b < 0 || cost[n] < cost[b])) b = n; } if (b < 0) return null; const p = []; for (let k = b; k >= 0; k = from[k]) p.unshift([k % GW, k / GW | 0]); return p.slice(1); } };
 }
 function spots(o) {                                 // 人が入れる場所 [粒i, 粒j, 高さ]
@@ -88,22 +93,48 @@ const capOf = o => isRoom(o) ? 0 : isHouse(o) ? Math.max(1, Math.min(8, Math.rou
 // 気分のしるし。ふきだしは、たまに2つまで
 const mood = (g, k) => { g.mood = k; g.moodT = clock + 2.4; }, talking = () => guests.filter(q => q.sayT > clock).length, busyHands = () => garden || !!sel || !!tool || !!draft || ptr.size > 0;
 const say = (g, t, force) => { if (busyHands() && !force || talking() >= 2) return false; g.say = t; g.sayT = clock + 2.6; g.moodT = 0; return true; };
-const feel = o => bathy(o) && WMOOD[o.c] && Math.random() < .7 ? WMOOD[o.c] : isHouse(o) ? { sauna: 'sweat', kyaku: 'sleep', meshi: 'food', main: 'note', miyage: 'shine' }[o.st] : o.t === 'neyu' ? 'sleep' : bathy(o) ? pick(['heart', 'note', 'heart']) : o.t === 'kasa' ? 'food' : ITEMS[o.t]?.mood || (ITEMS[o.t]?.see || ITEMS[o.t]?.lamp ? 'shine' : 'note'), WMOOD = { [AWA]: 'awa', [MOYA]: 'moya' }, WSAY = { [AWA]: ['しゅわしゅわ！', 'あわがいっぱい！'], [MOYA]: ['ふわふわ〜', 'まっ白〜'] };
+const feel = o => bathy(o) && WMOOD[o.c] && Math.random() < .7 ? WMOOD[o.c] : isHouse(o) ? { sauna: 'sweat', kyaku: 'sleep', meshi: 'food', main: 'note', miyage: 'shine' }[o.st] : o.t === 'neyu' ? 'sleep' : bathy(o) ? pick(['heart', 'note', 'heart']) : o.t === 'kasa' ? 'food' : o.t === 'pon' ? 'tama' : ITEMS[o.t]?.mood || (ITEMS[o.t]?.see || ITEMS[o.t]?.lamp ? 'shine' : 'note'), WMOOD = { [AWA]: 'awa', [MOYA]: 'moya' }, WSAY = { [AWA]: ['しゅわしゅわ！', 'あわがいっぱい！'], [MOYA]: ['ふわふわ〜', 'まっ白〜'] };
+// さわったときだけ話す。自分からは、ふきだしを出さない(小さな絵で気分を見せる)
+const wordsOf = g => { const o = g.at, it = o && ITEMS[o.t]; return !o || g.st !== 'stay' ? HELLO : isHouse(o) ? HOUSES[o.st].say : bathy(o) && !it?.sit ? [...HAPPY, ...(it?.say || []), ...(WSAY[o.c] || [])] : it?.say || HAPPY; };
 const doorSteps = o => doorCells(o).map(q => [q[0] + q[2], q[1] + q[3]]);
-function nearCells(o) { if (isHouse(o)) return doorSteps(o); const [a, b, c, d] = rectOf(o), rm = getNav().rm, id = rm[o.y * GW + o.x], l = []; for (let x = a; x < c; x++) l.push([x, b - 1], [x, d]); for (let y = b; y < d; y++) l.push([a - 1, y], [c, y]); const it = ITEMS[o.t], front = ([x, y]) => [y === d, x === c, y < b, x < a][o.r], ok = l.filter(([x, y]) => inside(x, y) && rm[y * GW + x] === id && !guests.some(q => q.dest === y * GW + x)); if (it?.stand) return ok.filter(q => !front(q)); const f = it?.face ? ok.filter(front) : []; return f.length ? f : ok; }
+function nearCells(o, all) { if (isHouse(o)) return doorSteps(o); const [a, b, c, d] = rectOf(o), rm = getNav().rm, id = rm[o.y * GW + o.x], l = []; for (let x = a; x < c; x++) l.push([x, b - 1], [x, d]); for (let y = b; y < d; y++) l.push([a - 1, y], [c, y]); const it = ITEMS[o.t], front = ([x, y]) => [y === d, x === c, y < b, x < a][o.r], ok = l.filter(([x, y]) => inside(x, y) && rm[y * GW + x] === id && (all || !guests.some(q => q.dest === y * GW + x))); if (it?.stand) return ok.filter(q => !front(q)); const f = it?.face ? ok.filter(front) : []; return f.length ? f : ok; }
 const dry = o => isHouse(o) || o.t === 'kasa' && wxNow !== 'blizz' || roomIn(o.x, o.y);
 const YUAGARI = Object.keys(ITEMS).filter(t => ITEMS[t].yu);   // おふろのあとに行きたくなる物
+// 道順: 本館でゆかたに着がえる → 着がえだな → 洗う → 内湯 → もう1つの出口から外の湯 → 着がえて遊ぶ → 本館で元の服 → 帰る。ない物、こんでいる物、行けない物は、とばす
+// g.tw はタオルすがた(着がえた部屋の番号)、g.yu はゆかた、g.leg はタオルで回る順番、g.task は着いた所ですること
+function dress(g) { const k = g.task; g.task = ''; if (k === 'yu') g.yu = true; else if (k === 'nugu') g.tw = g.room, g.leg = 0; else if (k === 'kiru') { g.tw = 0; g.yu = g.toured = true; } else if (k === 'moto') g.tw = 0, g.yu = false; }
+const kigae = (g, k) => { g.task = k; return act(g, 'kigae', 2); };       // 着がえる所がないとき、その場で
 function plan(g) {
-  if (!open(Math.floor(g.x), Math.floor(g.y))) { g.gone = true; return; } const f = flood(Math.floor(g.x), Math.floor(g.y)), caps = getNav().caps; g.dest = -1; g.goal = null;
+  if (!open(Math.floor(g.x), Math.floor(g.y))) { g.gone = true; return; } const N = getNav(), caps = N.caps; let f = flood(Math.floor(g.x), Math.floor(g.y), !!g.tw); g.dest = -1; g.goal = null; g.task = '';
+  const use = new Map(); for (const q of guests) { const o = q.at || q.goal; if (q !== g && o) use.set(o, (use.get(o) || 0) + 1); }
+  const room = o => (use.get(o) || 0) < caps.get(o) + (o.t === 'dana' ? 2 : 0), fine = o => dry(o) || !storm() && !(ITEMS[o.t]?.fair && (rainy() || snowy())) && (wxNow !== 'rain' || !ITEMS[o.t]?.see && Math.random() < .5);
+  const go = (o, k = '') => { const p = f.to(nearCells(o)); if (!p) return false; g.goal = o; g.path = p; g.task = k; const e = p[p.length - 1] || [Math.floor(g.x), Math.floor(g.y)]; g.dest = isHouse(o) || ITEMS[o.t]?.spots || o.t === 'bath' ? -1 : e[1] * GW + e[0]; return true; };
+  const any = (l, k) => l.length > 0 && [...l].sort(() => Math.random() - .5).some(o => room(o) && fine(o) && go(o, k)), nugu = R => { g.room = R.id; return any(R.dana, 'nugu'); };
+  if (g.tw) {
+    const R = N.rooms.get(g.tw); while (R && !g.rush && g.leg < 3) if (any([R.wash, R.tub, R.two ? N.out : []][g.leg++])) return;
+    if (R && any(R.dana, 'kiru')) return; f = flood(Math.floor(g.x), Math.floor(g.y)); if (R && any(R.dana, 'kiru')) return; if (R?.dana.length && !g.rush && (g.hold = (g.hold || 0) + 1) < 5) return act(g, 'matsu', 1.8); return kigae(g, 'kiru');
+  }
+  if (!g.came) { g.came = true; if (g.left > 0 && any(N.mains, 'yu')) return; }
   if (!roomIn(g.x, g.y) && !g.looked && g.left > 0 && (wxNow === 'snow' || S.night && wxNow === 'sun') && Math.random() < .4) { g.looked = true; mood(g, wxNow === 'snow' ? 'flake' : 'shine'); return act(g, 'sora', 3.4); }
   if (g.left-- > 0) {
-    const use = new Map(); for (const q of guests) { const o = q.at || q.goal; if (q !== g && o) use.set(o, (use.get(o) || 0) + 1); }
+    const R0 = g.prev && N.rooms.get(N.rm[g.prev.y * GW + g.prev.x]); if (R0?.two && !g.outb && !isHouse(g.prev) && (bathy(g.prev) || WASH.has(g.prev.t)) && Math.random() < .85 && (WASH.has(g.prev.t) && !R0.dana.length && any(R0.tub) || any(N.out))) return;   // 着がえだなのない部屋でも、外の湯へつづけて行く
+    const shelf = o => { const R = N.rooms.get(N.rm[o.y * GW + o.x]); return R && R.dana.length && (R.tub.includes(o) || R.wash.includes(o) && R.tub.length) ? R : null; }, late = [];   // 着がえだなに寄ってから入る物
     const pre = g.bathed ? (g.fun = (g.fun || 0) + 1) < 4 && Math.random() < .6 ? YUAGARI : [] : !g.yu && !g.tried && Math.random() < .5 ? ['dana'] : !g.washed && Math.random() < .8 ? ['arai', 'kake'] : [], first = pre.length ? o => pre.includes(o.t) : () => false; g.tried = true;
-    const kind = g.bathed ? o => !bathy(o) || Math.random() < .5 : o => bathy(o) || Math.random() < .25, l = [...caps.keys()].filter(o => dry(o) || !storm() && !(ITEMS[o.t]?.fair && (rainy() || snowy())) && (wxNow !== 'rain' || !ITEMS[o.t]?.see && Math.random() < .5)).filter(o => o !== g.prev && (use.get(o) || 0) < caps.get(o)).sort(() => Math.random() - .5); l.sort((a, b) => (b.t === 'pon' && use.get(b) === 1) - (a.t === 'pon' && use.get(a) === 1)); if (wxNow === 'snow' && Math.random() < .6) l.sort((a, b) => (bathy(b) && !dry(b)) - (bathy(a) && !dry(a)));
-    for (const o of [...l.filter(first), ...l.filter(kind), ...l]) { const p = f.to(nearCells(o)); if (p) { if (first(o)) g.left++; g.goal = o; g.path = p; const e = p[p.length - 1] || [Math.floor(g.x), Math.floor(g.y)]; g.dest = isHouse(o) || ITEMS[o.t]?.spots || o.t === 'bath' ? -1 : e[1] * GW + e[0]; return; } }
+    const kind = g.bathed ? o => !bathy(o) || Math.random() < .5 : o => bathy(o) || Math.random() < .25, l = [...caps.keys()].filter(fine).filter(o => o !== g.prev && room(o) && !(o.t === 'dana' && N.rooms.get(N.rm[o.y * GW + o.x])?.tub.length) && !(g.toured && shelf(o))).sort(() => Math.random() - .5); l.sort((a, b) => (b.t === 'pon' && use.get(b) === 1) - (a.t === 'pon' && use.get(a) === 1)); if (wxNow === 'snow' && Math.random() < .6) l.sort((a, b) => (bathy(b) && !dry(b)) - (bathy(a) && !dry(a)));
+    for (const o of [...l.filter(first), ...l.filter(kind), ...l]) {
+      if (!f.to(nearCells(o))) continue; if (first(o)) g.left++; const R = N.rooms.get(N.rm[o.y * GW + o.x]);
+      if (shelf(o) && f.to(R.dana.flatMap(o => nearCells(o, true)))) { if (nugu(R)) return; if (!late.includes(o)) late.push(o); continue; }                  // たながこんでいたら、ほかの所を先にする
+      if (!R && !g.bathed && !g.washed && N.out.includes(o) && Math.random() < .8) { let busy = false; for (const Q2 of N.rooms.values()) { if (!Q2.two || g.toured) continue; if (Q2.dana.length && Q2.tub.length ? nugu(Q2) : any(Q2.wash) || any(Q2.tub)) return; busy = busy || Q2.dana.length > 0; } if (busy) { late.push(o); continue; } }   // 外の湯の前に、中で洗う
+      if (go(o, o.t === 'dana' && !g.yu ? 'yu' : '')) return;
+    }
+    if (late.length) { g.late = (g.late || 0) + 1; g.left++; if (g.late > 6) g.toured = true; return act(g, pick(['nobi', 'uchiwa', 'matsu']), 2.4); }
     if (l.length) mood(g, 'ask'); else if (storm()) g.left = 0;
   }
-  const gate = getNav().gate; let p = f.to([g.home]); if (!p && gate) { g.side = gate.s; g.home = gate.s ? [GW - 1, gate.a] : [gate.a, GD - 1]; p = f.to([g.home]); }
+  if (g.yu) {                                                                      // 遊ぶ物がないときは、ゆかたで少し歩く。帰る前に、元の服にもどる
+    const x = Math.floor(g.x), y = Math.floor(g.y); if (!storm() && !g.bathed && !g.walked && S.objs.length) { g.walked = true; const near = Array.from({ length: 9 }, () => [x + (Math.random() * 13 | 0) - 6, y + (Math.random() * 13 | 0) - 6]).filter(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) > 3 && !(N.rm[q[1] * GW + q[0]] > 0)), p = near.length && f.to(near); if (p) { g.path = p; return act(g, pick(['nobi', 'uchiwa', 'sora']), 3.6); } }
+    if (!g.back) { g.back = true; if (any(N.mains, 'moto') || any(N.tana, 'moto')) return; } return kigae(g, 'moto');
+  }
+  const gate = N.gate; let p = f.to([g.home]); if (!p && gate) { g.side = gate.s; g.home = gate.s ? [GW - 1, gate.a] : [gate.a, GD - 1]; p = f.to([g.home]); }
   g.path = p ? [...p, ...outside(g.home, g.side).reverse()] : []; g.bye = true;
 }
 function evict() {
@@ -119,7 +150,7 @@ const WASH = new Set(['arai', 'kake']), ACTMOOD = { gyunyu: 'heart', uchiwa: 'sw
 // しぐさ: 使った物に合わせて、少し歩いてからする。now は歩いている途中でもすぐする
 const act = (g, k, d, now = false) => { g.act = { k, t: 0, d, now }; }, has = f => S.objs.some(f);
 function relax(g, o) {
-  if (o.st === 'miyage' && isHouse(o)) g.bag = true; if (storm() && !roomIn(g.x, g.y) || wetNow(g) || !open(Math.floor(g.x), Math.floor(g.y))) return; const r = Math.random();
+  if (o.st === 'miyage' && isHouse(o)) g.bag = true; if (g.tw || storm() && !roomIn(g.x, g.y) || wetNow(g) || !open(Math.floor(g.x), Math.floor(g.y))) return; const r = Math.random();
   const k = bathy(o) && !ITEMS[o.t]?.sit ? (r < .4 && has(q => q.t === 'dana' || q.t === 'gyu') ? 'gyunyu' : r < .75 ? 'uchiwa' : r < .9 ? 'nobi' : '') : isHouse(o) ? { sauna: r < .85 ? 'uchiwa' : '', kyaku: r < .7 ? 'nobi' : '', main: r < .4 ? 'nobi' : '' }[o.st] : ''; if (!k) return;
   const x = Math.floor(g.x), y = Math.floor(g.y), near = Array.from({ length: 5 }, () => [x + (Math.random() * 5 | 0) - 2, y + (Math.random() * 5 | 0) - 2]).filter(q => (q[0] !== x || q[1] !== y) && !guests.some(e => e !== g && Math.floor(e.x) === q[0] && Math.floor(e.y) === q[1])); g.path = (near.length && flood(x, y).to(near) || []).slice(0, 4); act(g, k, k === 'gyunyu' ? 5 : 3.6);
 }
@@ -127,14 +158,15 @@ function stepGuest(g, dt) {
   if (g.at) {
     g.t += dt; const k = Math.min(1, g.t / .6);
     if (g.st === 'in') { g.x = g.fx + (g.tx - g.fx) * k; g.y = g.fy + (g.ty - g.fy) * k; g.k = k; if (k === 1) { g.st = 'stay'; g.t = 0; g.wait = bathy(g.at) ? rnd(14, 24) : { arai: 10, kake: 6.4, dana: 3.6, pon: 16, momi: 11 }[g.at.t] || rnd(5, 9); g.next = rnd(.5, 3); g.shot = !!ITEMS[g.at.t]?.see && Math.random() < (KINDS[g.kind].id === 'kamera' ? 1 : .45); } }
-    else if (g.st === 'stay') { if ((storm() || ITEMS[g.at.t]?.fair && (rainy() || snowy())) && !dry(g.at)) g.wait = Math.min(g.wait, g.t + 2.5); if (g.at.t === 'dana' && g.t > 1.8) g.yu = true; if (g.t > g.next) { g.next = g.t + rnd(6, 11); const it = ITEMS[g.at.t]; const hs = isHouse(g.at) && HOUSES[g.at.st]; if (Math.random() > .22 || !say(g, hs ? pick(hs.say) : pick(bathy(g.at) && !it?.sit ? [...HAPPY, ...(it?.say || []), ...[1, 2].flatMap(() => WSAY[g.at.c] || [])] : it.say || HAPPY))) mood(g, wxNow === 'snow' && bathy(g.at) && !dry(g.at) ? pick(['heart', 'flake', 'note']) : feel(g.at)); } if (g.t > g.wait) { g.st = 'out'; g.t = 0; } }
-    else { g.x = g.tx + (g.fx - g.tx) * k; g.y = g.ty + (g.fy - g.ty) * k; g.k = 1 - k; if (k === 1) { if (bathy(g.at)) g.bathed = true; if (WASH.has(g.at.t)) { g.washed = true; mood(g, 'shine'); } const o = g.at; g.prev = o; g.at = g.goal = null; g.dest = -1; g.st = 'walk'; g.wait = .3; g.shot = false; relax(g, o); } }
+    else if (g.st === 'stay') { if ((storm() || ITEMS[g.at.t]?.fair && (rainy() || snowy())) && !dry(g.at)) g.wait = Math.min(g.wait, g.t + 2.5); if (g.task && (isHouse(g.at) || g.t > 1.8)) dress(g); if (g.t > g.next) { g.next = g.t + rnd(6, 11); mood(g, wxNow === 'snow' && bathy(g.at) && !dry(g.at) ? pick(['heart', 'flake', 'note']) : feel(g.at)); } if (g.t > g.wait) { g.st = 'out'; g.t = 0; } }
+    else { g.x = g.tx + (g.fx - g.tx) * k; g.y = g.ty + (g.fy - g.ty) * k; g.k = 1 - k; if (k === 1) { if (bathy(g.at)) { g.bathed = true; if (!roomIn(g.at.x, g.at.y)) g.outb = true; } if (WASH.has(g.at.t)) { g.washed = true; mood(g, 'shine'); } const o = g.at; g.prev = o; g.at = g.goal = null; g.dest = -1; g.st = 'walk'; g.wait = .3; g.shot = false; relax(g, o); } }
     return;
   }
   if (g.act?.now) { if ((g.act.t += dt) > g.act.d) g.act = null; return; }
   if (g.bye && g.path.length === FAR && !g.waved) { g.waved = true; if (!storm() && Math.random() < .7) return act(g, 'teofuru', 1.8, true); }
   if (g.path.length) { const [tx, ty] = g.path[0], dx = tx + .5 + g.ox - g.x, dy = ty + .5 + g.oy - g.y, l = Math.hypot(dx, dy), v = dt * 1.25 * g.sp; if (l <= v) { g.x = tx + .5 + g.ox; g.y = ty + .5 + g.oy; g.path.shift(); } else { g.x += dx / l * v; g.y += dy / l * v; } g.step += dt * 5 * g.sp; if (Math.abs(dx - dy) > .02) g.dir = dx > dy ? 1 : -1; g.up = dx + dy < -.02; return; }
   g.step = 0;
+  if (g.act?.k === 'kigae' && g.act.t > .9 && g.task) dress(g);
   if (g.act) { if (!g.act.t && ACTMOOD[g.act.k]) mood(g, ACTMOOD[g.act.k]); if ((g.act.t += dt) > g.act.d) g.act = null; return; }
   if (g.goal && ITEMS[g.goal.t]?.fair && (rainy() || snowy()) && !dry(g.goal)) g.goal = null;   // 歩いている間に、雨がふってきた
   if (g.goal) { const o = g.goal, sp = spots(o), used = guests.filter(q => q !== g && q.at === o).map(q => q.spot); Object.assign(g, { at: o, st: 'in', t: 0, k: 0, fx: g.x, fy: g.y, tx: g.x, ty: g.y, z: 0 }); if (sp) { const free = [...sp.keys()].filter(i => !used.includes(i) && !guests.some(q => q !== g && q.at === o && Math.hypot(q.tx - o.x - sp[i][0] / Q, q.ty - o.y - sp[i][1] / Q) < .8)); if (!free.length) { g.at = g.goal = null; g.st = 'walk'; return; } g.spot = pick(free); const q = sp[g.spot]; g.tx = o.x + q[0] / Q; g.ty = o.y + q[1] / Q; g.z = q[2]; if (o.t === 'arai') { g.up = o.r < 2; g.dir = o.r === 1 || o.r === 2 ? -1 : 1; } else if (ITEMS[o.t]?.play) { const q = (o.r + (g.spot ? 2 : 0)) % 4; g.up = q > 0 && q < 3; g.dir = q === 0 || q === 1 ? 1 : -1; } else if (ITEMS[o.t]?.flat) { g.up = false; g.dir = o.r % 2 ? 1 : -1; } else if (ITEMS[o.t]?.seat) { g.up = o.r > 1; g.dir = o.r % 3 ? 1 : -1; } } else if (isHouse(o)) { const q = doorCells(o).find(q => q[0] + q[2] === Math.floor(g.x) && q[1] + q[3] === Math.floor(g.y)) || doorCells(o)[0]; g.tx = q[0] + .5; g.ty = q[1] + .5; g.dir = q[2] - q[3] < 0 ? 1 : -1; g.up = q[2] + q[3] > 0; } else { const r = rectOf(o), cx = (r[0] + r[2]) / 2 - g.x, cy = (r[1] + r[3]) / 2 - g.y; g.dir = cx > cy ? 1 : -1; g.up = cx + cy < 0; } return; }
@@ -148,7 +180,7 @@ function step(dt) {
   const want = storm() ? getNav().wantIn : getNav().want; spawnT -= dt;
   if (spawnT < 0) {
     const lack = want - guests.length; spawnT = lack > 6 ? rnd(.6, 1.6) : rnd(2, 5);
-    if (lack < -1) { const q = guests.find(q => q.left > 0); if (q) q.left = 0; }                 // 物がへったら、近くの人から帰る
+    if (lack < -1) { const q = guests.find(q => q.left > 0); if (q) { q.left = 0; q.rush = true; } }                 // 物がへったら、近くの人から帰る
     const gate = getNav().gate; if (lack > 0 && gate) { const t = gate.a + (Math.random() * (gate.b - gate.a) | 0), e = gate.s ? [GW - 1, t] : [t, GD - 1], out = outside(e, gate.s), who = newcomer(); guests.push({ x: out[0][0] + .5, y: out[0][1] + .5, ox: rnd(-.24, .24), oy: rnd(-.24, .24), home: e, side: gate.s, dest: -1, ...who, st: 'walk', path: [...out.slice(1), e], wait: rnd(.1, .6), step: 0, dir: 1, up: true, look: Math.random() * 97, left: 2 + (Math.random() * 3 | 0) }); }
   }
   for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone);
@@ -214,7 +246,7 @@ const blit = (s, X, Y, D, a, b, flip, low = 0) => { const { n, dx, dy, c } = s; 
 function drawGuest(g) {
   if (hidden(g)) return;
   const i = g.x * Q, j = g.y * Q, X = Math.round(i - j) + CX, k = g.at ? g.k : 0, z = Math.round((g.z || 0) * k), drop = Math.max(0, Math.min(1, (Math.max(g.x - GW, g.y - GD) + .1) / .8)) * 16, Y = Math.floor((i + j) / 2) + CY - z + Math.round(drop), o = g.at, it = o && ITEMS[o.t], on = o && k > .6, bathing = on && bathy(o) && !it?.sit, D = i + j + z;
-  const foot = Math.max(0, Math.min(BH - 1, Math.floor((i + j) / 2) + CY)) * BW + Math.max(0, Math.min(BW - 1, X)), v = drop > 8 ? 2 : roomIn(g.x, g.y) ? 9 : lvl[foot] % 9, mode = on && WASH.has(o.t) ? 'wash' : g.yu ? 'yu' : 'own', a = palOf(g, mode, -1), b = nightT > 0 ? palOf(g, mode, v) : a, flip = g.dir < 0, ph = g.look;
+  const foot = Math.max(0, Math.min(BH - 1, Math.floor((i + j) / 2) + CY)) * BW + Math.max(0, Math.min(BW - 1, X)), v = drop > 8 ? 2 : roomIn(g.x, g.y) ? 9 : lvl[foot] % 9, mode = on && WASH.has(o.t) || g.tw ? 'wash' : g.yu ? 'yu' : 'own', a = palOf(g, mode, -1), b = nightT > 0 ? palOf(g, mode, v) : a, flip = g.dir < 0, ph = g.look;
   const hop = g.jump > clock ? Math.round(Math.abs(Math.sin((g.jump - clock) * 9)) * 5) : on && o.t === 'shishi' && g.st === 'stay' && g.t % 2.4 < .3 ? 2 : 0, show = (pose, f, up, dx = 0, dy = 0, dd = 0, ex = '') => blit(person(g, mode, pose, f, up, ex), X + dx, Y + dy - hop, D + dd, a, b, flip);
   if (bathing) {                                    // ときどき、口までしずんで、ぶくぶく
     const q = (clock + ph * 2.7) % 19, low = g.st === 'stay' && q < 3.2 && !it?.lie ? Math.round(Math.min(1, q, 3.2 - q) * 3) : 0, up = hop || low ? 0 : Math.sin(clock * 1.5 + ph) > .2 ? 1 : 0;
@@ -244,7 +276,7 @@ const dot = (x, y, c, t) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= BW || y
 // 使っているときの、あわ・水しぶき・きらめき
 const spotOf = (o, i, j, k) => { const [w, d] = [ITEMS[o.t].w * Q, ITEMS[o.t].d * Q], [a, b] = o.r === 0 ? [i, j] : o.r === 1 ? [j, w - 1 - i] : o.r === 2 ? [w - 1 - i, d - 1 - j] : [d - 1 - j, i], u = o.x * Q + a, v = o.y * Q + b; return [Math.round(u - v) + CX, Math.floor((u + v) / 2) + CY - k, u + v + k]; };
 function effects(g) {
-  const o = g.at; if (!o || g.st !== 'stay') return; const t = g.t, X = Math.round((g.x - g.y) * Q) + CX, D = (g.x + g.y) * Q + 14, Y = Math.floor((g.x + g.y) * Q / 2) + CY - (g.z || 0), bright = (n, c) => nightAt(n) ? shade(c, Math.max(4, lvl[n])) : c;
+  const o = g.at, own = !o && g.act?.k === 'kigae' && !g.path.length; if (!own && (!o || g.st !== 'stay')) return; const t = own ? g.act.t + .3 : g.t, X = Math.round((g.x - g.y) * Q) + CX, D = (g.x + g.y) * Q + 14, Y = Math.floor((g.x + g.y) * Q / 2) + CY - (g.z || 0), bright = (n, c) => nightAt(n) ? shade(c, Math.max(4, lvl[n])) : c;
   const fx = (x, y, c, deep) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= BW || y >= BH) return; const n = y * BW + x; if (out[n] && (deep === undefined || deep >= dep[n])) out[n] = bright(n, C32(c)); };
   const disc = (x, y, R, c, deep) => { for (let b = -Math.ceil(R); b <= R; b++) for (let a = -Math.ceil(R); a <= R; a++) if (a * a + b * b <= R * R) fx(x + a, y + b, c, deep); };
   const ring = (cx, cy, R) => { for (let a = 0; a < 40; a++) { const x = Math.round(cx + Math.cos(a * .157) * R), y = Math.round(cy + Math.sin(a * .157) * R / 2), n = y * BW + x; if (x >= 0 && x < BW && flg[n] & 1) fx(x, y, '#ffffff'); } };
@@ -252,6 +284,8 @@ function effects(g) {
   const fall = (x0, x1, y0, y1) => { for (let x = x0; x <= x1; x += 1) { const e = (x - x0) % 3; if (e === 2) continue; for (let y = y0; y <= y1; y++) { const q = (y - Math.floor(clock * 45) + (x - x0 - e) * 5 + 9000) % 11; if (q < 8) fx(X + x, y, e ? '#4fb4e6' : q < 3 ? '#ffffff' : '#a9e6fb'); } } };
   const splash = (cx, cy, s) => { for (let q = 0; q < 12; q++) { const p = (clock * 2.2 + hash(q, g.look)) % 1, e = (q % 2 ? 1 : -1) * (3 + hash(q, 3) * 8) * p * s, y = cy - Math.sin(p * Math.PI) * (4 + hash(q, 5) * 6); fx(cx + e, y, q % 3 ? '#a9e6fb' : '#ffffff'); fx(cx + e + 1, y, '#5fc4ee'); } };
   const pail = (x, y, tip) => { for (let b = 0; b < 5; b++) for (let a = 0; a < 7; a++) fx(x + a - 3 + (tip ? b >> 1 : 0), y + b, a === 0 || a === 6 || b === 4 ? '#7a4a2c' : b === 0 ? '#8adff2' : b === 2 ? '#c98f4e' : '#f5cf92'); };
+  const smoke = () => { const s = Math.sin(Math.max(0, Math.min(1, (t - (own ? .4 : 1.1)) / 1.4)) * Math.PI), A = [[-4, -4], [4, -5], [0, -10], [-3, -14], [4, -13], [0, -2]]; if (s > .05) { for (const [a, b] of A) disc(X + a, Y + b, 5.4 * s + 1, '#9fb6d6'); for (const [a, b] of A) disc(X + a, Y + b, 5.4 * s, '#ffffff'); } if (t > (own ? 1.7 : 2.4)) { star(X - 8, Y - 14, t - (own ? 1.7 : 2.4)); star(X + 8, Y - 6, t - (own ? 1.9 : 2.8)); } };
+  if (own) return smoke();
   if (o.t === 'arai') {                             // あわあわ → ざばーっ → ぴかぴか
     const s = t < 6 ? Math.min(1, t / 1.6) : Math.max(0, 1 - (t - 6) / 1.3), T = Y - 14, A = [[-4, 1, 3], [0, -1, 3.4], [3, 1, 3], [-1, 3, 2.4], [-5, 10, 2.4], [4, 11, 2.6], [-1, 13, 2.2]].map(([a, b, R], q) => [X + a, T + b + (t > 6 ? (t - 6) * 9 : 0), R * s + (Math.sin(clock * 6 + q) > 0 ? .3 : 0)]);
     if (s > .1) { for (const [x, y, R] of A) disc(x, y, R + 1, '#4a97c9', D + 8); for (const [x, y, R] of A) disc(x, y, R, '#ffffff', D + 8); for (const [x, y, R] of A) if (R > 2) fx(x + 1, y + 1, '#c4e4f6', D + 8); }
@@ -266,7 +300,7 @@ function effects(g) {
     pail(Math.round(bx + (sx - bx) * q), Math.round(by - 4 + (T - 7 - by + 4) * q - Math.sin(q * Math.PI) * 5), c > 1.2 && c < 2.3);
     if (t > 1.6) for (let e = 0; e < 3; e++) { const p = (clock * .5 + e / 3) % 1; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (a * a + b * b < 6 && bay(X + a + e * 5, Y + b) < Math.sin(p * Math.PI) * .6) fx(X + a + (e - 1) * 7, Y - 6 - p * 20 + b, '#ffffff'); }
   } else if (o.t === 'dana') {                      // もくもくの中で、ゆかたに着がえる
-    const s = Math.sin(Math.max(0, Math.min(1, (t - 1.1) / 1.4)) * Math.PI), A = [[-4, -4], [4, -5], [0, -10], [-3, -14], [4, -13], [0, -2]]; if (s > .05) { for (const [a, b] of A) disc(X + a, Y + b, 5.4 * s + 1, '#9fb6d6'); for (const [a, b] of A) disc(X + a, Y + b, 5.4 * s, '#ffffff'); } if (t > 2.4) { star(X - 8, Y - 14, t - 2.4); star(X + 8, Y - 6, t - 2.8); }
+    smoke();
   } else if (o.t === 'shishi') {                    // カッコーンと鳴って、水がはねる
     const [x, y] = spotOf(o, 15, 21, 10), [wx, wy] = spotOf(o, 15, 18, 6), c = t % 2.4; for (const e of [0, .4]) if (c > e && c < e + 1.1) ring(wx, wy, 1 + (c - e) * 5); if (c < .6) for (const [a, b] of [[-6, -3], [6, -3], [0, -8], [-5, -7], [5, -7]]) for (let q = 0; q < 3; q++) { const m = 1 + q * .28 + c * .5; fx(x + a * m, y + b * m, '#ffe14d'); fx(x + a * m + 1, y + b * m, '#e88a1f'); }
   } else if (o.t === 'kasa') { const [x, y] = spotOf(o, 19, 17, 12); for (let q = 0; q < 6; q++) { const p = (clock * .5 + q / 6) % 1; fx(x + Math.sin(p * 7) * 2, y - p * 12, '#ffffff'); fx(x + Math.sin(p * 7) * 2 + 1, y - p * 12, '#ffffff'); }
@@ -352,7 +386,7 @@ const WILD = {
 const stream = j => Math.sin(j / 3.1) * .9 + Math.sin(j / 1.3) * .25;
 function scenery() {
   const sc = scene(), gate = getNav().gate, key = [W, H, GW, GD, sc.n, sc.wx === 'thunder', sc.wx === 'sun', sc.wx === 'blizz', sc.snow, JSON.stringify(gate)].join(); if (key === landKey) return; landKey = key; land = land || document.createElement('canvas');
-  const cx = CX + (GW - GD) * Q / 2, cy = CY + (GW + GD) * Q / 4, r = (GW + GD) * 7.2, ex = Math.min(1300, Math.ceil(W / 2 + r + 24)), up = Math.min(900, Math.ceil(H / 2 + r * .6 + 60)), dn = Math.min(1000, Math.ceil(H / 2 + r * .75 + 24)), w = ex * 2, h = up + dn; LX = Math.round(cx - ex); LY = Math.round(cy - up); land.width = w; land.height = h;
+  const cx = CX + (GW - GD) * Q / 2, cy = CY + (GW + GD) * Q / 4, r = (GW + GD) * 7.2, z = 2 * kMin(), ex = Math.min(1300, Math.ceil(W / z + r + 24)), up = Math.min(900, Math.ceil(H / z + r * .6 + 60)), dn = Math.min(1000, Math.ceil(H / z + r * .75 + 24)), w = ex * 2, h = up + dn; LX = Math.round(cx - ex); LY = Math.round(cy - up); land.width = w; land.height = h;
   const g = land.getContext('2d'), im = g.createImageData(w, h), px = new Uint32Array(im.data.buffer), T = tint(sc, .3), B = 3, m = -B * Q, I1 = GW * Q, J1 = GD * Q, G = (sc.snow ? ['#ecf3fb', '#f4f9fe', '#d9e6f3', '#ffffff'] : ['#a9d584', '#b4dc8f', '#9ccb79', '#c6e6a4']).map(T), P2 = (sc.snow ? ['#e2e0dc', '#f3f4f5', '#cfccc8'] : ['#ddd2ba', '#e9e0cb', '#c4b799']).map(T), WA = ['#8fd3ea', '#a8e0f2', '#dff6fc'].map(sc.n ? h => mixC(T(h), C32('#4f86e0'), .4) : T), BK = ['#b3aca0', '#cfc8ba'].map(T), D = T(sc.snow ? '#bccfe4' : '#8db86f'), cap = s => { if (!sc.snow) return s.col; const c = new Uint32Array(s.col), m = C32('#f2f8ff'); for (let i = s.w; i < c.length - s.w; i++) { const e = s.dep[i + s.w] - s.dep[i], up = s.dep[i] - s.dep[i - s.w], a = e > 0 && e < 5; if (c[i] && (a || s.col[i - s.w] && up > 0 && up < 5) && !(s.flg[i] & 7)) c[i] = mixC(c[i], a ? m : C32('#dbe8f6'), .9); } return c; }, lampAt = [];
   if (gate) for (const q of [2.2, 6.2, 10.2]) lampAt.push(gate.s ? [GW + q, gate.a - 1.1] : [gate.b + 1.1, GD + q]);
   const glowL = lampAt.map(([x, y]) => [x * Q, y * Q]), hot = C32('#ffc46a'), river = GW + 7.5;
@@ -403,6 +437,7 @@ function label(t, x, y, bg = '#fff', fg = '#3b2447') { const g = ctx; g.font = '
 const MC = { o: '#33263f', r: '#ff5a6e', w: '#ffffff', b: '#5cc4f5', y: '#ffe14d', n: '#dcaeff', k: '#33563f' };
 const MOOD = {
   awa: ['.....ooo.', '.ooo.owwo', 'owwwoowwo', 'owwbwoooo', 'owbbwo.oo', '.ooooowwo', '....ooooo'], moya: ['...ooo...', '..owwwoo.', '.owwwwwwo', 'owwwbbwwo', 'owwbwwbwo', '.ooooooo.', '..b..b...', '...b..b..'],
+  tama: ['.oooo....o.', 'orrrro..oy.', 'orrrro.....', 'orrrro.oo..', '.orrrowwwo.', '..ooo.owwo.', '..nn...oo..', '..nn.......'],
   bolt: ['....oooo.', '...oyyyo.', '..oyyyo..', '.oyyyoo..', 'oyyyyyyo.', '.ooyyyo..', '..oyyo...', '.oyyo....', '.ooo.....'], flake: ['...obo...', '.o.obo.o.', 'obooboobo', '.obbbbbo.', 'bbbbwbbbb', '.obbbbbo.', 'obooboobo', '.o.obo.o.', '...obo...'],
   heart: ['.ooo.ooo.', 'orrrorrro', 'orwrrrrro', 'orrrrrrro', '.orrrrro.', '..orrro..', '...oro...', '....o....'], note: ['....oooo.', '....onnno', '....onoon', '....ono.o', '.oooono..', 'onnnnno..', 'onnnno...', '.oooo....'],
   sweat: ['...o...', '..obo..', '..obo..', '.obbbo.', 'obwbbbo', 'obwbbbo', '.obbbo.', '..ooo..'], sleep: ['oooooooo', 'oyyyyyyo', 'ooooyyoo', '..oyyo..', '.oyyo...', 'oyyooooo', 'oyyyyyyo', 'oooooooo'],
@@ -527,7 +562,7 @@ function up(e) {
   if (e.type === 'pointercancel') { draft = null; return; }
   if (m === 'size') { draft = null; if (!s.far || !q) return; if (!q.ok) return noRoom(q.o); const o = sel; change(() => Object.assign(o, { x: q.o.x, y: q.o.y, w: q.o.w, d: q.o.d })); sel = o; beep('pon'); return refresh(); }
   if (m === 'move' && s.far) { draft = null; if (!q) return; if (!q.ok) return noRoom(q.o); const o = sel, dx = q.o.x - o.x, dy = q.o.y - o.y; change(() => { for (const c of q.inn || []) { c.x += dx; c.y += dy; } o.x = q.o.x; o.y = q.o.y; }); sel = o; beep('pon'); return refresh(); }
-  if (!s.far) { const g = !sel && !tool && (!s.hit || isRoom(s.hit)) && hitGuest(...s.p); if (g) { if (g.kid || g.at) g.jump = clock + .7; else act(g, 'teofuru', 1.5, true); if (!say(g, g.at && bathy(g.at) ? pick(HAPPY) : pick(HELLO), true)) mood(g, 'heart'); return beep('hi'); } if (!watch && !tool && !garden) { if (s.hit !== sel) { beep('tick'); pop = ''; } else if (sel) { pop = ''; } if (ph && !sel && !s.hit) shut = true; sel = s.hit; refresh(); if (ph && sel) show(sel); } }
+  if (!s.far) { const g = !sel && !tool && (!s.hit || isRoom(s.hit)) && hitGuest(...s.p); if (g) { if (g.kid || g.at) g.jump = clock + .7; else act(g, 'teofuru', 1.5, true); if (!say(g, pick(wordsOf(g)), true)) mood(g, 'heart'); return beep('hi'); } if (!watch && !tool && !garden) { if (s.hit !== sel) { beep('tick'); pop = ''; } else if (sel) { pop = ''; } if (ph && !sel && !s.hit) shut = true; sel = s.hit; refresh(); if (ph && sel) show(sel); } }
 }
 // スマホで物を動かす間: 画面のはしまで来たら、庭の方を動かす。下の欄は、指をはなすまでかくす
 function phoneDrag(dt) {
@@ -601,11 +636,11 @@ function parts(o) {
   const col = (k, n, [l, names]) => ({ k, n, opts: l.map((c, i) => ({ v: i, n: names[i], c })) }), T = (v, n, f) => ({ v, n, f }), it = ITEMS[o.t], noren = l => col('c', 'のれん', [l, CNAME]);
   if (isHouse(o)) return [{ k: 'fl', n: '階', opts: [{ v: 1, n: '1階だて', pic: 'fl1' }, { v: 2, n: '2階だて', pic: 'fl2' }] }, col('roof', '屋根', [ROOFS, ['青', '赤', '緑', 'むらさき', '黄色', '黒']]), noren(CLOTH)];
   if (o.t === 'bath') return [{ k: 'round', n: '形', opts: [{ v: 0, n: '四角', pic: 'square' }, { v: 1, n: '丸', pic: 'circle' }] }, { k: 'rim', n: 'ふち', opts: Object.keys(RIMS).map(k => T(k, RIMS[k].name, (x, y) => (RIMS[k].f || M.rock(x >> 3))(x, y, k === 'tile' ? 0 : 3))) }, col('c', 'お湯', [WATERS, WNAME])];
-  if (isRoom(o)) return [{ k: 'wall', n: 'かべ', opts: WALLS.map((n, i) => { const f = wallFn(i, 24); return T(i, n, (x, y) => f(x, 33 - y)); }) }, { k: 'f', n: 'ゆか', opts: Object.keys(FLOORS).filter(k => k !== 'g' && k !== 'o').map(k => T(k, FLOORS[k].name, FLOORS[k].f)) }, noren(NOREN)];
+  if (isRoom(o)) return [{ k: 'wall', n: 'かべ', opts: WALLS.map((n, i) => { const f = wallFn(i, 24); return T(i, n, (x, y) => f(x, 33 - y)); }) }, { k: 'f', n: 'ゆか', opts: Object.keys(FLOORS).filter(k => k !== 'g' && k !== 'o').map(k => T(k, FLOORS[k].name, FLOORS[k].f)) }, noren(NOREN), { k: 'd2', n: '出口', opts: [[0, 'なし'], [3, '左'], [2, 'おく'], [1, '右']].map(([v, n]) => ({ v, n })) }];
   return it.cols > 1 ? [col('c', it.bath ? 'お湯' : it.mat ? '材料' : '色', it.bath ? [WATERS, WNAME] : COLS[o.t] || [CLOTH, CNAME])] : [];
 }
 const acts = n => ph ? n * 48 + 66 : W > 760 ? n * 66 + 100 : n * 49 + 60;
-const partPic = (o, q, cur) => q.k === 'fl' ? ic(cur.pic) : q.k === 'roof' ? ic('roof', cur.c) : q.n === 'のれん' ? ic('noren', cur.c) : q.n === 'お湯' ? ic('drop', cur.c) : cur.c ? ic('brush', cur.c) : q.k === 'round' ? CV(136, 88, 'pv') : CV(116, 80, 'tx');
+const partPic = (o, q, cur) => q.k === 'd2' ? ic('deguchi', NOREN[o.c]) : q.k === 'fl' ? ic(cur.pic) : q.k === 'roof' ? ic('roof', cur.c) : q.n === 'のれん' ? ic('noren', cur.c) : q.n === 'お湯' ? ic('drop', cur.c) : cur.c ? ic('brush', cur.c) : q.k === 'round' ? CV(136, 88, 'pv') : CV(116, 80, 'tx');
 // 絵に使う小さめの写し。大きい物も、同じ色と形のまま絵の中におさめる
 const small1 = o => o.t === 'bath' ? { ...o, w: 3, d: 2 } : isRoom(o) ? { ...o, w: 5, d: 4 } : isHouse(o) ? { ...o, w: 3, d: 2 } : o;
 const KIND = o => isHouse(o) ? ['建物', HOUSES[o.st].name] : isRoom(o) ? ['おふろ場', '内湯'] : o.t === 'bath' ? ['湯ぶね', o.c >= AWA ? WNAME[o.c] : RIMS[o.rim].name + 'の湯ぶね'] : [ITEMS[o.t].bath ? '湯ぶね' : CATS.find(q => q[0] === groupOf(o.t))[1], ITEMS[o.t].name];
@@ -617,11 +652,11 @@ function refresh() {
   const o = sel; $('panel').hidden = !o; $('gpanel').hidden = !garden; $('cards').hidden = !!o || garden || ph && shut; $('dock').classList.toggle('fold', ph && shut && !o && !garden); $('dock').classList.toggle('one', yoko && (!!o || garden)); $('tabs').hidden = !!o || garden; $('gsize2').hidden = !!o || garden; $('info').hidden = !o && !garden; moreCards();
   [...$('tabs').children].forEach(b => b.setAttribute('aria-selected', b.dataset.cat === cat && !(ph && shut))); if (cat === 'floor') [...$('cards').children].forEach((b, i) => b.setAttribute('aria-pressed', !!tool && tool.f === shownCards[i].f));
   if (garden) { $('info').innerHTML = ic('size') + `<b>${GW}×${GD}</b>`; icons($('info')); } if (!o) return;
-  const it = ITEMS[o.t], ps = parts(o), name = KIND(o)[1], cur = ps.map(q => q.opts.find(x => x.v === o[q.k]));
+  const it = ITEMS[o.t], ps = parts(o), name = KIND(o)[1], cur = ps.map(q => q.opts.find(x => x.v === (o[q.k] ?? 0)));
   $('info').innerHTML = `<canvas width="124" height="80" style="width:62px;height:40px"></canvas><b>${name}</b>`; thumb($('info').children[0], small1(o));
   const p = ps.find(q => q.k === pop), ok = btn('data-act="done"', ic('check'), '決定', 'red'); if (!p) pop = '';
   // 左が変えられる所、右はいつも同じならびの、回す・ふやす・消す・決定。色などを選ぶ間も同じ段の中で入れかえる
-  $('panel').innerHTML = p ? btn('data-act="back"', ic('back'), 'もどる', 'nav') + `<div class="opts">${p.opts.map((q, i) => btn(`data-v="${i}" aria-pressed="${q.v === o[p.k]}"`, CV(), q.n, 'op')).join('')}</div><div class="acts" style="width:${acts(0)}px">${ok}</div>` : `<div class="opts">${ps.map((q, i) => btn(`data-part="${q.k}"`, partPic(o, q, cur[i]), q.n)).join('')}</div><div class="acts" style="width:${acts(1 + (it?.cat !== 'niwa') + !!it)}px">${(it?.cat === 'niwa' ? '' : (isRoom(o) || isHouse(o) ? btn('data-act="turn"', ic('turn'), '入口の向き', '', '向き') : btn('data-act="turn"', ic('turn'), '回す'))) + (it ? btn('data-act="more"', ic('dup'), 'コピー') : '') + btn('data-act="del"', ic('trash'), '消す') + ok}</div>`; icons($('panel')); $('panel').classList.toggle('bare', !p && !ps.length);
+  $('panel').innerHTML = p ? btn('data-act="back"', ic('back'), 'もどる', 'nav') + `<div class="opts">${p.opts.map((q, i) => btn(`data-v="${i}" aria-pressed="${q.v === (o[p.k] ?? 0)}"`, CV(), q.n, 'op')).join('')}</div><div class="acts" style="width:${acts(0)}px">${ok}</div>` : `<div class="opts">${ps.map((q, i) => btn(`data-part="${q.k}"`, partPic(o, q, cur[i]), q.n)).join('')}</div><div class="acts" style="width:${acts(1 + (it?.cat !== 'niwa') + !!it)}px">${(it?.cat === 'niwa' ? '' : (isRoom(o) || isHouse(o) ? btn('data-act="turn"', ic('turn'), '入口の向き', '', '向き') : btn('data-act="turn"', ic('turn'), '回す'))) + (it ? btn('data-act="more"', ic('dup'), 'コピー') : '') + btn('data-act="del"', ic('trash'), '消す') + ok}</div>`; icons($('panel')); $('panel').classList.toggle('bare', !p && !ps.length);
   if (p) p.opts.forEach((q, i) => thumb($('panel').querySelector(`[data-v="${i}"] canvas`), small1({ ...o, [p.k]: q.v }))); else cur.forEach((q, i) => { const c = $('panel').querySelector(`[data-part="${ps[i].k}"] canvas`); if (q.f) { tex(c, q.f); if (ps[i].k === 'rim') { const g = c.getContext('2d'); g.fillStyle = '#33263f'; g.fillRect(24, 18, 68, 44); g.fillStyle = WATERS[o.c]; g.fillRect(28, 22, 60, 36); g.fillStyle = '#fff'; g.fillRect(36, 30, 20, 4); } } else if (ps[i].k === 'round') { c.style.width = '68px'; c.style.height = '44px'; thumb(c, { ...small1(o), w: 2, d: 2 }); } });
 }
 $('tabs').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { beep('tick'); shut = ph && !shut && b.dataset.cat === cat; openCat(b.dataset.cat); } };

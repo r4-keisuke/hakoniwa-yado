@@ -24,7 +24,7 @@ a.drag(a.at(bath.x + 1.5, bath.y + 1.5), a.at(3.5, 3.5)); ok(bath.x === 2 && bat
 a.click('[data-part="c"]'); a.click('[data-v="4"]'); ok(bath.c === 4, '湯の色が変わる'); a.click('[data-act="back"]'); a.click('[data-act="turn"]'); ok(bath.w === 4 && bath.d === 6, '回る');
 a.click('[data-act="del"]'); ok(!g.S.objs.length, '消える'); a.click('#undo'); ok(g.S.objs.length === 1, 'もどせる');
 a.click('[data-cat="house"]'); a.card('客室'); a.click('[data-act="done"]'); a.click('#gsize2'); a.click('[data-g="w"][data-v="1"]'); a.click('#gdone'); ok(g.GW === 17, '庭が広がる');
-a.click('#night'); a.click('#wx'); a.click('[data-wx="snow"]'); ok(g.S.night === 1 && g.weather === 'snow', '夜と天気'); a.run(60); g.render(); ok(g.guests.length >= 2, 'お客さんが来る ' + g.guests.length + '人');
+a.click('#night'); a.click('#wx'); a.click('[data-wx="snow"]'); ok(g.S.night === 1 && g.weather === 'snow', '夜と天気'); let came = 0; for (let i = 0; i < 60; i++) { a.run(1); came = Math.max(came, g.guests.length); } g.render(); ok(came >= 2, 'お客さんが来る ' + came + '人');
 
 // 保存
 await wait(30); const b = start({ saved: a.saved() }); ok(b.game.S.objs.length === 2 && b.game.S.wx === 'snow' && b.game.GW === 17, '開き直しても宿が残る');
@@ -115,6 +115,21 @@ await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, '
 
 // 湯ぶねの欄は、横長のiPadではぜんぶ見える。入らない幅では、はしの1まいを半分だけ見せる
 for (const [w, all] of [[1366, 1], [1180, 1], [1133, 1], [1024, 0], [820, 0], [744, 0], [390, 0]]) { const q = start({ w, h: 700 }), n = q.$('cards').children.length, one = parseInt(q.$('cards').style.getPropertyValue('--cw')) + 8, cut = (w - 16) / one % 1; ok(n === 12 && one >= 92 && (all ? n * one <= w - 16 : n * one > w && cut > .35 && cut < .75), `湯ぶねの欄 ${w} ` + (all ? 'ぜんぶ見える' : '続きが見える')); }
+
+// お客さんの道順: 本館 → 着がえだな → 内湯 → もう1つの出口から外の湯 → 元の服で帰る
+{
+  const h = { t: 'house', st: 'main', x: 0, y: 11, w: 4, d: 3, r: 1, fl: 2, roof: 0, c: 0 }, room = { t: 'room', x: 3, y: 0, w: 8, d: 8, r: 0, c: 1, wall: 2, f: 't', d2: 1 }, dana = { t: 'dana', x: 3, y: 6, r: 1, c: 0 }, arai = { t: 'arai', x: 3, y: 2, r: 1, c: 0 }, yu = { t: 'bath', x: 5, y: 0, w: 5, d: 3, r: 0, c: 0, rim: 'hinoki', round: 0 }, rock = { t: 'bath', x: 12, y: 1, w: 5, d: 5, r: 0, c: 0, rim: 'rock', round: 1 }, iwa = (x, y) => ({ t: 'iwa', x, y, r: 0, c: 0 });
+  const watch = (objs, sec, gw = 18, gd = 15, wx = 'sun') => {
+    const q = start(), g = q.game; g.loadInn({ gw, gd, wx, floor: 's'.repeat(gw * gd), objs }); const seen = new Map(), done = []; let most = 0, talk = 0, bare = 0, still = 0;
+    for (let i = 0; i < sec * 20; i++) { g.step(.05); most = Math.max(most, g.guests.length); for (const e of g.guests) { const l = seen.get(e) || { way: [] }; seen.set(e, l); if (e.sayT > 0) talk++; const o = e.at, k = o && e.st === 'stay' ? o.st || (o.t === 'bath' ? o.rim : o.t) : ''; if (k && l.last !== o) { l.way.push(k); l.last = o; if (k === 'hinoki' && !e.tw) bare++; } l.yu = !!(e.yu || e.tw); const p = e.x + ',' + e.y; if (p === l.p) { if (i - l.i === 900) still++; } else { l.p = p; l.i = i; } } for (const [e, l] of seen) if (!g.guests.includes(e)) { seen.delete(e); done.push(l); } }
+    g.render(); ok(!q.errors.length && !still && !done.some(l => l.yu), 'だれも止まらず、元の服で帰る ' + q.errors.slice(0, 1)); return { done, most, talk, bare, ways: done.map(l => l.way.join()) };
+  };
+  const all = watch([h, room, dana, arai, yu, rock], 500); ok(all.done.length > 8 && all.ways.filter(w => w.startsWith('main')).length > all.ways.length * .6, '先に本館へ行く'); ok(!all.bare, '内湯に入る前に、かならず着がえだなに寄る'); ok(all.ways.some(w => /main,(?:.*,)?dana,arai,hinoki,rock,dana/.test(w)), '本館 → 着がえだな → 内湯 → 外の湯'); ok(!all.talk, 'さわらないのに、ふきだしを出さない');
+  ok(watch([room, dana, arai, yu, rock], 300).ways.some(w => /dana,arai,hinoki,rock/.test(w)), '本館がなくても回る'); ok(watch([h, room, arai, yu, rock], 300).ways.some(w => w.includes('rock')), '着がえだながなくても回る'); ok(watch([h], 200, 10, 14).ways.every(w => /^main/.test(w)), '本館だけの宿'); ok(watch([rock], 200).ways.every(w => /^rock/.test(w)), '外の湯だけの宿');
+  ok(watch([h, room, dana, arai, yu, rock, iwa(6, 8), iwa(7, 8)], 300).ways.some(w => w.includes('hinoki')), '入口がふさがっていたら、もう1つの出口から入る'); ok(watch([h, room, dana, arai, yu, rock, iwa(11, 3), iwa(11, 4)], 300).ways.some(w => w.includes('hinoki')), '出口がふさがっていても回る'); ok(watch([h, room, dana, arai, yu, rock], 300, 18, 15, 'blizz').ways.every(w => !w.includes('rock')), 'ふぶきの日は、外の湯をとばす');
+  const kyaku = { t: 'house', st: 'kyaku', x: 0, y: 8, w: 6, d: 6, r: 0, fl: 2, roof: 0, c: 1 }, many = watch([{ ...h, x: 0, y: 15, w: 3 }, kyaku, { ...kyaku, x: 6 }, { ...kyaku, x: 12 }, { ...kyaku, x: 18 }, room, dana, arai, yu, { ...rock, w: 9, d: 7, y: 0 }, { ...rock, x: 5, y: 15, w: 9, d: 8 }, { ...rock, x: 15, y: 15, w: 9, d: 8 }], 300, 24, 24); ok(many.most >= 33 && many.done.length > 5, 'こんでいても流れる ' + many.most);
+  const q = start(), g = q.game, one = { ...room }; delete one.d2; g.loadInn({ gw: 18, gd: 15, floor: 's'.repeat(270), objs: [one, yu] }); q.click('#night'); ok(!q.saved().includes('d2'), '出口が1つの部屋は、前と同じ形でほぞんする'); g.pick(g.S.objs[0]); q.click('[data-part="d2"]'); q.click('[data-v="3"]'); ok(g.S.objs[0].d2 === 1, 'ボタンで出口がふえる'); const back = start({ saved: q.saved() }).game; ok(back.S.objs[0].d2 === 1 && back.S.objs.length === 2, '出口もほぞんする'); q.click('#undo'); ok(!g.S.objs[0].d2, 'もどせる'); g.loadInn({ gw: 18, gd: 15, floor: 's'.repeat(270), objs: [{ ...room, d2: 9 }] }); ok(g.S.objs.length === 1 && !g.S.objs[0].d2, '知らない値はとばす');
+}
 
 // スマホ: 小さい画面だけ、下の品物の段をたためて、庭がぜんぶ見える。iPad の画面は変わらない
 for (const [w, h] of [[1180, 820], [820, 1180], [1133, 744], [744, 1133], [1024, 690]]) { const q = start({ w, h }), c = q.win.document.body.classList; ok(!c.contains('ph') && !c.contains('yoko') && !q.$('cards').hidden && q.game.view.k >= 1, `iPad ${w}×${h} は今までどおり`); }
