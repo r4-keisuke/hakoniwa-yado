@@ -80,6 +80,13 @@ await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, '
   let f2 = null; q.win.navigator.canShare = () => true; q.win.navigator.share = async o => { f2 = o.files[0]; }; await open(q); q.click('#fileOut'); await wait(20); const to = start(); await open(to); await pick(to, f2); ok(Object.values(to.game.store.inns).some(i => { const l = typeof i.objs === 'string' ? JSON.parse(i.objs) : i.objs; return l.map(o => o.t + (o.c || 0)).sort().join() === 'bath0,bath6,bath7,tsubo6'; }), 'ひかえのファイルでも残る');
 }
 
+// ベンチ: 小さくて、回せて、お客さんがすわる。雨のときはすわらない
+{
+  const q = start(), g = q.game; g.loadInn({ gw: 12, gd: 12, floor: 's'.repeat(144), objs: [{ t: 'bath', x: 7, y: 7, w: 3, d: 3, r: 0, c: 0, rim: 'hinoki', round: 0 }] }); q.click('[data-cat="set"]'); q.card('ベンチ'); const o = g.sel, [w, d] = g.dimOf(o); q.click('[data-act="turn"]'); ok(o.t === 'bench' && w === 2 && d === 1 && g.dimOf(o).join() === '1,2', 'ベンチは2×1マスで、回せる'); q.click('[data-part="c"]'); q.click('[data-v="2"]'); q.click('[data-act="done"]');
+  let sat = 0; for (let i = 0; i < 900 && !sat; i++) { q.run(.5); sat = g.guests.some(e => e.at === o && e.st === 'stay'); } g.render(); ok(sat && !q.errors.length, 'お客さんがベンチにすわる'); q.click('#wx'); q.click('[data-wx="rain"]'); q.run(4); let wet = 0; for (let i = 0; i < 60; i++) { q.run(1); wet += g.guests.some(e => e.at === o); } ok(!wet, '雨の日は、外のベンチにすわらない'); await wait(30);
+  const z = start({ saved: q.saved() }); ok(z.game.S.objs.some(e => e.t === 'bench' && e.c === 2 && e.r === o.r), '開き直しても、色と向きが残る');
+}
+
 // 湯ぶねの欄は、横長のiPadではぜんぶ見える。入らない幅では、はしの1まいを半分だけ見せる
 for (const [w, all] of [[1366, 1], [1180, 1], [1133, 1], [1024, 0], [820, 0], [744, 0], [390, 0]]) { const q = start({ w, h: 700 }), n = q.$('cards').children.length, one = parseInt(q.$('cards').style.getPropertyValue('--cw')) + 8, cut = (w - 16) / one % 1; ok(n === 12 && one >= 92 && (all ? n * one <= w - 16 : n * one > w && cut > .35 && cut < .75), `湯ぶねの欄 ${w} ` + (all ? 'ぜんぶ見える' : '続きが見える')); }
 
