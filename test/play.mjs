@@ -7,12 +7,13 @@ const page = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'
 const PEEK = `window.game={get S(){return S},get sel(){return sel},get guests(){return guests},get store(){return store},get GW(){return GW},get GD(){return GD},get weather(){return wxNow},loadInn,pick(o){sel=o;pop='';refresh()},step,render,P,fits,dimOf,rectOf,handles,isRoom};\n`;
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 
-export function start({ w = 1180, h = 600, saved = null, other = {} } = {}) {
+export function start({ w = 1180, h = 600, saved = null, other = {}, view = null } = {}) {
   const errors = [], vc = new VirtualConsole(); vc.on('jsdomError', e => errors.push(String(e.detail || e))); vc.on('error', e => errors.push(String(e)));
   if (!page.includes('\nboot();')) throw Error('boot() が見つからない');
   const { window: win } = new JSDOM(page.replace('\nboot();', () => '\nboot();\n' + PEEK), {
     runScripts: 'dangerously', url: 'https://example.test/sub/', virtualConsole: vc, beforeParse(win) {
       Object.assign(win, { innerWidth: w, innerHeight: h, devicePixelRatio: 2, TextEncoder, TextDecoder, Response, CompressionStream, DecompressionStream, Uint8Array, Blob, File, requestAnimationFrame() {} });
+      if (view) win.visualViewport = view;
       for (const k in other) win.localStorage.setItem(k, other[k]);
       if (saved) win.localStorage.setItem('onsen-yado.v2', saved);
       const real = new WeakMap(), of = c => { if (!real.has(c)) { const r = createCanvas(+c.getAttribute('width') || 300, +c.getAttribute('height') || 150), g = r.getContext('2d'), draw = g.drawImage.bind(g); g.drawImage = (i, ...a) => draw(i instanceof win.HTMLCanvasElement ? of(i) : i, ...a); real.set(c, r); } return real.get(c); };
@@ -25,7 +26,7 @@ export function start({ w = 1180, h = 600, saved = null, other = {} } = {}) {
   });
   const $ = id => win.document.getElementById(id), game = win.game, cv = $('cv');
   const Pointer = win.PointerEvent || class extends win.MouseEvent { constructor(t, o) { super(t, o); this.pointerId = o.pointerId; } };
-  const touch = (type, [x, y]) => cv.dispatchEvent(new Pointer(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, button: 0 }));
+  const touch = (type, [x, y], pointerId = 1) => cv.dispatchEvent(new Pointer(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId, button: 0 }));
   return {
     win, $, game, errors, touch, at: (x, y, z = 0) => game.P(x, y, z),
     click(e) { const b = typeof e === 'string' ? win.document.querySelector(e) : e; if (!b) throw Error('ボタンがない: ' + e); b.click(); },

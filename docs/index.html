@@ -15,13 +15,15 @@
 @font-face{font-family:"DotGothic16";src:url(./fonts/DotGothic16-Regular.woff2) format("woff2");font-display:swap}
 :root,:root[data-theme]{color-scheme:light;--ink:#33263f;--ai:#2f5c9e;--red:#cf3f1d;--sun:#ffe37a;--paper:#fbf6e9;--line:#d9c7a8}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+/* 2本の指やダブルタップで、ページごと大きくしない(pinch-zoom をゆるさない)。もし大きくなっていたら、もどせるように全部ゆるす */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y}
+.zoomed,.zoomed *{touch-action:auto!important}
 body{margin:0;background:#8ad6f6;color:var(--ink);font:400 15px/1.4 "DotGothic16","Hiragino Kaku Gothic ProN",monospace;-webkit-text-stroke:.35px currentColor;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 [hidden]{display:none!important}
 #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 
 /* 絵の下(タブは横)に、いつも短い名前を出す。説明の文は出さない。読み上げ用の名前も全部につける */
-button{font:inherit;color:inherit;border:0;border-radius:0;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:manipulation;min-height:44px;padding:0 14px;margin:2px;background:#fff;box-shadow:0 0 0 2px var(--ink),inset 0 -3px rgba(51,38,63,.14)}
+button{font:inherit;color:inherit;border:0;border-radius:0;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-x pan-y;min-height:44px;padding:0 14px;margin:2px;background:#fff;box-shadow:0 0 0 2px var(--ink),inset 0 -3px rgba(51,38,63,.14)}
 button:active{box-shadow:0 0 0 2px var(--ink),inset 0 3px rgba(51,38,63,.14)}
 button:disabled{cursor:default}button:disabled{background:#d9d5e0}button:disabled>*{opacity:.62;filter:grayscale(1)}
 button[aria-pressed=true]{background:var(--sun)}
@@ -87,7 +89,7 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 #innList div{flex:1 1 140px}#innList b{display:block;font-size:17px;font-weight:400;overflow-wrap:anywhere}#innList small{font-size:13px}#innList em{font-style:normal;color:var(--red)}
 #rename{margin-top:10px}
 #nameIn{width:100%;font:inherit;font-size:20px;padding:8px 12px;border:2px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
-#code{width:100%;font:14px/1.4 monospace;margin:10px 0 6px;padding:8px;border:2px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);resize:none;-webkit-user-select:text;user-select:text;word-break:break-all}#moveBox .sm{font-size:14px}.two{display:flex;gap:10px}.two .b{width:170px;height:84px;gap:8px}.two .b span{font-size:16px;width:100%;text-align:center}#moveMsg{min-height:26px;padding-top:4px;color:var(--red)}
+#code{width:100%;font:16px/1.4 monospace;margin:10px 0 6px;padding:8px;border:2px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);resize:none;-webkit-user-select:text;user-select:text;word-break:break-all}#moveBox .sm{font-size:14px}.two{display:flex;gap:10px}.two .b{width:170px;height:84px;gap:8px}.two .b span{font-size:16px;width:100%;text-align:center}#moveMsg{min-height:26px;padding-top:4px;color:var(--red)}
 #photo{width:min(860px,94vw)}#shot{display:block;width:100%;height:calc(100vh - 160px);max-height:620px;object-fit:contain;margin-bottom:8px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 #guide{width:min(700px,94vw)}.demo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.demo div{background:#fff;box-shadow:0 0 0 2px var(--ink);text-align:center;font-size:17px;line-height:28px}.demo canvas{width:100%;height:auto}
 #menu{width:min(438px,96vw)}
@@ -801,7 +803,7 @@ function fit() {
 function clampView() { const [a, b] = cellF(W / 2, H / 2), x = Math.max(-1.5, Math.min(GW + 1.5, a)), y = Math.max(-1.5, Math.min(GD + 1.5, b)), p = P(a, b), q = P(x, y); view.x += p[0] - q[0]; view.y += p[1] - q[1]; }   // 画面のまん中から庭がはなれすぎないように
 function zoom(k, x = W / 2, y = H * .42) { k = Math.max(1, Math.min(5, k)); view.x = x - (x - view.x) * k / view.k; view.y = y - (y - view.y) * k / view.k; view.k = k; moved = true; clampView(); }
 let moved = false;
-function resize() { const w = innerWidth, h = innerHeight; if (w === W && h === H) return; const turn = !W || (w > h) !== (W > H); W = w; H = h; dpr = Math.min(2, Math.max(1, Math.round(devicePixelRatio || 1))); cv.width = W * dpr; cv.height = H * dpr; if (turn || !moved) fit(); else clampView(); }
+function resize() { const w = innerWidth, h = innerHeight; if (w === W && h === H || W && pageBig()) return; const turn = !W || (w > h) !== (W > H); W = w; H = h; dpr = Math.min(2, Math.max(1, Math.round(devicePixelRatio || 1))); cv.width = W * dpr; cv.height = H * dpr; if (turn || !moved) fit(); else clampView(); }
 const cellF = (px, py) => { const a = ((px - view.x) / view.k - CX) / Q, b = ((py - view.y) / view.k - CY) / Q * 2; return [(a + b) / 2, (b - a) / 2]; }, cell = (px, py) => cellF(px, py).map(Math.floor);
 function hitObj(px, py) { const x = Math.floor((px - view.x) / view.k), y = Math.floor((py - view.y) / view.k); if (dirty) compose(); for (const [a, b] of [[0, 0], [-2, 0], [2, 0], [0, 2], [0, -2]]) { const id = ids[(y + b) * BW + x + a]; if (x + a >= 0 && x + a < BW && id) { const o = S.objs.find(q => q.id === id); if (o) return o; } } const [cx, cy] = cell(px, py); return objAt(cx, cy) || objAt(cx, cy, 1) || null; }
 const hitGuest = (px, py) => guests.find(g => { if (hidden(g)) return false; const [x, y] = P(g.x, g.y, g.at ? g.z || 0 : 0), h = g.at && bathy(g.at) ? 13 : 21; return Math.abs(px - x) < 9 * view.k && py < y + 4 * view.k && py > y - h * view.k; });
@@ -875,7 +877,11 @@ function up(e) {
 cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} down(e); });
 for (const [k, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) cv.addEventListener(k, f);
 let wheel = 0; cv.addEventListener('wheel', e => { e.preventDefault(); wheel += e.deltaY; if (Math.abs(wheel) > 40) { zoom(view.k + (wheel < 0 ? .5 : -.5), e.clientX, e.clientY); wheel = 0; } }, { passive: false });
-for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, e => e.preventDefault());
+// ページごとの拡大を止める。庭の拡大は pointer のほうで動くので、ここで止めても変わらない。
+// もしページが大きくなっていたら、じゃまをせず、どこでも指をとじればもどせるようにする(庭もふくめて)
+const pageBig = () => (window.visualViewport?.scale || 1) > 1.01, holdPage = e => { if (e.cancelable && !pageBig() && (!e.touches || e.touches.length > 1)) e.preventDefault(); };
+for (const k of ['gesturestart', 'gesturechange', 'touchmove']) document.addEventListener(k, holdPage, { passive: false, capture: true });
+const markBig = () => document.documentElement.classList.toggle('zoomed', pageBig()); window.visualViewport?.addEventListener('resize', markBig); markBig();
 
 // ---- 絵のボタン ----
 const ICP = { b: '#3f7fd0', l: '#a9e0f7', p: '#ff7a2f', y: '#ffcf33', w: '#ffffff', d: '#4b5876', e: '#2f3a55', r: '#e0402a', g: '#58ad4c', h: '#8fd06a', H: '#8fd06a', s: '#b9c0d0', t: '#8b94aa', n: '#a8693f', c: '#fff3d6', k: '#33263f', x: '#33263f' };
