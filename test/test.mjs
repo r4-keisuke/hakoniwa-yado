@@ -68,6 +68,21 @@ await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, '
   ok(!root.classList.contains('zoomed') && two(), 'ふだんは止めている'); set(2); ok(root.classList.contains('zoomed') && !two(), 'ページが大きいときは、じゃまをしない'); set(1); ok(!root.classList.contains('zoomed') && two(), 'もどったら、また止める'); ok(!q.errors.length && !z.errors.length, 'まちがいなし');
 }
 
+// お湯の種類: たんさん湯はあわ、すいそ湯はもや。ふつうの湯ぶねと同じように使えて、保存しても残る
+{
+  const q = start(), g = q.game; g.loadInn({ gw: 20, gd: 20, floor: 'g'.repeat(400), objs: [] }); const placed = [];
+  for (const [name, c] of [['たんさん湯', 6], ['すいそ湯', 7]]) { q.card(name); const o = g.sel; assert.ok(o.t === 'bath' && o.c === c, name); q.drag(q.at(o.x + o.w, o.y + o.d), q.at(o.x + o.w + 1, o.y + o.d + 1)); q.click('[data-part="rim"]'); q.click('[data-v="1"]'); q.click('[data-act="back"]'); q.click('[data-act="turn"]'); ok(o.w === 4 && o.d === 5 && o.rim === 'rock' && o.c === c, name + 'を置く、広げる、ふちを変える、回す'); if (c === 6) q.drag(q.at(o.x + 2, o.y + 2.5), q.at(3, 3.5)); q.click('[data-act="done"]'); placed.push(o); }
+  q.card('つぼ湯'); q.click('[data-part="c"]'); q.click('[data-v="6"]'); ok(g.sel.c === 6, 'ほかの湯ぶねも、お湯をえらべる'); q.click('[data-act="done"]'); q.card('ひのき'); ok(g.sel.c === 0, 'ふつうの湯ぶねは、とうめいのまま'); q.click('[data-act="done"]');
+  const shot = () => { g.render(); return q.$('cv').getContext('2d').getImageData(0, 0, 2360, 1200).data; }, part = (d, o) => { const [x, y] = q.at(o.x + o.w / 2, o.y + o.d / 2, 3), l = []; for (let b = -20; b < 20; b += 2) for (let a = -40; a < 40; a += 2) { const n = ((Math.round(y * 2) + b) * 2360 + Math.round(x * 2) + a) * 4; l.push(d[n] + d[n + 1] + d[n + 2]); } return l; }, gap = (a, b) => a.filter((v, i) => v !== b[i]).length;
+  g.guests.length = 0; const s0 = shot(), p0 = placed.map(o => part(s0, o)); g.step(.4); g.guests.length = 0; const s1 = shot(), p1 = placed.map(o => part(s1, o)); ok(p0.every((l, i) => gap(l, p1[i]) > 8), 'あわももやも動く'); ok(gap(p0[0], p0[1]) > 200, 'たんさん湯とすいそ湯は、ちがう絵');
+  q.run(120); ok(!q.errors.length && g.guests.some(e => e.at?.c >= 6 || e.prev?.c >= 6), 'お客さんが入る'); q.click('#night'); q.run(2); g.render(); await wait(30);
+  const kinds = z => z.game.S.objs.map(o => o.t + o.c).sort().join(), again = start({ saved: q.saved() }); ok(kinds(again) === 'bath0,bath6,bath7,tsubo6', '開き直しても残る');
+  let f2 = null; q.win.navigator.canShare = () => true; q.win.navigator.share = async o => { f2 = o.files[0]; }; await open(q); q.click('#fileOut'); await wait(20); const to = start(); await open(to); await pick(to, f2); ok(Object.values(to.game.store.inns).some(i => { const l = typeof i.objs === 'string' ? JSON.parse(i.objs) : i.objs; return l.map(o => o.t + (o.c || 0)).sort().join() === 'bath0,bath6,bath7,tsubo6'; }), 'ひかえのファイルでも残る');
+}
+
+// 湯ぶねの欄は、横長のiPadではぜんぶ見える。入らない幅では、はしの1まいを半分だけ見せる
+for (const [w, all] of [[1366, 1], [1180, 1], [1133, 1], [1024, 0], [820, 0], [744, 0], [390, 0]]) { const q = start({ w, h: 700 }), n = q.$('cards').children.length, one = parseInt(q.$('cards').style.getPropertyValue('--cw')) + 8, cut = (w - 16) / one % 1; ok(n === 12 && one >= 92 && (all ? n * one <= w - 16 : n * one > w && cut > .35 && cut < .75), `湯ぶねの欄 ${w} ` + (all ? 'ぜんぶ見える' : '続きが見える')); }
+
 // でたらめに遊んでも、物が重なったり止まったりしない
 for (const [w, h] of [[1180, 600], [820, 1000], [390, 700]]) {
   const q = start({ w, h }), R = Math.random, seen = l => [...l].filter(e => !e.closest('[hidden]')); 
