@@ -4,7 +4,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
 const page = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
-const PEEK = `window.game={get S(){return S},get sel(){return sel},get guests(){return guests},get store(){return store},get GW(){return GW},get GD(){return GD},get weather(){return wxNow},loadInn,pick(o){sel=o;pop='';refresh()},step,render,P,fits,dimOf,rectOf,handles,isRoom};\n`;
+const PEEK = `window.game={get S(){return S},get sel(){return sel},get guests(){return guests},get store(){return store},get GW(){return GW},get GD(){return GD},get weather(){return wxNow},loadInn,pick(o){sel=o;pop='';refresh()},step,render,P,fits,dimOf,rectOf,handles,isRoom,KINDS,person};\n`;
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function start({ w = 1180, h = 600, saved = null, other = {}, view = null } = {}) {

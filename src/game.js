@@ -60,14 +60,6 @@ function sample() {
 }
 
 // ---- お客さん: 湯ぶねの広さと、置いた物の数で増える ----
-const ART = {
-  front: ['...oooooo...', '..ohhhhhho..', '.ohhhhhhhho.', '.ohhhhhhhho.', '.ohhsshssso.', '.ohssssssso.', '.ohssessseo.', '.oossesseo..', '..oqsssssq..', '...osmsso...', '..okkwwkko..', '.okkkkwkkko.', '.okokkkkoko.', '.osobbbboso.', '..oobbbboo..', '..okkkkkko..', '..okkkkkko..', '..okkkkkko..'],
-  back: ['...oooooo...', '..ohhhhhho..', '.ohhhhhhhho.', '.ohhhhhhhho.', '.ohhhhhhhho.', '.ohhhhhhhho.', '.ohhhhhhhho.', '.oohhhhhhoo.', '..oohhhhoo..', '...ossso....', '..okkkkkko..', '.okkkkkkkko.', '.okokbbkoko.', '.osobbbboso.', '..oobbbboo..', '..okkkkkko..', '..okkkkkko..', '..okkkkkko..'],
-  legs: [['...os..so...', '...gg..gg...'], ['...os.oo....', '...gg.......'], ['....oo.so...', '.......gg...']],
-  bath: ['....tttt....', '...tttttt...', '..otrtttto..', '.ohhhhhhhho.', '.ohhsshssso.', '.ohsssssso..', '.ohseessee..', '.oosssssso..', '..oqssssqo..', '...osmsso...'],
-  sit: ['..okkkkkkso.', '...oookkoso.', '......ooso..', '......gg....'],
-};
-const LOOK = [['#3f7fd0', '#ffd95e', '#4a3228'], ['#ef6a9e', '#7a4fb0', '#6d4230'], ['#4fae6d', '#e8503a', '#3a2a3a'], ['#f0922c', '#3f7fd0', '#8a5638'], ['#8a68c8', '#ffd95e', '#b9b4bb'], ['#f4f0e6', '#2f6fc4', '#3a2a3a'], ['#d8503a', '#fff0b8', '#5a3a28'], ['#3f9fb0', '#f0922c', '#2f2a3f'], ['#ffd95e', '#d8503a', '#8a5638'], ['#5a6472', '#ff93bd', '#d8d2cc'], ['#ffb0cf', '#4fae6d', '#4a3228'], ['#8cc456', '#7a4fb0', '#c98a50']];
 let guests = [], spawnT = 1; const pick = a => a[Math.random() * a.length | 0], rnd = (a, b) => a + Math.random() * (b - a);
 const HAPPY = ['いい湯だな〜', 'ごくらくごくらく', 'ぽっかぽか〜', 'きもちいい！'], HELLO = ['こんにちは！', 'いいおふろだね！', 'また来るね！'];
 const objAt = (x, y, room) => S.objs.find(o => isRoom(o) === !!room && (r => x >= r[0] && x < r[2] && y >= r[1] && y < r[3])(rectOf(o)));
@@ -102,6 +94,7 @@ function nearCells(o) { if (isHouse(o)) return doorSteps(o); const [a, b, c, d] 
 const dry = o => isHouse(o) || o.t === 'kasa' && wxNow !== 'blizz' || roomIn(o.x, o.y);
 function plan(g) {
   if (!open(Math.floor(g.x), Math.floor(g.y))) { g.gone = true; return; } const f = flood(Math.floor(g.x), Math.floor(g.y)), caps = getNav().caps; g.dest = -1; g.goal = null;
+  if (!roomIn(g.x, g.y) && !g.looked && g.left > 0 && (wxNow === 'snow' || S.night && wxNow === 'sun') && Math.random() < .4) { g.looked = true; mood(g, wxNow === 'snow' ? 'flake' : 'shine'); return act(g, 'sora', 3.4); }
   if (g.left-- > 0) {
     const use = new Map(); for (const q of guests) { const o = q.at || q.goal; if (q !== g && o) use.set(o, (use.get(o) || 0) + 1); }
     const pre = g.bathed ? [] : !g.yu && !g.tried && Math.random() < .5 ? ['dana'] : !g.washed && Math.random() < .8 ? ['arai', 'kake'] : [], first = pre.length ? o => pre.includes(o.t) : () => false; g.tried = true;
@@ -114,27 +107,40 @@ function plan(g) {
 }
 function evict() {
   for (const g of guests) {
-    if (g.at && !S.objs.includes(g.at)) { g.at = null; g.st = 'walk'; }
+    g.act = null; if (g.at && !S.objs.includes(g.at)) { g.at = null; g.st = 'walk'; }
     if (g.goal && !S.objs.includes(g.goal)) g.goal = null;
     if (!g.at && !inside(Math.floor(g.x), Math.floor(g.y))) continue;                    // 外の道にいる人は、そのまま歩く
     if (!g.at) { g.path = []; g.goal = null; g.dest = -1; g.bye = false; if (!open(Math.floor(g.x), Math.floor(g.y))) { let m = 1e9, p = null; for (let y = 0; y < GD; y++) for (let x = 0; x < GW; x++) if (open(x, y)) { const d = (x + .5 - g.x) ** 2 + (y + .5 - g.y) ** 2; if (d < m) { m = d; p = [x, y]; } } if (p) { g.x = p[0] + .5; g.y = p[1] + .5; } else g.gone = true; } }
   }
   guests = guests.filter(g => !g.gone);
 }
-const WASH = new Set(['arai', 'kake']);
+const WASH = new Set(['arai', 'kake']), ACTMOOD = { gyunyu: 'heart', uchiwa: 'sweat', nobi: 'note' };
+// しぐさ: 使った物に合わせて、少し歩いてからする。now は歩いている途中でもすぐする
+const act = (g, k, d, now = false) => { g.act = { k, t: 0, d, now }; }, has = f => S.objs.some(f);
+function relax(g, o) {
+  if (o.st === 'miyage' && isHouse(o)) g.bag = true; if (storm() && !roomIn(g.x, g.y) || wetNow(g) || !open(Math.floor(g.x), Math.floor(g.y))) return; const r = Math.random();
+  const k = bathy(o) && !ITEMS[o.t]?.sit ? (r < .4 && has(q => q.t === 'dana') ? 'gyunyu' : r < .75 ? 'uchiwa' : r < .9 ? 'nobi' : '') : isHouse(o) ? { sauna: r < .85 ? 'uchiwa' : '', kyaku: r < .7 ? 'nobi' : '', main: r < .4 ? 'nobi' : '' }[o.st] : ''; if (!k) return;
+  const x = Math.floor(g.x), y = Math.floor(g.y), near = Array.from({ length: 5 }, () => [x + (Math.random() * 5 | 0) - 2, y + (Math.random() * 5 | 0) - 2]).filter(q => (q[0] !== x || q[1] !== y) && !guests.some(e => e !== g && Math.floor(e.x) === q[0] && Math.floor(e.y) === q[1])); g.path = (near.length && flood(x, y).to(near) || []).slice(0, 4); act(g, k, k === 'gyunyu' ? 5 : 3.6);
+}
 function stepGuest(g, dt) {
   if (g.at) {
     g.t += dt; const k = Math.min(1, g.t / .6);
-    if (g.st === 'in') { g.x = g.fx + (g.tx - g.fx) * k; g.y = g.fy + (g.ty - g.fy) * k; g.k = k; if (k === 1) { g.st = 'stay'; g.t = 0; g.wait = bathy(g.at) ? rnd(14, 24) : { arai: 10, kake: 6.4, dana: 3.6 }[g.at.t] || rnd(5, 9); g.next = rnd(.5, 3); } }
+    if (g.st === 'in') { g.x = g.fx + (g.tx - g.fx) * k; g.y = g.fy + (g.ty - g.fy) * k; g.k = k; if (k === 1) { g.st = 'stay'; g.t = 0; g.wait = bathy(g.at) ? rnd(14, 24) : { arai: 10, kake: 6.4, dana: 3.6 }[g.at.t] || rnd(5, 9); g.next = rnd(.5, 3); g.shot = !!ITEMS[g.at.t]?.see && Math.random() < (KINDS[g.kind].id === 'kamera' ? 1 : .45); } }
     else if (g.st === 'stay') { if ((storm() || ITEMS[g.at.t]?.fair && (rainy() || snowy())) && !dry(g.at)) g.wait = Math.min(g.wait, g.t + 2.5); if (g.at.t === 'dana' && g.t > 1.8) g.yu = true; if (g.t > g.next) { g.next = g.t + rnd(6, 11); const it = ITEMS[g.at.t]; const hs = isHouse(g.at) && HOUSES[g.at.st]; if (Math.random() > .22 || !say(g, hs ? pick(hs.say) : pick(bathy(g.at) && !it?.sit ? [...HAPPY, ...(it?.say || []), ...[1, 2].flatMap(() => WSAY[g.at.c] || [])] : it.say || HAPPY))) mood(g, wxNow === 'snow' && bathy(g.at) && !dry(g.at) ? pick(['heart', 'flake', 'note']) : feel(g.at)); } if (g.t > g.wait) { g.st = 'out'; g.t = 0; } }
-    else { g.x = g.tx + (g.fx - g.tx) * k; g.y = g.ty + (g.fy - g.ty) * k; g.k = 1 - k; if (k === 1) { if (bathy(g.at)) g.bathed = true; if (WASH.has(g.at.t)) { g.washed = true; mood(g, 'shine'); } g.prev = g.at; g.at = g.goal = null; g.dest = -1; g.st = 'walk'; g.wait = .3; } }
+    else { g.x = g.tx + (g.fx - g.tx) * k; g.y = g.ty + (g.fy - g.ty) * k; g.k = 1 - k; if (k === 1) { if (bathy(g.at)) g.bathed = true; if (WASH.has(g.at.t)) { g.washed = true; mood(g, 'shine'); } const o = g.at; g.prev = o; g.at = g.goal = null; g.dest = -1; g.st = 'walk'; g.wait = .3; g.shot = false; relax(g, o); } }
     return;
   }
-  if (g.path.length) { const [tx, ty] = g.path[0], dx = tx + .5 + g.ox - g.x, dy = ty + .5 + g.oy - g.y, l = Math.hypot(dx, dy), v = dt * 1.25; if (l <= v) { g.x = tx + .5 + g.ox; g.y = ty + .5 + g.oy; g.path.shift(); } else { g.x += dx / l * v; g.y += dy / l * v; } g.step += dt * 5; if (Math.abs(dx - dy) > .02) g.dir = dx > dy ? 1 : -1; g.up = dx + dy < -.02; return; }
+  if (g.act?.now) { if ((g.act.t += dt) > g.act.d) g.act = null; return; }
+  if (g.bye && g.path.length === FAR && !g.waved) { g.waved = true; if (!storm() && Math.random() < .7) return act(g, 'teofuru', 1.8, true); }
+  if (g.path.length) { const [tx, ty] = g.path[0], dx = tx + .5 + g.ox - g.x, dy = ty + .5 + g.oy - g.y, l = Math.hypot(dx, dy), v = dt * 1.25 * g.sp; if (l <= v) { g.x = tx + .5 + g.ox; g.y = ty + .5 + g.oy; g.path.shift(); } else { g.x += dx / l * v; g.y += dy / l * v; } g.step += dt * 5 * g.sp; if (Math.abs(dx - dy) > .02) g.dir = dx > dy ? 1 : -1; g.up = dx + dy < -.02; return; }
   g.step = 0;
+  if (g.act) { if (!g.act.t && ACTMOOD[g.act.k]) mood(g, ACTMOOD[g.act.k]); if ((g.act.t += dt) > g.act.d) g.act = null; return; }
+  if (g.goal && ITEMS[g.goal.t]?.fair && (rainy() || snowy()) && !dry(g.goal)) g.goal = null;   // 歩いている間に、雨がふってきた
   if (g.goal) { const o = g.goal, sp = spots(o), used = guests.filter(q => q !== g && q.at === o).map(q => q.spot); Object.assign(g, { at: o, st: 'in', t: 0, k: 0, fx: g.x, fy: g.y, tx: g.x, ty: g.y, z: 0 }); if (sp) { const free = [...sp.keys()].filter(i => !used.includes(i) && !guests.some(q => q !== g && q.at === o && Math.hypot(q.tx - o.x - sp[i][0] / Q, q.ty - o.y - sp[i][1] / Q) < .8)); if (!free.length) { g.at = g.goal = null; g.st = 'walk'; return; } g.spot = pick(free); const q = sp[g.spot]; g.tx = o.x + q[0] / Q; g.ty = o.y + q[1] / Q; g.z = q[2]; if (o.t === 'arai') { g.up = o.r < 2; g.dir = o.r === 1 || o.r === 2 ? -1 : 1; } else if (ITEMS[o.t]?.seat) { g.up = o.r > 1; g.dir = o.r % 3 ? 1 : -1; } } else if (isHouse(o)) { const q = doorCells(o).find(q => q[0] + q[2] === Math.floor(g.x) && q[1] + q[3] === Math.floor(g.y)) || doorCells(o)[0]; g.tx = q[0] + .5; g.ty = q[1] + .5; g.dir = q[2] - q[3] < 0 ? 1 : -1; g.up = q[2] + q[3] > 0; } else { const r = rectOf(o), cx = (r[0] + r[2]) / 2 - g.x, cy = (r[1] + r[3]) / 2 - g.y; g.dir = cx > cy ? 1 : -1; g.up = cx + cy < 0; } return; }
   if (g.bye) { g.gone = true; return; } if ((g.wait -= dt) <= 0) plan(g);
 }
+// 今いる人と、なるべくちがう人が来る。ゆかたの人だけは3人分の数で数える
+function newcomer() { const many = KINDS.map(() => 0); for (const g of guests) many[g.kind] += KINDS[g.kind].id === 'yukata' ? .34 : 1; const least = Math.min(...many) + .5, kind = pick(KINDS.map((_, i) => i).filter(i => many[i] <= least)), K = KINDS[kind], cols = K.cols.map((_, i) => i), free = cols.filter(v => !guests.some(g => g.kind === kind && g.v === v)), kid = !!K.kid || !!K.kidToo && Math.random() < .28; return { kind, v: pick(free.length ? free : cols), kid, sp: (K.kidToo && kid ? 1.4 : K.sp) * rnd(.92, 1.08) }; }
 const FAR = 4, outside = ([x, y], s) => Array.from({ length: FAR }, (_, i) => s ? [x + FAR - i, y] : [x, y + FAR - i]);   // 庭の外の道
 function step(dt) {
   stepWx(dt); clock += dt; if (nightT !== S.night) nightT = S.night > nightT ? Math.min(1, nightT + dt * 1.8) : Math.max(0, nightT - dt * 1.8);
@@ -142,7 +148,7 @@ function step(dt) {
   if (spawnT < 0) {
     const lack = want - guests.length; spawnT = lack > 6 ? rnd(.6, 1.6) : rnd(2, 5);
     if (lack < -1) { const q = guests.find(q => q.left > 0); if (q) q.left = 0; }                 // 物がへったら、近くの人から帰る
-    const gate = getNav().gate; if (lack > 0 && gate) { const t = gate.a + (Math.random() * (gate.b - gate.a) | 0), e = gate.s ? [GW - 1, t] : [t, GD - 1], out = outside(e, gate.s), free = LOOK.map((_, i) => i).filter(i => !guests.some(g => g.look === i)); guests.push({ x: out[0][0] + .5, y: out[0][1] + .5, ox: rnd(-.24, .24), oy: rnd(-.24, .24), home: e, side: gate.s, dest: -1, kid: Math.random() < .28, st: 'walk', path: [...out.slice(1), e], wait: rnd(.1, .6), step: 0, dir: 1, up: true, look: free.length ? pick(free) : Math.random() * LOOK.length | 0, left: 2 + (Math.random() * 3 | 0) }); }
+    const gate = getNav().gate; if (lack > 0 && gate) { const t = gate.a + (Math.random() * (gate.b - gate.a) | 0), e = gate.s ? [GW - 1, t] : [t, GD - 1], out = outside(e, gate.s), who = newcomer(); guests.push({ x: out[0][0] + .5, y: out[0][1] + .5, ox: rnd(-.24, .24), oy: rnd(-.24, .24), home: e, side: gate.s, dest: -1, ...who, st: 'walk', path: [...out.slice(1), e], wait: rnd(.1, .6), step: 0, dir: 1, up: true, look: Math.random() * 97, left: 2 + (Math.random() * 3 | 0) }); }
   }
   for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone);
 }
@@ -200,20 +206,30 @@ function compose() {
   }
 }
 const nightAt = n => nightT >= 1 ? true : nightT <= 0 ? false : bay(n % BW, n / BW | 0) < nightT;
-function sprite2(rows, X, Y, D, pals, flip) { const h = rows.length; for (let r = 0; r < h; r++) { const row = rows[r]; for (let c = 0; c < row.length; c++) { if (row[c] === '.') continue; const x = X + (flip ? 5 - c : c - 6), y = Y - (h - 1 - r); if (x < 0 || y < 0 || x >= BW || y >= BH) continue; const n = y * BW + x; if (D + (h - 1 - r) + 7 < dep[n]) continue; out[n] = pals[nightAt(n) ? 1 : 0][row[c]]; } } }
 const wetNow = g => (rainy() || snowy()) && !roomIn(g.x, g.y) && !(g.at && (isHouse(g.at) || g.at.t === 'kasa' && g.k > .5));
 const roomIn = (x, y) => S.objs.some(o => isRoom(o) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.d);
 const hidden = g => g.at && isHouse(g.at) && g.k > .45;
-const short = (g, l) => g.kid ? l.filter((_, i) => i !== 11 && i !== 15 && i !== 16) : l;   // 子どもは背が低い
+const blit = (s, X, Y, D, a, b, flip, low = 0) => { const { n, dx, dy, c } = s; for (let q = 0; q < n; q++) { if (dy[q] < low) continue; const x = X + (flip ? -1 - dx[q] : dx[q]), y = Y - dy[q] + low; if (x < 0 || y < 0 || x >= BW || y >= BH) continue; const m = y * BW + x; if (D + dy[q] + 7 < dep[m]) continue; out[m] = (nightT > 0 && nightAt(m) ? b : a)[c[q]]; } };
 function drawGuest(g) {
   if (hidden(g)) return;
-  const i = g.x * Q, j = g.y * Q, X = Math.round(i - j) + CX, k = g.at ? g.k : 0, z = Math.round((g.z || 0) * k), drop = Math.max(0, Math.min(1, (Math.max(g.x - GW, g.y - GD) + .1) / .8)) * 16, Y = Math.floor((i + j) / 2) + CY - z + Math.round(drop), L = LOOK[g.look], p = c => C32(c), o = g.at, it = o && ITEMS[o.t], bathing = o && bathy(o) && !it?.sit && k > .6;
-  const day0 = { o: INK32, h: p(L[2]), s: p('#ffd9b5'), e: p('#4a2f3a'), q: p('#ff9d8f'), m: p('#d8604f'), k: p(L[0]), w: WHITE, b: p(L[1]), g: p('#9c6236'), t: WHITE, r: p('#e8503a') }, foot0 = o && WASH.has(o.t) && k > .6 ? Object.assign(day0, { k: C32('#fffaf0'), b: C32('#bfe3f5'), w: C32('#ffd9b5') }) : g.yu ? Object.assign(day0, { k: C32('#f2f7ff'), b: C32('#2f6fc4'), w: C32('#2f6fc4') }) : 0, foot = Math.max(0, Math.min(BH - 1, Math.floor((i + j) / 2) + CY)) * BW + Math.max(0, Math.min(BW - 1, X)), v = nightT > 0 ? drop > 8 ? 2 : roomIn(g.x, g.y) ? 9 : lvl[foot] % 9 : 0, pal = [day0, nightT > 0 ? Object.fromEntries(Object.entries(day0).map(([q, c]) => [q, shade(c, v)])) : day0]; const hop = g.jump > clock ? Math.round(Math.abs(Math.sin((g.jump - clock) * 9)) * 5) : 0;
-  if (bathing) { sprite2(ART.bath, X, Y - hop - (Math.sin(clock * 1.5 + g.look) > .2 ? 1 : 0), i + j + z, pal, g.dir < 0); if (!hop) for (const a of [-7, -6, -5, 4, 5, 6]) { const n = (Y + 1) * BW + X + a; if (flg[n] & 1) out[n] = WHITE; } inWater(o, X, Y - hop, g.look); return; }
-  if (o?.t === 'arai' && k > .6) { const x = X + (g.st === 'stay' && g.t < 6 ? Math.floor(clock * 5 + g.look) % 2 : 0); return g.up ? sprite2([...ART.back.slice(0, 15), '..okkkkkko..'], x, Y - hop, i + j + z, pal, g.dir < 0) : sprite2([...ART.front.slice(0, 15), ...ART.sit], x, Y + 4 - hop, i + j + z + 4, pal, g.dir < 0); }
-  if (it?.sit && k > .6) return sprite2([...(it.seat && g.up ? ART.back : ART.front).slice(0, 15), ...ART.sit], X, Y + 4 - hop, i + j + z + 4, pal, g.dir < 0);
-  const f = g.path.length ? 1 + (Math.floor(g.step) % 2) : 0; sprite2(short(g, [...(g.up ? ART.back : ART.front), ...ART.legs[f]]), X, Y - hop, i + j + z, pal, g.dir < 0); if (wetNow(g) && !(o && WASH.has(o.t))) umbrella(X - (wxNow === 'blizz' ? 2 : 0), Y - hop - (g.kid ? 21 : 24), L, v, i + j + z);
+  const i = g.x * Q, j = g.y * Q, X = Math.round(i - j) + CX, k = g.at ? g.k : 0, z = Math.round((g.z || 0) * k), drop = Math.max(0, Math.min(1, (Math.max(g.x - GW, g.y - GD) + .1) / .8)) * 16, Y = Math.floor((i + j) / 2) + CY - z + Math.round(drop), o = g.at, it = o && ITEMS[o.t], on = o && k > .6, bathing = on && bathy(o) && !it?.sit, D = i + j + z;
+  const foot = Math.max(0, Math.min(BH - 1, Math.floor((i + j) / 2) + CY)) * BW + Math.max(0, Math.min(BW - 1, X)), v = drop > 8 ? 2 : roomIn(g.x, g.y) ? 9 : lvl[foot] % 9, mode = on && WASH.has(o.t) ? 'wash' : g.yu ? 'yu' : 'own', a = palOf(g, mode, -1), b = nightT > 0 ? palOf(g, mode, v) : a, flip = g.dir < 0, ph = g.look;
+  const hop = g.jump > clock ? Math.round(Math.abs(Math.sin((g.jump - clock) * 9)) * 5) : on && o.t === 'shishi' && g.st === 'stay' && g.t % 2.4 < .3 ? 2 : 0, show = (pose, f, up, dx = 0, dy = 0, dd = 0, ex = '') => blit(person(g, mode, pose, f, up, ex), X + dx, Y + dy - hop, D + dd, a, b, flip);
+  if (bathing) {                                    // ときどき、口までしずんで、ぶくぶく
+    const q = (clock + ph * 2.7) % 19, low = g.st === 'stay' && q < 3.2 && !it?.lie ? Math.round(Math.min(1, q, 3.2 - q) * 3) : 0, up = hop || low ? 0 : Math.sin(clock * 1.5 + ph) > .2 ? 1 : 0;
+    blit(person(g, mode, 'bath'), X, Y - hop - up, D, a, b, flip, low); const white = n => nightAt(n) ? shade(WHITE, Math.max(3, lvl[n])) : WHITE; if (!hop) for (const e of [-7, -6, -5, 4, 5, 6]) { const n = (Y + 1) * BW + X + e; if (flg[n] & 1) out[n] = WHITE; }
+    if (low > 1) for (let e = 0; e < 5; e++) { const p = (clock * 1.6 + e * .37) % 1; dot(X + (flip ? -2 : 1) + Math.round((e - 2) * 1.6), Y - Math.round(p * 5), white, 1); }
+    if (KINDS[g.kind].id === 'futa') { const w = X + (flip ? -12 : 11), y = Y + (Math.sin(clock * 1.3 + ph) > 0 ? 0 : 1); if (flg[Y * BW + w] & 1) DUCK.forEach((r, m) => { for (let e = 0; e < r.length; e++) if (r[e] !== '.') { const n = (y - 5 + m) * BW + w + (flip ? 2 - e : e - 3); out[n] = (nightAt(n) ? b : a)[INKS.indexOf(r[e])]; } }); }
+    inWater(o, X, Y - hop, ph); return;
+  }
+  if (on && o.t === 'arai') { const x = g.st === 'stay' && g.t < 6 ? Math.floor(clock * 5 + ph) % 2 : 0; return g.up ? show('wash', 0, true, x) : show('washsit', 0, false, x, 4, 4); }
+  const own = (g.bag && !on ? 'b' : '') + (g.bathed && g.yu ? 't' : '');
+  if (on && it?.sit) { const back = !!it.seat && g.up, tea = o.t === 'kasa' && !g.up; return show('sit', tea && (clock + ph) % 5 < 1.5 ? 1 : 0, back, 0, 4, back ? -14 : 4, own + (tea ? 'o' : '')); }
+  if (g.act && (g.act.now || !g.path.length)) { const c = g.act; return show(c.k, Math.floor(c.t * (SLOW[c.k] || 3)) % 2, false, 0, c.k === 'nobi' && c.t * 3 % 2 >= 1 ? -1 : 0, 0, own); }
+  if (g.st === 'stay' && g.shot && g.t > .6 && g.t < 4) return show('shashin', 0, g.up, 0, 0, 0, own);
+  const f = g.path.length ? 1 + (Math.floor(g.step) % 2) : 0, run = KINDS[g.kind].kid || g.kid; show('walk', f, g.up, KINDS[g.kind].id === 'ookii' && f === 2 ? 1 : 0, run && f === 1 ? -1 : 0, 0, own); if (wetNow(g) && !(o && WASH.has(o.t))) umbrella(X - (wxNow === 'blizz' ? 2 : 0), Y - hop - hatH(g) + 1, KINDS[g.kind].cols[g.v], v, D);
 }
+const SLOW = { gyunyu: .8, sora: .5, uchiwa: 5, nobi: 1.4 }, DUCK = ['.ooo..', 'oyyyo.', 'oyxyrr', 'oyyyo.', 'yyyyyo', '.oooo.'];
 // 入っている人のまわり: たんさん湯は体に小さなあわがつき、すいそ湯は白いもやにつつまれる
 function inWater(o, X, Y, s) {
   if (o.c === AWA) for (let q = 0; q < 9; q++) { const p = clock * (.35 + hash(q, s) * .25) + hash(q, s, 2), f = p - Math.floor(p), x = X + Math.round((q % 2 ? 1 : -1) * (3 + hash(q, s, 3) * 5)), y = Y + 2 - Math.round(f * 6); dot(x, y, n => nightAt(n) ? shade(WHITE, Math.max(3, lvl[n])) : WHITE, 1); if (q % 3 === 0) dot(x + 1, y, n => nightAt(n) ? shade(WHITE, Math.max(3, lvl[n])) : WHITE, 1); }
@@ -252,11 +268,12 @@ function effects(g) {
   } else if (o.t === 'kasa') { const [x, y] = spotOf(o, 19, 17, 12); for (let q = 0; q < 6; q++) { const p = (clock * .5 + q / 6) % 1; fx(x + Math.sin(p * 7) * 2, y - p * 12, '#ffffff'); fx(x + Math.sin(p * 7) * 2 + 1, y - p * 12, '#ffffff'); }
   } else if (o.t === 'utase') splash(X, Y - 9, 1);
 }
+const SIN = Float32Array.from({ length: 1024 }, (_, i) => Math.sin(i * Math.PI / 512));   // 水面のゆれ。点の数だけ計算するので、表にしておく
 function paintFrame() {
   if (dirty) compose(); const T = Math.floor(clock * 6) / 6, moon = nightT > .5, puff = n => !moon ? WHITE : lvl[n] > 0 ? C32('#ffeccb') : C32('#b9c8ff'), tone = (n, c) => nightAt(n) ? shade(c, lvl[n]) : c;
   if (dirtied || baseT !== T || baseN !== nightT) {  // 水面は1秒に6回だけ描き直し、間のコマは写しを使う
     if (nightT <= 0) out.set(day); else if (nightT >= 1) out.set(ngt); else for (let n = 0; n < out.length; n++) out[n] = nightAt(n) ? ngt[n] : day[n];
-    for (const n of wet) { const x = n % BW, y = n / BW | 0; if (flg[n] & 2) { if ((y - Math.floor(T * 14) + (x * 5 & 7) + 800) % 7 < 2) out[n] = mixC(out[n], WHITE, .8); continue; } if (flg[n] & 48) { const hi = !moon || lvl[n] > 3 ? WHITE : C32('#cfdcff'); out[n] = liquid(out[n], flg[n], x, y, T, hi, C32('#6fa9d8'), mixC); continue; } const s = Math.sin(x * .27 + y * .8 + T * 1.5) + Math.sin(x * .19 - y * .66 - T * 1.2); if (s > 1.62 || moon && s > 1.36 && lvl[n] < 9) out[n] = mixC(out[n], moon && lvl[n] < 3 ? C32('#e6ecff') : WHITE, .62); else if (s < -1.8) out[n] = mixC(out[n], C32('#2a7fc0'), .16); }
+    for (const n of wet) { const x = n % BW, y = n / BW | 0; if (flg[n] & 2) { if ((y - Math.floor(T * 14) + (x * 5 & 7) + 800) % 7 < 2) out[n] = mixC(out[n], WHITE, .8); continue; } if (flg[n] & 48) { const hi = !moon || lvl[n] > 3 ? WHITE : C32('#cfdcff'); out[n] = liquid(out[n], flg[n], x, y, T, hi, C32('#6fa9d8'), mixC); continue; } const s = SIN[(x * .27 + y * .8 + T * 1.5) * 162.97 & 1023] + SIN[(x * .19 - y * .66 - T * 1.2) * 162.97 & 1023]; if (s > 1.62 || moon && s > 1.36 && lvl[n] < 9) out[n] = mixC(out[n], moon && lvl[n] < 3 ? C32('#e6ecff') : WHITE, .62); else if (s < -1.8) out[n] = mixC(out[n], C32('#2a7fc0'), .16); }
     if (rainy()) { const N = Math.min(60, (wet.length >> 8) + 14); for (let q = 0; q < N; q++) { const p = T * 1.6 + hash(q, 41), e = Math.floor(p), f = p - e; let n = q % 3 && wet.length ? wet[hash(q, e, 42) * wet.length | 0] : hash(q, e, 43) * out.length | 0; if (lvl[n] === 9 || !(flg[n] & 9)) continue; const X = n % BW, Y = n / BW | 0, r = 1 + f * 4; for (let a = 0; a < 20; a++) { const m = Math.round(Y + Math.sin(a * .314) * r / 2) * BW + Math.round(X + Math.cos(a * .314) * r); if (flg[m] & 9 && lvl[m] !== 9) out[m] = moon ? C32('#c9d8ff') : WHITE; } } }
     base.set(out); baseT = T; baseN = nightT; dirtied = false;
   } else out.set(base);
@@ -365,7 +382,7 @@ function sizes([a, b, c, d], r) { const u = P((a + c) / 2, r === 2 ? d : b), v =
 function label(t, x, y, bg = '#fff', fg = '#3b2447') { const g = ctx; g.font = '18px "DotGothic16", monospace'; const w = Math.ceil(g.measureText(t).width) + 20, h = 30; x = Math.max(4, Math.min(W - w - 4, Math.round(x - w / 2))); y = Math.round(y); g.fillStyle = '#3b2447'; g.fillRect(x, y - 3, w, h + 6); g.fillRect(x - 3, y, w + 6, h); g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + h / 2 + 1); g.fillText(t, x + w / 2 + .6, y + h / 2 + 1); }
 const MC = { o: '#33263f', r: '#ff5a6e', w: '#ffffff', b: '#5cc4f5', y: '#ffe14d', n: '#dcaeff', k: '#33563f' };
 const MOOD = {
-  awa: ['..oooo...', '.obbbbo..', 'obwwbbbo.', 'obwbbbbo.', 'obbbbbbo.', '.obbbboo.', '..ooooowo', '.....obbo', '......oo.'], moya: ['...ooo...', '..owwwoo.', '.owwwwwwo', 'owwwbbwwo', 'owwbwwbwo', '.ooooooo.', '..b..b...', '...b..b..'],
+  awa: ['.....ooo.', '.ooo.owwo', 'owwwoowwo', 'owwbwoooo', 'owbbwo.oo', '.ooooowwo', '....ooooo'], moya: ['...ooo...', '..owwwoo.', '.owwwwwwo', 'owwwbbwwo', 'owwbwwbwo', '.ooooooo.', '..b..b...', '...b..b..'],
   bolt: ['....oooo.', '...oyyyo.', '..oyyyo..', '.oyyyoo..', 'oyyyyyyo.', '.ooyyyo..', '..oyyo...', '.oyyo....', '.ooo.....'], flake: ['...obo...', '.o.obo.o.', 'obooboobo', '.obbbbbo.', 'bbbbwbbbb', '.obbbbbo.', 'obooboobo', '.o.obo.o.', '...obo...'],
   heart: ['.ooo.ooo.', 'orrrorrro', 'orwrrrrro', 'orrrrrrro', '.orrrrro.', '..orrro..', '...oro...', '....o....'], note: ['....oooo.', '....onnno', '....onoon', '....ono.o', '.oooono..', 'onnnnno..', 'onnnno...', '.oooo....'],
   sweat: ['...o...', '..obo..', '..obo..', '.obbbo.', 'obwbbbo', 'obwbbbo', '.obbbo.', '..ooo..'], sleep: ['oooooooo', 'oyyyyyyo', 'ooooyyoo', '..oyyo..', '.oyyo...', 'oyyooooo', 'oyyyyyyo', 'oooooooo'],
@@ -396,7 +413,7 @@ function render() {
   demo(g); demoFloor(g);
   for (const h of handles()) { const [x, y] = h.p.map(Math.round); g.fillStyle = '#3b2447'; g.fillRect(x - 18, y - 16, 36, 32); g.fillRect(x - 16, y - 18, 32, 36); g.fillStyle = '#ff7a2f'; g.fillRect(x - 15, y - 15, 30, 30); g.fillStyle = '#fff'; for (let q = 0; q < 4; q++) for (const e of [-1, 1]) h.v ? g.fillRect(x - q * 2 - 1, y + e * (11 - q * 2) - 1, q * 4 + 2, 2) : g.fillRect(x + e * (11 - q * 2) - 1, y - q * 2 - 1, 2, q * 4 + 2); h.v ? g.fillRect(x - 1, y - 5, 2, 10) : g.fillRect(x - 5, y - 1, 10, 2); }
   if (bad) { const t = clock - bad.t; if (t > 1.1) bad = null; else { const c = icon('cross'), [x, y] = P(bad.x, bad.y, 8), z = (t < .12 ? 2 + t * 25 : 5 - Math.min(1, (t - .12) * 6)) | 0, e = t < .5 ? Math.round(Math.sin(t * 38) * 4) : 0; g.drawImage(c, Math.round(x - c.width * z / 2) + e, Math.round(y - c.height * z / 2), c.width * z, c.height * z); } }
-  if (!draft) for (const q of guests) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : q.kid ? 21 : 24); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } }
+  if (!draft) for (const q of guests) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) && !ITEMS[q.at.t]?.sit ? 14 : hatH(q) + 3 - (q.at && ITEMS[q.at.t]?.sit ? 5 : 0)); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } }
   if (!busyHands()) for (const q of guests) if (q.sayT > clock) { const p = P(q.x, q.y, hidden(q) ? 26 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : 24)); label(q.say, p[0], p[1] - 34); }
 }
 
@@ -480,7 +497,7 @@ function up(e) {
   if (e.type === 'pointercancel') { draft = null; return; }
   if (m === 'size') { draft = null; if (!s.far || !q) return; if (!q.ok) return noRoom(q.o); const o = sel; change(() => Object.assign(o, { x: q.o.x, y: q.o.y, w: q.o.w, d: q.o.d })); sel = o; beep('pon'); return refresh(); }
   if (m === 'move' && s.far) { draft = null; if (!q) return; if (!q.ok) return noRoom(q.o); const o = sel, dx = q.o.x - o.x, dy = q.o.y - o.y; change(() => { for (const c of q.inn || []) { c.x += dx; c.y += dy; } o.x = q.o.x; o.y = q.o.y; }); sel = o; beep('pon'); return refresh(); }
-  if (!s.far) { const g = !sel && !tool && (!s.hit || isRoom(s.hit)) && hitGuest(...s.p); if (g) { g.jump = clock + .7; if (!say(g, g.at && bathy(g.at) ? pick(HAPPY) : pick(HELLO), true)) mood(g, 'heart'); return beep('hi'); } if (!watch && !tool && !garden) { if (s.hit !== sel) { beep('tick'); pop = ''; } else if (sel) { pop = ''; } sel = s.hit; refresh(); } }
+  if (!s.far) { const g = !sel && !tool && (!s.hit || isRoom(s.hit)) && hitGuest(...s.p); if (g) { if (g.kid || g.at) g.jump = clock + .7; else act(g, 'teofuru', 1.5, true); if (!say(g, g.at && bathy(g.at) ? pick(HAPPY) : pick(HELLO), true)) mood(g, 'heart'); return beep('hi'); } if (!watch && !tool && !garden) { if (s.hit !== sel) { beep('tick'); pop = ''; } else if (sel) { pop = ''; } sel = s.hit; refresh(); } }
 }
 cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} down(e); });
 for (const [k, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) cv.addEventListener(k, f);
