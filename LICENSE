@@ -1,0 +1,49 @@
+はこにわ温泉宿
+Copyright (c) 2026 r4-keisuke. All rights reserved.
+
+このリポジトリのプログラム、絵、文章の権利は、すべて作者にあります。
+
+許可なくできること
+- 公開しているページで、ゲームを遊ぶこと
+  https://r4-keisuke.github.io/hakoniwa-yado/
+- コードを読むこと
+
+作者の許可なしに、してはいけないこと
+- 写すこと、変えること、配ること
+- 売ることや、仕事や商売に使うこと
+
+GitHubの利用規約がGitHubの利用者に認めていること(GitHubの中で見ること、
+フォークすること)は、この文で変わりません。フォークしても、上の「してはいけない
+こと」が許されるわけではありません。
+
+ほかの人が作ったもの
+- 文字の DotGothic16 (docs/fonts/DotGothic16-Regular.woff2) は、
+  SIL Open Font License 1.1 のままです。全文は docs/fonts/OFL.txt にあります。
+- テストに使う道具は、このリポジトリに入っていません。それぞれの決まりに従います。
+
+----------------------------------------------------------------------
+
+Hakoniwa Onsen Yado
+Copyright (c) 2026 r4-keisuke. All rights reserved.
+
+All rights in the code, artwork and text in this repository belong to the
+author.
+
+You may, without asking:
+- play the game at its published address,
+  https://r4-keisuke.github.io/hakoniwa-yado/
+- read the code
+
+You may not, without the author's permission:
+- copy, modify or redistribute any part of it
+- sell it or use it for any commercial purpose
+
+Nothing here limits the rights that GitHub's Terms of Service give GitHub
+users, namely to view and fork this repository within GitHub. A fork does not
+grant any of the permissions withheld above.
+
+Third-party material:
+- The DotGothic16 font (docs/fonts/DotGothic16-Regular.woff2) stays under the
+  SIL Open Font License 1.1. The full text is in docs/fonts/OFL.txt.
+- Packages used only for testing are not included in this repository and keep
+  their own licenses.

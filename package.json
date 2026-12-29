@@ -1,6 +1,7 @@
 {
   "name": "hakoniwa-yado",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",

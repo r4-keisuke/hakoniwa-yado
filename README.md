@@ -30,3 +30,7 @@ Node.js 20以上を使います。はじめに一度 `npm install` をします�
 ## 使っているもの
 
 文字は [DotGothic16](https://github.com/fontworks-fonts/DotGothic16)(SIL Open Font License 1.1、`docs/fonts/OFL.txt`)です。絵とプログラムは、このゲームのために作りました。
+
+## 権利
+
+遊ぶことと、コードを読むことは自由です。許可なく写す、変える、配る、商売に使うことはできません。くわしくは [LICENSE](LICENSE) を見てください。
