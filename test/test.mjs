@@ -87,6 +87,16 @@ await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, '
   const z = start({ saved: q.saved() }); ok(z.game.S.objs.some(e => e.t === 'bench' && e.c === 2 && e.r === o.r), '開き直しても、色と向きが残る');
 }
 
+// お客さん: 形のちがう人が来て、宿にある物に合わせて動く
+{
+  const q = start(), g = q.game, bath = (x, y) => ({ t: 'bath', x, y, w: 6, d: 5, r: 0, c: 0, rim: 'hinoki', round: 0 }), shape = (k, kid) => { const s = g.person({ kind: k, v: 0, kid }, 'own', 'walk', 0, false); return [...s.dx].map((x, i) => x + ',' + s.dy[i]).sort().join(' '); };
+  ok(new Set(g.KINDS.map((k, i) => shape(i, !!k.kid))).size === g.KINDS.length && g.KINDS.length >= 12, '人の形が、ぜんぶちがう ' + g.KINDS.length + '種類');
+  ok(g.KINDS.every((k, i) => { const s = g.person({ kind: i, v: 0, kid: !!k.kid }, 'own', 'bath'); return [...s.c].every(c => c < 22) && s.H === 10; }), '湯の中では、だれでも顔だけ');
+  const objs = [bath(0, 0), bath(8, 0), { t: 'dana', x: 15, y: 0, r: 0, c: 0 }, { t: 'sakura', x: 2, y: 8, r: 0, c: 0 }, { t: 'momiji', x: 5, y: 8, r: 0, c: 0 }, { t: 'house', x: 10, y: 8, w: 4, d: 3, r: 0, c: 0, st: 'miyage', fl: 1, roof: 0 }, { t: 'house', x: 1, y: 12, w: 4, d: 3, r: 0, c: 0, st: 'sauna', fl: 1, roof: 0 }]; g.loadInn({ gw: 20, gd: 20, floor: 's'.repeat(400), objs });
+  const seen = new Set(), did = new Set(), most = []; for (let i = 0; i < 2400; i++) { q.run(.25); if (i % 40 === 0) g.render(); for (const e of g.guests) { seen.add(e.kind); if (e.act) did.add(e.act.k); if (e.shot && e.at) did.add('shashin'); if (e.bag) did.add('omiyage'); } most.push(g.guests.length); if (i === 1600) q.click('#night'); }
+  ok(seen.size >= g.KINDS.length - 1, '10分で、ほとんどの種類が来る ' + seen.size); ok(['gyunyu', 'uchiwa', 'nobi', 'teofuru', 'shashin', 'omiyage', 'sora'].every(k => did.has(k)), '宿の物に合ったしぐさをする ' + [...did].join(' ')); ok(Math.max(...most) <= 36 && !q.errors.length, '36人まで'); const sp = g.guests.map(e => e.sp); ok(new Set(sp).size === sp.length, '歩く速さが、みんな少しちがう');
+}
+
 // 湯ぶねの欄は、横長のiPadではぜんぶ見える。入らない幅では、はしの1まいを半分だけ見せる
 for (const [w, all] of [[1366, 1], [1180, 1], [1133, 1], [1024, 0], [820, 0], [744, 0], [390, 0]]) { const q = start({ w, h: 700 }), n = q.$('cards').children.length, one = parseInt(q.$('cards').style.getPropertyValue('--cw')) + 8, cut = (w - 16) / one % 1; ok(n === 12 && one >= 92 && (all ? n * one <= w - 16 : n * one > w && cut > .35 && cut < .75), `湯ぶねの欄 ${w} ` + (all ? 'ぜんぶ見える' : '続きが見える')); }
 
