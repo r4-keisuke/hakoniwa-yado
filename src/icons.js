@@ -4,6 +4,8 @@ const ICONS = {
   nite: 'eeeeeeeeeeeeeeee/eeeeeyyeeeeeeeee/eeeyyyeeeeeweeee/eeyyyeeeeewwweee/eeyyyeeeeeeweeee/eyyyyeeeeeeeeeee/eyyyyyeeeeeeeeee/eyyyyyeeeeeeewee/eyyyyyyeeeeeyeee/eeyyyyyyyyyyyeee/eeyyyyyyyyyyeeee/eeeyyyyyyyyeeeee/eeeeeyyyyeeeeeee/eeeeeeeeeeeeeeee',
   asa: 'llllllllllllllll/llllllllllllllll/lllllllyylllllll/lllllllyylllllll/llyllllllllllyll/lllyllllllllylll/ccccccyyyycccccc/cccccyyyyyyccccc/cyycyyyyyyyycyyc/ccccyyyyyyyycccc/gggggggggggggggg/hhhhhhhhhhhhhhhh/hhhhhhhhhhhhhhhh/hhhhhhhhhhhhhhhh',
   yuu: 'rrrrrrrrrrrrrrrr/rrrrrrrrrrrrrrrr/rrrrrrrrrrrrrrrr/rrrrrrrrrrrrrrrr/rrrrrrrrrrrrrrrr/rrrrrrrrrrrrrrrr/ppppppyyyypppppp/pppppyyyyyyppppp/pgggyyyyyyyypppp/ghhhgyyyyyyygggp/hhhhhyyyyyyyhhhg/hhhhhggggggyhhhh/hhhhhhhhhhhghhhh/hhhhhhhhhhhhhhhh',
+  uta: '........bbbbbb../.....bbbbbbbbb../.....bbbbbbbbb../.....bbb....bb../.....bb.....bb../.....bb.....bb../.....bb.....bb../.....bb.....bb../.....bb...bbbb../...bbbb..bbbbb../..bbbbb..bbbbb../..bbbbb...bbb.../...bbb..........',
+  utano: '........ssssss../.....sssssssss../.....sssssssss../.....sss....ss../.....ss.....ss../.....ss.....ss../.....ss.....ss../.....ss.....ss../.....ss...rrssrr/...ssss..ssrrrr./..sssss..sssrr../..sssss...srrrr./...sss....rr..rr',
   yu: '..r...r...r../.r...r...r.../.r...r...r.../..r...r...r../..r...r...r../............./rr.........rr/rrr.......rrr/.rrrr...rrrr./...rrrrrrr...',
   futon: 'nn............../nnwwww........../nnwwwwbbbbbbbb../nnwwwbbbbbbbbbb./nnlllbblbbblbbbn/nnlllbbbbbbbbbbn/nnnnnnnnnnnnnnnn/nn............nn',
   bowl: '....w..w......nn/...w..w.....nn../....w..w..nn..../...wwwwwnnww..../..wwwwwwwwwwww../.rrrrrrrrrrrrrr./.rrrrryyyyrrrrr./..rrrrrrrrrrrr../...rrrrrrrrrr.../.....rrrrrr.....',

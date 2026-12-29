@@ -238,6 +238,17 @@ for (const [w, h] of [[375, 553], [390, 664], [430, 932], [320, 460], [667, 331]
   let lit = 0; for (let z = 15; z < 29; z++) for (let x = 0; x < 11; x++) lit = Math.max(lit, sum(4.2 + x / 16, 4.8, z)); ok(lit > sum(8.5, 1.5, 0) + 150, '夜に、まどが光る ' + lit); ok(JSON.parse(JSON.stringify(g.S.objs[0])).c === 1, '色をえらべる');
 }
 
+// 音楽: さわると始まり、切ると止まり、ほかのアプリに行くと止まる。音の道具は、形だけの物にかえて確かめる
+{
+  let made = 0, notes = 0, ctx = null; const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime(v) { this.value = v; }, cancelScheduledValues() {} }), node = () => ({ connect: x => x, disconnect() {}, start() { notes++; }, stop() {}, setPeriodicWave() {}, gain: param(), frequency: param(), detune: param(), delayTime: param(), playbackRate: param() });
+  class Ears { constructor() { made++; ctx = this; this.state = 'suspended'; this.currentTime = 0; this.sampleRate = 8000; this.destination = {}; } async resume() { this.state = 'running'; } async suspend() { this.state = 'suspended'; } createBuffer(c, n) { const d = new Float32Array(n); return { getChannelData: () => d }; } createPeriodicWave() { return {}; } }
+  for (const k of ['createGain', 'createOscillator', 'createBufferSource', 'createBiquadFilter', 'createDelay']) Ears.prototype[k] = node;
+  const q = start({ ears: Ears }), tick = async (sec = .4) => { for (let i = 0; i < sec / .2; i++) { if (ctx?.state === 'running') ctx.currentTime += .2; await wait(205); } }, tapIt = () => q.win.dispatchEvent(new q.win.Event('pointerup')), hide = v => { Object.defineProperty(q.win.document, 'hidden', { value: v, configurable: true }); q.win.document.dispatchEvent(new q.win.Event('visibilitychange')); };
+  hide(false); await tick(); ok(!made && !notes, 'さわるまでは鳴らない'); const before = q.saved(); tapIt(); await tick(); ok(made === 1 && notes > 5 && ctx.state === 'running', 'さわると始まる ' + notes); hide(true); let n0 = notes; ok(ctx.state === 'suspended', 'ほかのアプリに行くと止まる'); await tick(); ok(notes === n0, 'うらで鳴らさない'); hide(false); await tick(4); ok(ctx.state === 'running' && notes > n0, 'もどると続く');
+  q.click('#bgm'); await tick(1); n0 = notes; ok(ctx.state === 'suspended' && q.$('bgm').getAttribute('aria-pressed') === 'false', '切ると止まる'); tapIt(); await tick(.6); ok(notes === n0 && ctx.state === 'suspended', '切ったあとは、さわっても鳴らない'); ok(q.saved() === before, '宿のほぞんは、かわらない'); const kept = q.win.localStorage.getItem('onsen-yado.v2.oto');
+  const r = start({ ears: Ears, other: { 'onsen-yado.v2.oto': kept } }); made = 0; for (const e of [r]) Object.defineProperty(e.win.document, 'hidden', { value: false }); r.win.dispatchEvent(new r.win.Event('pointerup')); await wait(250); ok(!made && r.$('bgm').getAttribute('aria-pressed') === 'false', '次に開いても、切ったまま'); r.click('#bgm'); await wait(250); ok(made === 1 && ctx.state === 'running', 'つけると鳴る'); const s = start(); s.click('#bgm'); s.click('#bgm'); s.click('#sound'); ok(![q, r, s].some(e => e.errors.length), '音の出ない機械でも、まちがいなし');
+}
+
 // でたらめに遊んでも、物が重なったり止まったりしない
 for (const [w, h] of [[1180, 600], [820, 1000], [390, 700], [667, 331]]) {
   const q = start({ w, h }), R = Math.random, seen = l => [...l].filter(e => !e.closest('[hidden]')); 
