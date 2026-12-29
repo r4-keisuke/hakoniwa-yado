@@ -126,6 +126,16 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
   let caged = 0; run('かこまれた人は、かべをのりこえて帰る', [bath], 400, (g, i) => { if (i === 1600) { for (const o of ring) g.S.objs.push({ ...o, id: 9000 + g.S.objs.length }); g.changed(); caged = g.guests.filter(e => e.x > 3 && e.x < 12 && e.y > 2 && e.y < 10).length; } }); ok(caged > 0, 'かこんだ人数 ' + caged);
 }
 
+// 屋根つきの湯: カードでも、ほかの湯ぶねの「屋根」でも作れる。雨や雪がかからず、あらしの日も入れる
+{
+  const q = start(), g = q.game; g.loadInn({ gw: 16, gd: 16, floor: 's'.repeat(256), objs: [] }); q.card('屋根つきの湯'); const o = g.sel; ok(o.t === 'bath' && o.ya === 1, 'カードで置ける'); q.drag(q.at(o.x + o.w, o.y + o.d), q.at(o.x + o.w + 2, o.y + o.d + 1)); ok(o.w === 6 && o.ya === 1, '屋根ごと広がる'); q.click('[data-act="turn"]'); q.click('[data-act="turn"]'); ok(o.w === 6 && o.ya === 1, '回しても屋根が残る'); q.click('[data-act="done"]'); q.card('ひのき'); ok(!g.sel.ya, 'ふつうの湯ぶねには、屋根がつかない'); const p = g.sel; q.click('[data-part="ya"]'); q.click('[data-v="1"]'); ok(p.ya === 1, 'あとから屋根をつけられる'); q.click('[data-v="0"]'); ok(!('ya' in JSON.parse(g.snap())[1].find(e => e.rim === 'hinoki')), '屋根がないときは、保存に書かない'); q.click('[data-act="done"]');
+  await wait(30); const z = start({ saved: q.saved() }); ok(z.game.S.objs.filter(e => e.ya === 1).length === 1 && z.game.S.objs.length === 2 && !q.errors.length, '開き直しても残る');
+  const inn = (ya, wx, room) => { const v = start(), h = v.game; h.loadInn({ gw: 14, gd: 12, wx, floor: 's'.repeat(168), objs: [...(room ? [{ t: 'room', x: 2, y: 1, w: 10, d: 8, r: 0, c: 0, wall: 1, f: 't' }] : []), { t: 'bath', x: 4, y: 3, w: 5, d: 4, r: 0, c: 0, rim: 'granite', round: 0, ...(ya ? { ya: 1 } : {}) }] }); return v; };
+  const bathers = v => { let n = 0; for (let i = 0; i < 240; i++) { v.run(.5); n = Math.max(n, v.game.guests.filter(e => e.at?.t === 'bath' && e.st === 'stay').length); } return n; }; ok(bathers(inn(1, 'blizz')) > 0 && bathers(inn(0, 'blizz')) === 0, 'ふぶきの日は、屋根つきの湯にだけ入る');
+  const rim = v => { v.game.guests.length = 0; v.game.render(); const d = v.$('cv').getContext('2d').getImageData(0, 0, 2360, 1200).data, [x, y] = v.at(6.5, 6.8, 6); let l = 0; for (let a = -20; a < 20; a++) { const n = (Math.round(y * 2) * 2360 + Math.round(x * 2) + a) * 4; l += d[n] + d[n + 1] + d[n + 2]; } return l; }, same = (a, b) => Math.abs(rim(inn(a, 'sun')) - rim(inn(b, 'snow'))) < 600; ok(same(1, 1) && !same(0, 0), '屋根の下のふちには、雪がつもらない');
+  const r = inn(1, 'sun', 1); r.tap(r.at(6.5, 5)); ok(r.game.sel.t === 'bath' && !r.win.document.querySelector('[data-part="ya"]'), 'おふろ場の中では、屋根をかかない');
+}
+
 // ベンチ: 小さくて、回せて、お客さんがすわる。雨のときはすわらない
 {
   const q = start(), g = q.game; g.loadInn({ gw: 12, gd: 12, floor: 's'.repeat(144), objs: [{ t: 'bath', x: 7, y: 7, w: 3, d: 3, r: 0, c: 0, rim: 'hinoki', round: 0 }] }); q.click('[data-cat="set"]'); q.card('ベンチ'); const o = g.sel, [w, d] = g.dimOf(o); q.click('[data-act="turn"]'); ok(o.t === 'bench' && w === 2 && d === 1 && g.dimOf(o).join() === '1,2', 'ベンチは2×1マスで、回せる'); q.click('[data-part="c"]'); q.click('[data-v="2"]'); q.click('[data-act="done"]');
@@ -160,7 +170,7 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
 }
 
 // 湯ぶねの欄は、横長のiPadではぜんぶ見える。入らない幅では、はしの1まいを半分だけ見せる
-for (const [w, all] of [[1366, 1], [1180, 1], [1133, 0], [1024, 0], [820, 0], [744, 0], [390, 0]]) { const q = start({ w, h: 700 }), n = q.$('cards').children.length, one = parseInt(q.$('cards').style.getPropertyValue('--cw')) + 8, cut = (w - 16) / one % 1; ok(n === 13 && one >= 88 && (all ? n * one <= w - 16 : n * one > w && cut > .35 && cut < .75), `湯ぶねの欄 ${w} ` + (all ? 'ぜんぶ見える' : '続きが見える')); }
+for (const [w, all] of [[1366, 1], [1180, 0], [1133, 0], [1024, 0], [820, 0], [744, 0], [390, 0]]) { const q = start({ w, h: 700 }), n = q.$('cards').children.length, one = parseInt(q.$('cards').style.getPropertyValue('--cw')) + 8, cut = (w - 16) / one % 1; ok(n === 14 && one >= 88 && (all ? n * one <= w - 16 : n * one > w && cut > .35 && cut < .75), `湯ぶねの欄 ${w} ` + (all ? 'ぜんぶ見える' : '続きが見える')); }
 
 // お客さんの道順: 本館 → 着がえだな → 内湯 → もう1つの出口から外の湯 → 元の服で帰る
 {
