@@ -33,7 +33,7 @@ const broken = start({ saved: '{"cur":"q","inns":{"q":{"name":5,"floor":"x","obj
 
 // ひかえ: 書き出して、別の機器で開く。今ある宿は変えない
 const open = async q => { q.click('#more'); q.click('#move'); await wait(60); }, pick = async (q, f) => { Object.defineProperty(q.$('file'), 'files', { value: [f], configurable: true }); q.$('file').onchange(); await wait(80); };
-let file = null; a.win.navigator.canShare = () => true; a.win.navigator.share = async o => { file = o.files[0]; }; await open(a); a.click('#fileOut'); await wait(20); ok(file && (await file.text()).startsWith('YADO1:'), 'ファイルに書き出す ' + file.size + '字');
+let file = null; a.win.navigator.canShare = () => true; a.win.navigator.share = async o => { file = o.files[0]; }; await open(a); a.click('#fileOut'); for (let i = 0; i < 50 && !file; i++) await wait(20); ok(file && (await file.text()).startsWith('YADO1:'), 'ファイルに書き出す ' + file.size + '字');
 const c = start(); c.click('#house'); c.click('#newEmpty'); c.card('岩'); c.click('[data-act="done"]'); await open(c); const mine = c.game.store.cur, inns = () => Object.keys(c.game.store.inns).length, k = inns(), before = c.game.store.inns[mine].objs;
 for (const bad of [new File(['こわれたファイル'], 'a.txt'), new File([(await file.text()).slice(0, 150)], 'b.txt'), new File([new Uint8Array(5000)], 'c.png'), new File([], 'd.txt')]) await pick(c, bad); ok(inns() === k && c.game.store.cur === mine, 'こわれたファイルでは何も変わらない');
 await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, 'ファイルを開くと宿がふえ、前の宿はそのまま'); const k2 = inns(); await open(c); await pick(c, file); ok(inns() === k2, '2回開いてもふえない');
@@ -95,6 +95,21 @@ await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, '
   const objs = [bath(0, 0), bath(8, 0), { t: 'dana', x: 15, y: 0, r: 0, c: 0 }, { t: 'sakura', x: 2, y: 8, r: 0, c: 0 }, { t: 'momiji', x: 5, y: 8, r: 0, c: 0 }, { t: 'house', x: 10, y: 8, w: 4, d: 3, r: 0, c: 0, st: 'miyage', fl: 1, roof: 0 }, { t: 'house', x: 1, y: 12, w: 4, d: 3, r: 0, c: 0, st: 'sauna', fl: 1, roof: 0 }]; g.loadInn({ gw: 20, gd: 20, floor: 's'.repeat(400), objs });
   const seen = new Set(), did = new Set(), most = []; for (let i = 0; i < 2400; i++) { q.run(.25); if (i % 40 === 0) g.render(); for (const e of g.guests) { seen.add(e.kind); if (e.act) did.add(e.act.k); if (e.shot && e.at) did.add('shashin'); if (e.bag) did.add('omiyage'); } most.push(g.guests.length); if (i === 1600) q.click('#night'); }
   ok(seen.size >= g.KINDS.length - 1, '10分で、ほとんどの種類が来る ' + seen.size); ok(['gyunyu', 'uchiwa', 'nobi', 'teofuru', 'shashin', 'omiyage', 'sora'].every(k => did.has(k)), '宿の物に合ったしぐさをする ' + [...did].join(' ')); ok(Math.max(...most) <= 36 && !q.errors.length, '36人まで'); const sp = g.guests.map(e => e.sp); ok(new Set(sp).size === sp.length, '歩く速さが、みんな少しちがう');
+}
+
+// 湯上がりの物と、かざり: 置けて、回せて、お客さんが使う
+{
+  const NEW = ['gyu', 'fan', 'momi', 'pon', 'koi', 'tanu', 'kao', 'rin'], q = start(), g = q.game, bath = (x, y) => ({ t: 'bath', x, y, w: 8, d: 4, r: 0, c: 0, rim: 'hinoki', round: 0 });
+  for (const [cat, l] of [['set', ['あらい場', 'かけ湯', '着がえだな', 'かさの休み台', 'ベンチ', '牛にゅう台', 'せんぷうき', 'マッサージ', 'ピンポン台']], ['kaza', ['ししおどし', '灯ろうの庭', 'こいの池', 'たぬき', '顔出しパネル', 'ふうりん', '竹の目かくし', 'のれんの門']]]) { q.click(`[data-cat="${cat}"]`); const now = [...q.win.document.querySelectorAll("#cards .b")].map(b => b.getAttribute('aria-label')); ok(now.join() === l.join(), 'カードのならび ' + cat + ' ' + now.length); ok(now.every(n => n.length <= 6), '名前は6文字まで'); }
+  const pos = [[1, 6], [5, 6], [8, 6], [12, 6], [1, 11], [6, 11], [9, 11], [13, 11]], used = new Set(); let pair = 0;
+  for (const r of [0, 1, 2, 3]) {
+    g.loadInn({ gw: 18, gd: 16, floor: 's'.repeat(288), objs: [bath(0, 0), bath(9, 0), ...NEW.map((t, i) => ({ t, x: pos[i][0], y: pos[i][1], r, c: 0 }))] }); ok(g.S.objs.length === 10, 'ぜんぶ置ける ' + r);
+    for (let i = 0; i < 1600 && !(i > 300 && used.size === 8 * (r + 1) && pair > r); i++) { q.run(.5); if (i % 25 === 0) g.render(); const l = g.guests.filter(e => e.at && e.st === 'stay'); for (const e of l) if (NEW.includes(e.at.t)) used.add(e.at.t + r); if (l.filter(e => e.at.t === 'pon').length > 1) pair = r + 1; }
+  }
+  ok(used.size === 32, '8つとも、どの向きでもお客さんが使う ' + used.size); ok(pair === 4, 'ピンポンは2人で打ち合う'); for (const w of ['rain', 'thunder', 'snow', 'blizz', 'cloud', 'sun']) { q.click('#wx'); q.click(`[data-wx="${w}"]`); q.run(6); g.render(); } q.click('#night'); q.run(3); g.render(); ok(!q.errors.length, '昼も夜も、どの天気でも動く');
+  // 1つずつ置いて、回して、もどして、開き直す
+  const y = start(), h = y.game; h.loadInn({ gw: 18, gd: 16, floor: 's'.repeat(288), objs: [] }); for (const t of NEW) { y.click(`[data-cat="${['gyu', 'fan', 'momi', 'pon'].includes(t) ? 'set' : 'kaza'}"]`); y.card({ gyu: '牛にゅう台', fan: 'せんぷうき', momi: 'マッサージ', pon: 'ピンポン台', koi: 'こいの池', tanu: 'たぬき', kao: '顔出しパネル', rin: 'ふうりん' }[t]); y.click('[data-act="turn"]'); y.click('[data-act="done"]'); }
+  const list = z => z.game.S.objs.map(e => [e.t, e.x, e.y, e.r, e.c].join()).sort().join(' '); ok(NEW.every(t => h.S.objs.some(e => e.t === t && e.r === 3)), '1つずつ置いて回せる'); y.click('#undo'); y.click('#redo'); const now = list(y); await wait(30); y.run(1); ok(list(start({ saved: y.saved() })) === now, '開き直しても残る'); ok(!y.errors.length, 'まちがいが出ない');
 }
 
 // 湯ぶねの欄は、横長のiPadではぜんぶ見える。入らない幅では、はしの1まいを半分だけ見せる

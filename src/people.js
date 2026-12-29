@@ -56,6 +56,7 @@ const ACT = {
   uchiwa: [[noArm, [10, 2, ['..ooooo.', '.onntnno', '.ontntno', '.ontntno', '.onnanno', '..ooaoo.', '...sa...', '..ko....', '.ko.....']]], [noArm, [10, 5, ['..ooooo.', '.onntnno', '.ontntno', '.ontntno', '.onnanno', '..ooaoo.', '.ksa....']]]],
   shashin: [[noArm, [1, 11, ['_o', '_o', '_o']], [2, 4, ['oxxxxxxo', 'sxiuuixs', 'sxiuuixs', 'oxxxxxxo', 'k......k', 'ok....ko', '.k....k.']]], 0],
   sora: [[[1, 3, ['ohhsshssso', 'ohssessseo', 'oqsssssqo.', 'ohsssmsso.', '.ossssso..', '..ossso...']], noArm, [9, 10, ['kooss', 'kkkko', 'ooo..']]], 0],
+  pon: [[noArm, [10, 7, ['....oo.', '...orro', '...orro', '..ogoo.', 'oos....', 'kko....']]], [noArm, [10, 9, ['.....oo.', '....orro', 'kkosgrro', 'ooo..oo.']]]],
   ocha: [[[4, 11, ['offo', 'offo', '.oo.']]], [[6, 7, ['.offo', '.offo', 'ssoo.']], eyes]],
 };
 const UPSHOT = [[9, 11, ['o_', 'o_', 'o_']], [1, 11, ['_o', '_o', '_o']], [9, -2, ['.so', '.so', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'ok.', 'k..']], [0, -2, ['os.', 'os.', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', '.ko', '..k']], [2, -4, ['oxxxxxxo', 'oxuuuuxo', 'oxuuuuxo', 'oxxxxxxo']]];
