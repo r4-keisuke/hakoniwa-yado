@@ -43,9 +43,8 @@ canvas{image-rendering:pixelated;display:block;flex:none}
 #state{display:flex;align-items:center;height:20px;background:#fff;margin:4px 0 0;padding:0 7px;font-size:13px;line-height:20px;white-space:nowrap}
 #state.bad{background:var(--red);color:#fff}
 .bar{display:flex;gap:4px;flex:1 1 auto;justify-content:flex-end}
-.bar .b{width:60px;height:56px;gap:0;padding:0}.bar .b span,.dn em,#back .b span{height:16px;line-height:16px;font-size:13px;font-style:normal;white-space:nowrap}.bar .b .ic,.dn .ic{margin:-1px 0}.gap{width:10px;flex:none}
+.bar .b{width:60px;height:56px;gap:0;padding:0}.bar .b span,#back .b span{height:16px;line-height:16px;font-size:13px;font-style:normal;white-space:nowrap}.bar .b .ic{margin:-1px 0}.gap{width:10px;flex:none}
 /* 昼と夜: 今の方が黄色 */
-.dn{flex:none;width:108px;height:56px;padding:0;display:flex}.dn span{flex:1 1 0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center}.dn span:not(.on){background:#d3daea}.dn .on{background:var(--sun)}
 #mid{flex:1 1 0;min-height:0;position:relative}
 #zoom{position:absolute;right:10px;width:48px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px}
 #zoom button{width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center}
@@ -73,11 +72,11 @@ canvas{image-rendering:pixelated;display:block;flex:none}
 .step button{width:52px;height:52px;padding:0;display:flex;align-items:center;justify-content:center}.step button>*{pointer-events:none}
 .step b{font-weight:400;font-size:26px;width:44px;text-align:center}
 @keyframes hint{50%{background:var(--sun)}}.hint{animation:hint 1.1s ease-in-out 3}
-#wx,#wx2{position:relative}.mk{position:absolute;right:1px;bottom:1px}
-#wxpop{position:fixed;right:10px;top:74px;width:496px;height:86px;padding:8px;display:flex;gap:4px;background:var(--paper);box-shadow:0 0 0 3px var(--ink)}#wxpop .b{width:61px;height:66px;gap:4px;padding:0}#wxpop i{height:34px;display:flex;align-items:center}#wxpop .b span{font-size:13px}.watch #wxpop{top:auto;bottom:80px}
+#wx,#wx2,#night,#night2{position:relative}.mk{position:absolute;right:1px;bottom:1px}
+body:not(.ph) #wxpop{width:496px}body:not(.ph) #tokipop{width:354px}.pop{position:fixed;right:10px;top:74px;height:86px;padding:8px;display:flex;gap:4px;background:var(--paper);box-shadow:0 0 0 3px var(--ink)}.pop .b{width:61px;height:66px;gap:4px;padding:0}.pop i{height:34px;display:flex;align-items:center}.pop .b span{font-size:13px}.watch .pop{top:auto;bottom:80px}
 .watch #ui{display:none}
 #back{width:372px;justify-content:flex-end;position:fixed;right:12px;bottom:12px;display:none;gap:6px}.watch #back{display:flex}
-#back .b{width:62px;height:58px;gap:0;padding:0}#back .dn{width:112px;height:58px}#back .red{width:92px}
+#back .b{width:62px;height:58px;gap:0;padding:0}#back .red{width:92px}
 #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;font-size:16px;line-height:22px;pointer-events:none;max-width:92vw;width:max-content;text-align:center;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
 
 dialog{border:0;padding:16px 18px;color:var(--ink);background:var(--paper);width:min(620px,94vw);max-height:calc(100% - 20px);overflow:auto;font-size:16px;box-shadow:inset 0 0 0 3px var(--ink)}
@@ -98,13 +97,13 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 
 @media(max-width:1100px){#tabs canvas{width:48px;height:30px}}
 @media(max-width:900px){#name{max-width:226px}.bar .b{width:58px}#tabs{width:calc(100% - 100px)}#tabs canvas{width:32px;height:20px}#tabs button{gap:2px;font-size:15px}#gsize2{width:92px}#gsize2 s{display:none}.gap{width:0}}
-@media(max-width:760px){#top{flex-wrap:wrap;gap:4px;padding:8px 6px 0}#sign{flex-direction:row;align-items:center;gap:6px}.bar{flex:1 1 100%;justify-content:flex-start;gap:2px}.bar .b{width:calc((100% - 122px) / 6)}.dn{width:78px}#wxpop{top:126px;right:4px;width:372px;padding:6px;gap:2px}#wxpop .b{width:46px}#wxpop .b span{font-size:11px}#back .b{width:52px}#back .dn{width:92px}#back .red{width:72px}#name{font-size:16px}#strip{padding:0 4px}#tabs{gap:1px;width:calc(100% - 50px)}#tabs button,#gsize2{flex-direction:column;gap:0!important}#strip #tabs button,#strip #gsize2{font-size:13px;line-height:15px}#tabs canvas{width:44px;height:27px}#gsize2{width:46px}#gsize2 .ic{width:36px!important;height:24px!important}#gsize2 s{display:none}.line{padding:0 4px}.acts .b{width:44px}.line .acts .b span{font-size:13px}.acts .red{width:50px}.acts{gap:1px;padding-left:4px}.opts .b{width:60px}.opts .op{width:104px}#gpanel{gap:4px}.step{gap:1px;width:142px}.step .lb{width:auto}.step .lb .ic{display:none}.step button{width:44px}#gpanel .red{width:60px}.demo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){body:not(.ph) #wxpop{width:372px}body:not(.ph) #tokipop{width:266px}#top{flex-wrap:wrap;gap:4px;padding:8px 6px 0}#sign{flex-direction:row;align-items:center;gap:6px}.bar{flex:1 1 100%;justify-content:flex-start;gap:2px}.bar .b{width:calc((100% - 46px) / 7)}.pop{top:126px;right:4px;padding:6px;gap:2px}.pop .b{width:46px}.pop .b span{font-size:11px}#back .b{width:52px}#back .red{width:72px}#name{font-size:16px}#strip{padding:0 4px}#tabs{gap:1px;width:calc(100% - 50px)}#tabs button,#gsize2{flex-direction:column;gap:0!important}#strip #tabs button,#strip #gsize2{font-size:13px;line-height:15px}#tabs canvas{width:44px;height:27px}#gsize2{width:46px}#gsize2 .ic{width:36px!important;height:24px!important}#gsize2 s{display:none}.line{padding:0 4px}.acts .b{width:44px}.line .acts .b span{font-size:13px}.acts .red{width:50px}.acts{gap:1px;padding-left:4px}.opts .b{width:60px}.opts .op{width:104px}#gpanel{gap:4px}.step{gap:1px;width:142px}.step .lb{width:auto}.step .lb .ic{display:none}.step button{width:44px}#gpanel .red{width:60px}.demo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){#strip #tabs button{font-size:11px}}
 /* ホーム画面から開いたとき、画面のふちの丸い所や下の線をよける */
 #ui{--dock:calc(124px + env(safe-area-inset-bottom,0px));padding-top:env(safe-area-inset-top,0px)}
 #top{padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px))}
-#back{bottom:calc(12px + env(safe-area-inset-bottom,0px))}#wxpop{margin-top:env(safe-area-inset-top,0px)}.watch #wxpop{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
-@media(max-width:500px){.bar .b{margin:2px 1px;width:calc((100% - 106px) / 6)}.bar .b span,.dn em{font-size:11px}.dn{width:72px}}
+#back{bottom:calc(12px + env(safe-area-inset-bottom,0px))}.pop{margin-top:env(safe-area-inset-top,0px)}.watch .pop{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+@media(max-width:500px){.bar .b{margin:2px 1px;width:calc((100% - 36px) / 7)}.bar .b span{font-size:11px}}
 .po{display:none}
 /* スマホ(たてで幅500まで、横で高さ480まで)だけのならべ方。.ph は小さい画面、.yoko はその横向き。iPad では使わない
    上は1段だけにして、昼と夜・天気・写真はメニューに入れる。下はタブだけにたためて、庭を広く見せる */
@@ -135,8 +134,8 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 /* 横: 高さが足りないので、置いた物の欄は1段にまとめる */
 .yoko .line{height:70px}.yoko #cards .b,.yoko .opts,.yoko .opts .b,.yoko .acts .b{height:64px}.yoko #dock::after{height:70px}
 .yoko #dock.one{display:flex}.yoko .one #strip{height:auto;flex:none;padding-right:8px}.yoko .one #info{padding:0 4px}.yoko .one .line{flex:1 1 0;padding-left:4px}
-.ph #back{right:calc(8px + var(--r));bottom:calc(8px + var(--b));width:auto}.ph #back .b span,.ph #back .dn em{font-size:13px}.ph #back .b{width:56px}
-.ph #wxpop,.ph.watch #wxpop{left:calc(6px + var(--l));right:calc(6px + var(--r));top:auto;bottom:calc(56px + var(--b));margin:0;width:auto;height:auto;flex-wrap:wrap;justify-content:center;padding:6px;gap:2px}.ph.watch #wxpop{bottom:calc(76px + var(--b))}.ph #wxpop .b{width:76px;height:60px;gap:2px}.ph #wxpop .b span{font-size:13px}
+.ph #back{right:calc(8px + var(--r));bottom:calc(8px + var(--b));width:auto}.ph #back .b span{font-size:13px}.ph #back .b{width:56px}
+.ph .pop,.ph.watch .pop{left:calc(6px + var(--l));right:calc(6px + var(--r));top:auto;bottom:calc(56px + var(--b));margin:0;width:auto;height:auto;flex-wrap:wrap;justify-content:center;padding:6px;gap:2px}.ph.watch .pop{bottom:calc(76px + var(--b))}.ph .pop .b{width:76px;height:60px;gap:2px}.ph .pop .b span{font-size:13px}
 .ph #toast{top:64px;font-size:15px;padding:6px 12px}
 /* 指で動かしている間は、下の欄をかくして庭を見せる */
 .ph.drag #dock,.ph.drag #zoom{visibility:hidden}
@@ -155,7 +154,7 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 <div id="ui">
   <div id="top">
     <div id="sign"><button id="name" aria-label="宿の名前を変える">ぽかぽかの宿</button><span id="state" role="status"></span></div>
-    <div class="bar"><button class="b" id="undo" aria-label="もどす"><i data-ic="undo"></i><span>もどす</span></button><button class="b" id="redo" aria-label="やり直す"><i data-ic="redo"></i><span>やり直す</span></button><i class="gap"></i><button class="dn" id="night"><span><i data-ic="day"></i><em>昼</em></span><span><i data-ic="nite"></i><em>夜</em></span></button><button class="b" id="wx" aria-label="天気"></button><i class="gap"></i><button class="b" id="camera" aria-label="写真"><i data-ic="camera"></i><span>写真</span></button><button class="b" id="watch" aria-label="ながめる"><i data-ic="watch"></i><span>ながめる</span></button><button class="b" id="more" aria-label="メニュー"><i data-ic="menu"></i><span>メニュー</span></button></div>
+    <div class="bar"><button class="b" id="undo" aria-label="もどす"><i data-ic="undo"></i><span>もどす</span></button><button class="b" id="redo" aria-label="やり直す"><i data-ic="redo"></i><span>やり直す</span></button><i class="gap"></i><button class="b" id="night" aria-label="時間"></button><button class="b" id="wx" aria-label="天気"></button><i class="gap"></i><button class="b" id="camera" aria-label="写真"><i data-ic="camera"></i><span>写真</span></button><button class="b" id="watch" aria-label="ながめる"><i data-ic="watch"></i><span>ながめる</span></button><button class="b" id="more" aria-label="メニュー"><i data-ic="menu"></i><span>メニュー</span></button></div>
   </div>
   <div id="mid"><div id="zoom"><button id="zin" aria-label="大きく見る"><i data-ic="plus"></i></button><button id="zout" aria-label="小さく見る"><i data-ic="minus"></i></button></div></div>
   <div id="dock">
@@ -165,10 +164,10 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
     <div id="gpanel" class="line" hidden><div class="step"><i class="lb"><i data-ic="gw"></i>横</i><button data-g="w" data-v="-1" aria-label="横をへらす"><i data-ic="minus"></i></button><b id="gw">16</b><button data-g="w" data-v="1" aria-label="横をふやす"><i data-ic="plus"></i></button></div><div class="step"><i class="lb"><i data-ic="gd"></i>たて</i><button data-g="d" data-v="-1" aria-label="たてをへらす"><i data-ic="minus"></i></button><b id="gd">16</b><button data-g="d" data-v="1" aria-label="たてをふやす"><i data-ic="plus"></i></button></div><button class="b red" id="gdone" aria-label="決定"><i data-ic="check"></i><span>決定</span></button></div>
   </div>
 </div>
-<div id="back"><button class="dn" id="night2"><span><i data-ic="day"></i><em>昼</em></span><span><i data-ic="nite"></i><em>夜</em></span></button><button class="b" id="wx2" aria-label="天気"></button><button class="b" id="camera2" aria-label="写真"><i data-ic="camera"></i><span>写真</span></button><button class="b red" id="make"><i><i data-ic="hammer"></i></i><span>作る</span></button></div>
-<div id="wxpop" role="group" aria-label="天気を選ぶ" hidden></div>
+<div id="back"><button class="b" id="night2" aria-label="時間"></button><button class="b" id="wx2" aria-label="天気"></button><button class="b" id="camera2" aria-label="写真"><i data-ic="camera"></i><span>写真</span></button><button class="b red" id="make"><i><i data-ic="hammer"></i></i><span>作る</span></button></div>
+<div id="wxpop" class="pop" role="group" aria-label="天気を選ぶ" hidden></div><div id="tokipop" class="pop" role="group" aria-label="時間を選ぶ" hidden></div>
 <div id="toast" role="status" hidden></div>
-<dialog id="menu" aria-label="メニュー"><div class="grid"><button class="b" id="house"><i><i data-ic="house"></i></i><span>宿を選ぶ</span></button><button class="b" id="help"><i><i data-ic="book"></i></i><span>遊び方</span></button><button class="b" id="grid" aria-pressed="true"><i><i data-ic="grid"></i></i><span>マス目</span></button><button class="b" id="sound" aria-pressed="false"><i><i data-ic="mute"></i></i><span>音</span></button><button class="b" id="move"><i><i data-ic="move"></i></i><span>宿のひかえ</span></button><button class="b po" data-go="night"><i><i data-ic="nite"></i></i><span>昼と夜</span></button><button class="b po" data-go="wx"><i><i data-ic="day"></i></i><span>天気</span></button><button class="b po" data-go="camera"><i><i data-ic="camera"></i></i><span>写真</span></button><button class="b close" aria-label="とじる"><i data-ic="cross"></i></button></div></dialog>
+<dialog id="menu" aria-label="メニュー"><div class="grid"><button class="b" id="house"><i><i data-ic="house"></i></i><span>宿を選ぶ</span></button><button class="b" id="help"><i><i data-ic="book"></i></i><span>遊び方</span></button><button class="b" id="grid" aria-pressed="true"><i><i data-ic="grid"></i></i><span>マス目</span></button><button class="b" id="sound" aria-pressed="false"><i><i data-ic="mute"></i></i><span>音</span></button><button class="b" id="move"><i><i data-ic="move"></i></i><span>宿のひかえ</span></button><button class="b po" data-go="night"><i><i data-ic="nite"></i></i><span>時間</span></button><button class="b po" data-go="wx"><i><i data-ic="day"></i></i><span>天気</span></button><button class="b po" data-go="camera"><i><i data-ic="camera"></i></i><span>写真</span></button><button class="b close" aria-label="とじる"><i data-ic="cross"></i></button></div></dialog>
 <dialog id="moveBox" aria-label="宿のひっこし"><h2>宿のひっこしと、ひかえ</h2><div class="two"><button class="b" id="fileOut"><i><i data-ic="fileout"></i></i><span>ファイルにほぞん</span></button><button class="b" id="fileIn"><i><i data-ic="filein"></i></i><span>ファイルを開く</span></button></div><input type="file" id="file" accept=".txt,text/plain" hidden><p id="moveMsg" role="status"></p><p class="sm">コードでもうつせます。前の方でコピーして、新しい方のわくにはりつけます。</p><textarea id="code" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここにコードをはりつける" aria-label="宿のコード"></textarea><div class="row"><button id="moveCopy">コードをコピー</button><button id="moveIn">コードを読みこむ</button><button class="b close" aria-label="とじる" style="width:56px;margin-left:auto"><i data-ic="cross"></i></button></div></dialog>
 <dialog id="rename" aria-label="宿の名前"><form id="nameForm"><h2>宿の名前</h2><input id="nameIn" maxlength="14" autocomplete="off" aria-label="宿の名前"><div class="row"><button class="main" type="submit">決定</button><button class="close" type="button">やめる</button></div></form></dialog>
 <dialog id="inns" aria-label="宿を選ぶ"><ul id="innList"></ul><div class="row end"><button id="newEmpty" class="main">何もない庭から</button><button id="newSample">見本から</button><button class="b close" aria-label="とじる" style="width:56px;margin-left:auto"><i data-ic="cross"></i></button></div></dialog>
