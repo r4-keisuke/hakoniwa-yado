@@ -444,6 +444,8 @@ for (const [w, h] of [[375, 553], [390, 664], [430, 932], [320, 460], [667, 331]
   // タブをかえる絵や、べつの宿の小さな絵を作っても、向きはそのまま
   { g.mawasu(); const m = g.muki, s1 = g.snap(); q.click('#more'); q.click('#house'); ok(g.muki === m && g.snap() === s1, '宿の一らんを開いても、向きはそのまま'); ok(!q.errors.length && !q.leaks().length, '見る向きのまちがいなし ' + q.errors.slice(0, 1) + q.leaks()); }
 }
+// 置けない所で「置く」をおした後も、色をえらべる
+{ const e = start(), h = e.game; h.loadInn({ name: 'o', gw: 12, gd: 10, floor: 'g'.repeat(120), objs: JSON.stringify([{ t: 'bath', x: 4, y: 3, w: 4, d: 4, r: 0, c: 0, rim: 'tile', round: 0 }]) }); e.choose('岩'); e.tap(e.at(6, 5)); ok(!h.ghost.ok, '重なる所'); e.click('[data-part="c"]'); e.click('[data-act="oku"]'); ok(!e.$('panel').querySelector('[data-v]') && h.sel, 'ことわられたら、色の一らんはとじる'); e.click('[data-part="c"]'); e.click('[data-v="2"]'); ok(h.sel.c && !e.errors.length, 'もう一度開いて、色をえらべる ' + e.errors); }
 // でたらめに遊んでも、物が重なったり止まったりしない
 for (const [w, h] of [[1180, 600], [820, 1000], [390, 700], [667, 331]]) {
   const q = start({ w, h }), R = Math.random, seen = l => [...l].filter(e => !e.closest('[hidden]')); 
