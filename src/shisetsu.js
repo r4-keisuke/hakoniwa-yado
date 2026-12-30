@@ -114,9 +114,9 @@ const LAY = {
 };
 const plans = new Map(), dim0 = o => o.r % 2 ? [o.d, o.w] : [o.w, o.d];     // dim0: 回す前の、はばとおくゆき
 function shiPlan(o) {
-  const [w, d] = dim0(o), key = [o.k, w, d, o.r].join(); let P = plans.get(key); if (P) return P;
-  const S0 = SHI[o.k], near = o.r > 1, mir = o.r === 1 || o.r === 2, X = x => mir ? w - 1 - x : x, sr = mir ? 3 : 1, pc = [], hito = [], seats = []; let n = 0;
-  const put = (name, x, y, r = 0, low = false, ex) => { pc.push({ name, x: X(x), y, r, low, ex, n: n++ }); const u = USE[name]; if (!u) return; const [i, j, z, f, pose] = u, c = r === 0 ? [i, j] : r === 1 ? [j, 15 - i] : r === 2 ? [15 - i, 15 - j] : [15 - j, i], g = [[0, 1], [1, 0], [0, -1], [-1, 0]][r]; const m = OPEN[name] ? 0 : LONG[name] ? 2 : 1; seats.push({ i: X(x) * Q + c[0], j: y * Q + c[1], z, f: (f + r) % 4, pose, x: X(x) + g[0] * m, y: y + g[1] * m }); }, man = (x, y) => hito.push({ i: X(x) * Q + 8, j: y * Q + 2, f: 0 });
+  const [w, d] = dim0(o), key = [o.k, w, d, o.r, muki].join(); let P = plans.get(key); if (P) return P;
+  const S0 = SHI[o.k], near = o.r > 1, r0 = (o.r + 4 - muki) % 4, mir = r0 === 1 || r0 === 2, yoko = mir !== (o.r === 1 || o.r === 2), X = x => mir ? w - 1 - x : x, sr = mir ? 3 : 1, pc = [], hito = [], seats = []; let n = 0;
+  const put = (name, x, y, r = 0, low = false, ex) => { pc.push({ name, x: X(x), y, r, low: low || r === sr && yoko, ex, n: n++ }); const u = USE[name]; if (!u) return; const [i, j, z, f, pose] = u, c = r === 0 ? [i, j] : r === 1 ? [j, 15 - i] : r === 2 ? [15 - i, 15 - j] : [15 - j, i], g = [[0, 1], [1, 0], [0, -1], [-1, 0]][r]; const m = OPEN[name] ? 0 : LONG[name] ? 2 : 1; seats.push({ i: X(x) * Q + c[0], j: y * Q + c[1], z, f: (f + r) % 4, pose, x: X(x) + g[0] * m, y: y + g[1] * m }); }, man = (x, y) => hito.push({ i: X(x) * Q + 8, j: y * Q + 2, f: 0 });
   if (o.k === 'uke') {                                // 台は横いっぱい。広いと、かべのたな、待つ所、はち植えがふえる
     const c = d > 2 ? 1 : 0; for (let x = 0; x < w; x++) { if (c) put('ura', x, 0, 0, near, x === w >> 1); const man = w < 4 ? x === w >> 1 : x % 3 === 1; put('dai', x, c, 0, man); if (man) hito.push({ i: X(x) * Q + 8, j: c * Q + 2, f: 0 }); if (w < 4 || x % 3 !== 2) seats.push({ i: X(x) * Q + 8, j: c * Q + 23, z: 0, f: 2, pose: 'walk', x: X(x), y: c + 1 }); }
     if (w > 3 && d > 4) { put('matsu1', 0, c + 2, sr); for (let y = c + 3; y < d - 1; y++) put('endai', 0, y, sr); for (let y = c + 4; y < d - 1; y += 3) for (let x = 2; x < w - 1; x++) put('endai', x, y); }
