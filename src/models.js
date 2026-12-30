@@ -139,10 +139,12 @@ function sideCells(o, s) { const a = doorAt(o, s); return [a, a + 1].map(t => s 
 const NORENJI = [['..#..#...', '..#..####', '.##.##..#', '.#.#.#..#', '.##..#..#', '.#...#..#', '.#.#.####', '..#..#...', '....##...'],
   ['.###########.', '.#....#....#.', '.#....#....#.', '.###########.', '.#....#....#.', '.#....#....#.', '.###########.', '......#......', '#############', '.....#.....#.', '...##.....##.', '###.....##...'],
   ['.....#.......', '.....#.......', '....#........', '#############', '...#.....#...', '...#.....#...', '..#.....#....', '..###..#.....', '.....##......', '...##..##....', '###......###.']];
+// 手前の低いかべ。高い「部屋のかべ」の、板をはった下のほうと同じ高さと色にして、つなげても1つに見えるようにする
+const LOW = 11, itaCol = (u, k) => k === LOW - 1 ? '#a86a40' : k < 2 || k === LOW - 2 ? '#8a5638' : u % 4 === 0 ? '#b97a45' : '#d99e60';
 function roomVox(o) {
   const v = new Vox(o.w, o.d, 0, 56), W = o.w * Q, D = o.d * Q, a = wallFn(o.wall, W), b = wallFn(o.wall, D), doors = doorsOf(o).map(s => [s, doorAt(o, s) * Q]), inDoor = (side, u) => doors.some(([s, d0]) => side === s && u >= d0 && u < d0 + 32);
   for (let k = 0; k < WH; k++) for (let t = 1; t < 4; t++) { for (let i = -3; i < W; i++) if (!inDoor(2, i)) v.set(i, -t, k, t === 3 ? '#8a5638' : a(Math.max(0, i), k)); for (let j = 0; j < D; j++) if (!inDoor(3, j)) v.set(-t, j, k, t === 3 ? '#8a5638' : b(D - 1 - j, k)); }
-  for (let k = 0; k < 5; k++) for (let t = 0; t < 3; t++) { const c = k === 4 ? '#a86a40' : '#8a5638'; for (let i = -3; i < W + 3; i++) if (!inDoor(0, i)) v.set(i, D + t, k, c); for (let j = -3; j < D; j++) if (!inDoor(1, j)) v.set(W + t, j, k, c); }
+  for (let k = 0; k < LOW; k++) for (let t = 0; t < 3; t++) { for (let i = -3; i < W + 3; i++) if (!inDoor(0, i)) v.set(i, D + t, k, itaCol(i + 16, k)); for (let j = -3; j < D; j++) if (!inDoor(1, j)) v.set(W + t, j, k, itaCol(j + 16, k)); }
   doors.forEach(([s, d0], n) => {                    // 入口ののれん。もう1つの出口は、字のない、しまののれん
   const put = (u, t, k, c) => s === 0 ? v.set(u, D + t, k, c) : s === 1 ? v.set(W + t, u, k, c) : s === 2 ? v.set(u, -1 - t, k, c) : v.set(-1 - t, u, k, c), col = ['#e8503a', '#2f6fc4', '#7a4fb0', '#2f9468'][o.c || 0];
   for (let k = 0; k < 40; k++) for (let t = 0; t < 3; t++) { for (const u of [d0 - 2, d0 - 1, d0 + 32, d0 + 33]) put(u, t, k, '#8a5638'); if (k > 36) for (let u = d0 - 4; u < d0 + 36; u++) put(u, t, k, '#6d4230'); }
@@ -267,7 +269,7 @@ const ITEMS = {
   shiba: { cat: 'niwa', name: 'つつじ', w: 1, d: 1, see: 1, n: 1, say: ['いいかおり'], cols: 3, make(v, c) { const p = ['#ff6fa0', '#ffffff', '#ffb03a'][c]; [[5, 5, 5], [11, 6, 5.5], [8, 11, 5.5]].forEach(([i, j, r], n) => v.ball(i, j, 3, r, (a, b, k) => k > 3 && hash(a >> 1, b >> 1, k >> 1) > .7 ? p : hash(a, b, k) > .6 ? '#6db84d' : '#4f9a3e', r)); } },
   iwa: { cat: 'niwa', name: '庭石', w: 1, d: 1, cols: 1, make(v) { v.ball(7, 7, 4, 6.5, M.rock(0), 8); v.ball(12, 12, 1, 3.4, M.rock(1)); v.ball(4, 12, 1, 3, M.moss, 2.4); } },
   toro: { cat: 'niwa', name: '灯ろう', w: 1, d: 1, cols: 1, lamp: [[7, 7]], make(v) { lantern(v, 8, 8); } },
-  cho: { cat: 'niwa', name: 'ちょうちん', w: 1, d: 1, cols: 3, lamp: [[11, 8]], make(v, c) { v.box(2, 7, 0, 2, 2, 40, '#6d4230'); v.box(2, 7, 38, 11, 2, 2, '#6d4230'); const p = ['#ff6a4a', '#fff0b8', '#ffa23a'][c]; v.box(10, 7, 35, 2, 2, 3, '#3b2447'); v.ball(10.5, 7.5, 28, 5, (i, j, k) => k % 3 === 0 ? lighter(p, -.12) : p, 7, F.lit); v.box(9, 6, 34, 4, 4, 1, '#3b2447'); v.box(9, 6, 20, 4, 4, 1, '#3b2447'); } },
+  cho: { cat: 'niwa', mawaru: 1, name: 'ちょうちん', w: 1, d: 1, cols: 3, lamp: [[11, 8]], make(v, c) { v.box(2, 7, 0, 2, 2, 40, '#6d4230'); v.box(2, 7, 38, 11, 2, 2, '#6d4230'); const p = ['#ff6a4a', '#fff0b8', '#ffa23a'][c]; v.box(10, 7, 35, 2, 2, 3, '#3b2447'); v.ball(10.5, 7.5, 28, 5, (i, j, k) => k % 3 === 0 ? lighter(p, -.12) : p, 7, F.lit); v.box(9, 6, 34, 4, 4, 1, '#3b2447'); v.box(9, 6, 20, 4, 4, 1, '#3b2447'); } },
 };
 // ---- 建物: 大きさ、階、屋根の色、入口の向きを自由に ----
 // rは入口の向き(0 手前 1 右手前 2 右奥 3 左奥)。どのかべも同じ粒の積み方で作る
@@ -323,14 +325,19 @@ function houseVox(o) {
   if (log) { const ci = W >> 2, cj = D >> 2; v.box(ci, cj, top, 6, 6, rise + 8, (i, j, k) => k % 4 === 0 ? '#8f4a30' : '#c4704a'); v.box(ci - 1, cj - 1, top + rise + 7, 8, 8, 2, '#8d8f9e'); v.clear(ci + 1, cj + 1, top + rise + 6, 4, 4, 3); }
   return v;
 }
-const FLOORS = {                                      // (i,j)は庭ぜんたいでの粒の位置
-  g: { name: 'しばふ', f: (i, j) => { const n = hash(i >> 1, j >> 1); return n > .95 ? '#c9ee84' : n < .06 ? '#6db84d' : hash(i >> 4, j >> 4, 5) > .5 ? '#8fd163' : '#89cb5e'; } },
+const FLOORS = {                                      // (i,j)は庭ぜんたいでの粒の位置。前の半分は庭むき、後ろは部屋の中むき。yu:0 は、おふろ場ではえらべない。naka は、かべの外がわにはみ出してかかない
+  g: { name: 'しばふ', yu: 0, f: (i, j) => { const n = hash(i >> 1, j >> 1); return n > .95 ? '#c9ee84' : n < .06 ? '#6db84d' : hash(i >> 4, j >> 4, 5) > .5 ? '#8fd163' : '#89cb5e'; } },
+  o: { name: 'こけ', yu: 0, f: (i, j) => { const r = j >> 3, x = (i + r % 2 * 5) % 10, y = j % 8, e = Math.hypot(x - 4.5, (y - 3.5) * 1.2); return e > 4.6 ? '#2f6b3a' : y < 3 && x > 2 && x < 6 ? '#7cc05e' : hash(i, j, 7) > .8 ? '#5aa04c' : '#468a42'; } },
   s: { name: '石だたみ', f: (i, j) => { const r = j >> 3, x = (i + r % 2 * 8) % 16; return x === 0 || j % 8 === 0 ? '#a7a6ac' : hash((i + r % 2 * 8) >> 4, r) > .6 ? '#dcd9d2' : '#cfcdca'; } },
   j: { name: '玉じゃり', f: (i, j) => { const n = hash(i >> 1, j >> 1, 2); return n > .75 ? '#ffffff' : n < .22 ? '#c9c2b4' : '#ece6d8'; } },
-  w: { name: '木の板', f: (i, j) => j % 8 === 0 ? '#a86a40' : (i + (j >> 3) * 11) % 32 === 0 ? '#b97a45' : hash(i >> 3, j) > .85 ? '#d99e60' : '#e2aa6c' },
-  t: { name: 'タイル', f: (i, j) => i % 8 === 0 || j % 8 === 0 ? '#a9c6da' : ((i >> 3) + (j >> 3)) % 2 ? '#f4faff' : '#d2e9f6' },
   k: { name: '黒い石', f: (i, j) => i % 16 === 0 || j % 16 === 0 ? '#5a5470' : hash(i, j) > .92 ? '#a19bb5' : '#857f9b' },
-  o: { name: 'こけ', f: (i, j) => { const r = j >> 3, x = (i + r % 2 * 5) % 10, y = j % 8, e = Math.hypot(x - 4.5, (y - 3.5) * 1.2); return e > 4.6 ? '#2f6b3a' : y < 3 && x > 2 && x < 6 ? '#7cc05e' : hash(i, j, 7) > .8 ? '#5aa04c' : '#468a42'; } },
+  t: { name: 'タイル', f: (i, j) => i % 8 === 0 || j % 8 === 0 ? '#a9c6da' : ((i >> 3) + (j >> 3)) % 2 ? '#f4faff' : '#d2e9f6' },
+  w: { name: '木の板', f: (i, j) => j % 8 === 0 ? '#a86a40' : (i + (j >> 3) * 11) % 32 === 0 ? '#b97a45' : hash(i >> 3, j) > .85 ? '#d99e60' : '#e2aa6c' },
+  h: { name: '明るい木', naka: 1, f: (i, j) => j % 8 === 0 ? '#dcb478' : (i + (j >> 3) * 13) % 32 === 0 ? '#e2bd84' : hash(i >> 3, j, 4) > .82 ? '#efd29a' : '#f7dfae' },
+  b: { name: '茶色い木', naka: 1, f: (i, j) => j % 8 === 0 ? '#6f4630' : (i + (j >> 3) * 11) % 32 === 0 ? '#7a4e35' : hash(i >> 3, j, 6) > .84 ? '#97634a' : '#a5704f' },
+  m: { name: 'たたみ', naka: 1, f: (i, j) => j % 16 === 0 || j % 16 === 15 ? '#6f9a5c' : (i + (j >> 4) % 2 * 16) % 32 === 0 ? '#b6c37e' : (i + j * 2) % 5 === 0 ? '#e4eab4' : '#d6de9e' },
+  r: { name: '赤じゅうたん', naka: 1, yu: 0, f: (i, j) => { const e = Math.abs(i % 16 - 8) + Math.abs(j % 16 - 8); return e < 2 ? '#ffd98a' : e === 8 ? '#e5735c' : hash(i, j, 8) > .8 ? '#c84a40' : '#d2554a'; } },
+  a: { name: '青じゅうたん', naka: 1, yu: 0, f: (i, j) => { const e = Math.abs(i % 16 - 8) + Math.abs(j % 16 - 8); return e < 2 ? '#fff0c4' : e === 8 ? '#7fa6dc' : hash(i, j, 9) > .8 ? '#4f7cc0' : '#5b89cc'; } },
 };
 // ---- つなげて置くかべ: 1マスに1つ。となりとのつながり方 m で形が決まる ----
 // m は右・左・手前・おくの順の4けた。0 何もない、1 ちがう物につく(はしの柱を立てる)、2 同じかべが続く
@@ -341,7 +348,7 @@ const KABE = [
   { name: 'タイルのかべ', col: '#74b7e8', h: 20, t: 2.6, f: (u, k) => k < 3 ? '#8fb4d2' : k > 17 ? '#4a8fc8' : u % 4 === 0 || (k - 3) % 4 === 0 ? '#c3d8e8' : k > 9 && k < 14 ? '#74b7e8' : '#ffffff', cap: d => d < 3.6 ? 20 : 0, roof: u => u % 4 === 0 ? '#c3d8e8' : '#ffffff' },
   { name: '竹の目かくし', col: '#dcc060', h: 29, t: 3.6, f: (u, k, d) => { const n = u >> 2, top = 26 + (n * 5 + 1) % 3; return (k === 6 || k === 7 || k === 20 || k === 21) && d > 2 && d < 3.6 ? '#6d4230' : k > top || d > 1.6 || u % 4 === 3 && d > .6 ? null : (k + n * 3) % 10 === 0 ? '#a88a34' : u % 4 === 1 ? '#e8cf74' : u % 4 === 3 ? '#b99b42' : '#dcc060'; } },
   // 部屋のかべと戸: ぐるりとかこむと、中が部屋になる。おくのかべ(hi)は高く、手前は中が見えるように低い
-  { name: '部屋のかべ', col: '#f3e2bf', h: 6, up: 32, t: 2.6, f: (u, k, d, h) => h < 9 ? (k === h - 1 ? '#a86a40' : '#8a5638') : k < 2 || k === 12 || k === 13 || k > h - 3 ? '#8a5638' : k < 12 ? (u % 4 === 0 ? '#b97a45' : '#d99e60') : hash(u >> 1, k >> 1) > .92 ? '#f6e8c8' : '#fff6e4', post: '#8a5638' },
+  { name: '部屋のかべ', col: '#f3e2bf', h: LOW, up: 32, t: 2.6, f: (u, k, d, h) => h === LOW ? itaCol(u, k) : k < 2 || k === LOW - 2 || k === LOW - 1 || k > h - 3 ? '#8a5638' : k < LOW ? (u % 4 === 0 ? '#b97a45' : '#d99e60') : hash(u >> 1, k >> 1) > .92 ? '#f6e8c8' : '#fff6e4', post: '#8a5638' },
   { name: '部屋の戸', col: '#4f6488', h: 32, t: 2 },
 ];
 const HEYA = 5, TO = 6, isHeya = o => o.t === 'kabe' && o.c >= HEYA;
@@ -349,28 +356,30 @@ function doorVox(v, go) {                             // 戸: 柱とかもいと
   const y = !(go[0] || go[1]) && (go[2] || go[3]), put = (u, p, k, c) => y ? v.set(p, u, k, c) : v.set(u, p, k, c);
   for (let u = 0; u < Q; u++) for (let p = 5; p < 11; p++) { put(u, p, 0, '#a86a40'); if (p < 6 || p > 9) continue; for (let k = 1; k < 32; k++) if (u < 2 || u > 13) put(u, p, k, '#8a5638'); else if (k > 28) put(u, p, k, '#6d4230'); else if (k > 19 && (p === 7 || p === 8) && (u !== 7 || k > 26)) put(u, p, k, k === 20 ? '#3d5078' : k === 24 && u > 2 && u < 13 ? '#dfe8f7' : '#4f6fa6'); }
 }
-function kabeVox(c, cells, w = 1, dd = 1, hi = 0) {
+// m は4つの向きのつながり。0 なし、1 ほかの物、2 同じかべ、3 同じかべで高さがちがう。tsugi は、おふろ場のかべの線まで、はんマスぶん曲げてつなぐ所
+function kabeVox(c, cells, w = 1, dd = 1, hi = 0, tsugi = '') {
   const K = KABE[c], KH = hi && K.up || K.h, v = new Vox(w, dd, 0, 40), C = 7.5;
   for (const [x, y, m] of cells) {
     const go = [...String(m).padStart(4, '0')].map(Number), n = go.filter(Boolean).length; if (c === TO) { doorVox(v, go); continue; } const arm = go.map(q => q > 0); if (!n) arm[0] = arm[1] = true; else if (n === 1) arm[go.findIndex(Boolean) ^ 1] = true;     // はしのかべは、マスのはしまでのばす
-    const far = go.map((q, e) => q === 2 ? 6 : arm[e] && !q ? -1 : 0);
+    const low = go.map(q => q === 3 && hi), far = go.map((q, e) => q > 1 ? 6 : arm[e] && !q ? -1 : 0);
     for (let j = -6; j < 22; j++) for (let i = -6; i < 22; i++) {
-      const di = Math.abs(i - C), dj = Math.abs(j - C); let d = Math.max(di, dj), al = di >= dj ? 0 : 1, out = d < 8 ? 0 : 1; const base = d <= 5.6;
-      if (!base) d = 99; for (let e = 0; e < 4; e++) { if (!arm[e]) continue; const s = e % 2 ? -1 : 1, a = e < 2 ? (i - C) * s : (j - C) * s, b = e < 2 ? dj : di; if (a > 0 && a <= 8 + far[e] && b < d) { d = b; al = e < 2 ? 0 : 1; } }
-      if (d > 5.6 || out && cells.length > 1) continue; const u = ((al ? j : i) + 16) % 16, fl = out ? F.seam : 0; let end = false; for (let e = 0; e < 4; e++) if (arm[e] && go[e] !== 2) { const s = e % 2 ? -1 : 1, a = e < 2 ? (i - C) * s : (j - C) * s; if (a > 6 + far[e]) end = true; }
-      if (d <= K.t + .4) for (let k = 0; k < KH; k++) v.set(x * Q + i, y * Q + j, k, K.post && (end || d === Math.max(di, dj) && di < 2 && dj < 2 && n > 0 && (arm[0] || arm[1]) && (arm[2] || arm[3])) && (KH > 8 || k < KH - 1) ? K.post : K.f(u, k, d, KH), fl);
+      const di = Math.abs(i - C), dj = Math.abs(j - C); let d = Math.max(di, dj), al = di >= dj ? 0 : 1, sita = false, out = d < 8 ? 0 : 1; const base = d <= 5.6;
+      if (!base) d = 99; for (let e = 0; e < 4; e++) { if (!arm[e]) continue; const s = e % 2 ? -1 : 1, a = e < 2 ? (i - C) * s : (j - C) * s, b = e < 2 ? dj : di; if (a > 0 && a <= 8 + far[e] && b < d && !(low[e] && a <= 3)) { d = b; al = e < 2 ? 0 : 1; sita = low[e]; } }
+      if (d > 5.6 || out && cells.length > 1) continue; const u = ((al ? j : i) + 16) % 16, fl = out ? F.seam : 0; let end = false; for (let e = 0; e < 4; e++) if (arm[e] && (go[e] < 2 || low[e])) { const s = e % 2 ? -1 : 1, a = e < 2 ? (i - C) * s : (j - C) * s; if (low[e] ? a > -4 && a <= 3 && !sita : a > 6 + far[e]) end = true; }
+      if (d <= K.t + .4) for (let k = 0, H = sita ? K.h : KH; k < H; k++) v.set(x * Q + i, y * Q + j, k, K.post && (end || d === Math.max(di, dj) && di < 2 && dj < 2 && n > 0 && (arm[0] || arm[1]) && (arm[2] || arm[3])) && (H !== LOW || k < H - 1) ? K.post : K.f(u, k, d, H), fl);
       const top = K.cap?.(d); if (top) for (let k = K.h; k <= top; k++) v.set(x * Q + i, y * Q + j, k, K.roof(u, d), fl);
     }
   }
+  const T = c === TO ? KABE[HEYA] : K, TH = c === TO ? 32 : KH; for (const g of tsugi ? tsugi.split('/') : []) { const [ax, m, a, b] = g.split('.').map(Number); for (let u = a; u <= b; u++) for (let p = -5; p < 6; p++) { const d = Math.abs(p + .5), put = (k, q) => ax ? v.set(m + p, u, k, q) : v.set(u, m + p, k, q); if (d <= T.t + .4) for (let k = 0; k < TH; k++) put(k, T.f(u + 16, k, d, TH)); const top = T.cap?.(d); if (top) for (let k = T.h; k <= top; k++) put(k, T.roof(u + 16, d)); } }
   return v;
 }
 const sized = o => o.t === 'bath' || o.t === 'room' || o.t === 'house' || o.t === 'shi';
 const dimOf = o => sized(o) ? [o.w, o.d] : o.r % 2 ? [ITEMS[o.t].d, ITEMS[o.t].w] : [ITEMS[o.t].w, ITEMS[o.t].d];
-const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c, o.ya && !o.naka ? 1 : 0].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.who || 0, o.d2 || 0, ...doorsOf(o).map(s => doorAt(o, s))].join() : o.t === 'kabe' ? ['k', o.c, o.m || 0, o.hi ? 1 : 0].join() : o.t === 'shi' ? ['s', o.k, o.w, o.d, o.r, o.whose || 0].join() : [o.t, o.r, o.c].join();
+const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c, o.ya && !o.naka ? 1 : 0].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.who || 0, o.d2 || 0, ...doorsOf(o).map(s => doorAt(o, s))].join() : o.t === 'kabe' ? ['k', o.c, o.m || 0, o.hi ? 1 : 0, o.tg || ''].join() : o.t === 'shi' ? ['s', o.k, o.w, o.d, o.r, o.whose || 0].join() : [o.t, o.r, o.c].join();
 const cache = new Map();
 // part: なし=ぜんぶ、-1=動かない所だけ、0から=動く所の何こま目
 function sprite(o, part) {
   const k = keyOf(o) + (part === undefined ? '' : '/' + part); let s = cache.get(k); if (s) return s; let v;
-  if (o.t === 'bath') v = bathVox(o); else if (o.t === 'room') v = roomVox(o); else if (o.t === 'house') v = houseVox(o); else if (o.t === 'shi') v = shiVox(o); else if (o.t === 'kabe') v = o.m === 'L' ? o.c === TO ? kabeVox(TO, [[0, 0, '1100']]) : kabeVox(o.c, [[0, 0, '2000'], [1, 0, '2200'], [2, 0, '0220'], [2, 1, '0002']], 3, 2, 1) : kabeVox(o.c, [[0, 0, o.m || 0]], 1, 1, o.hi); else { const it = ITEMS[o.t]; v = new Vox(it.w, it.d, o.r, 56); if (!(part >= 0)) it.make(v, o.c); if (it.move && !(part < 0)) it.move.make(v, o.c, part || 0); }
+  if (o.t === 'bath') v = bathVox(o); else if (o.t === 'room') v = roomVox(o); else if (o.t === 'house') v = houseVox(o); else if (o.t === 'shi') v = shiVox(o); else if (o.t === 'kabe') v = o.m === 'L' ? o.c === TO ? kabeVox(TO, [[0, 0, '1100']]) : kabeVox(o.c, [[0, 0, '2000'], [1, 0, '2200'], [2, 0, '0220'], [2, 1, '0002']], 3, 2, 1) : kabeVox(o.c, [[0, 0, o.m || 0]], 1, 1, o.hi, o.tg); else { const it = ITEMS[o.t]; v = new Vox(it.w, it.d, o.r, 56); if (!(part >= 0)) it.make(v, o.c); if (it.move && !(part < 0)) it.move.make(v, o.c, part || 0); }
   s = v.render(); if (o.t === 'kabe') s.flg.forEach((f, n) => { if (f & F.seam) s.col[n] = s.flg[n] = 0; }); if (cache.size > 400) cache.delete(cache.keys().next().value); cache.set(k, s); return s;
 }
