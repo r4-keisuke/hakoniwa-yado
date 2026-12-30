@@ -198,6 +198,13 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
   const d = follow([...ring(0, 0, 14, 12, '7,12'), shi('uke', 1, 1, 10, 10, 2), shi('kutsu', 11, 1, 2, 10, 1)], 300, 'sun', 20, 18); ok(fine(d), 'いっぱいにつめても、止まる人はいない');
   const e = follow([...ring(0, 0, 14, 12, '7,12'), ...[6, 7, 8].map(x => ({ t: 'iwa', x, y: 11, r: 0, c: 0 })), shi('rokka', 1, 1, 6, 4), { t: 'bath', x: 16, y: 4, w: 3, d: 4, r: 0, c: 0, rim: 'rock', round: 0 }], 200, 'sun', 20, 18); ok(!e.stop && !e.over && e.ord.every(l => !l.includes('rokka')) && e.left > 1, '戸の前がふさがっていたら、とばす');
   const f = follow([...ring(0, 0, 15, 12, '7,12'), ...[0, 1, 2, 3].map(r => shi('rokka', 1 + r % 2 * 7, 1 + (r >> 1) * 5, r % 2 ? 4 : 5, r % 2 ? 5 : 4, r))], 300, 'blizz', 20, 18); ok(fine({ ...f, left: 9 }) && f.ord.length > 2, 'ふぶきの日も、4つの向きのロッカーが使える');
+  // ゲーム場、休けい所、まんが部屋、食事の部屋、売店: お客さんが来て、しぐさをする
+  const asobi = ['geemu', 'yasumi', 'manga', 'shokuji', 'baiten']; ok(asobi.every(k => g.SHI[k]?.name.length <= 6) && new Set(KS.map(k => g.SHI[k].name)).size === KS.length, '設備の名前は6文字まで、同じ名前はない');
+  const tall = follow([...ring(0, 0, 24, 18, '12,18'), shi('geemu', 1, 1, 6, 6), shi('yasumi', 8, 1, 7, 6), shi('manga', 16, 1, 7, 7), shi('shokuji', 1, 8, 7, 6), shi('baiten', 16, 9, 6, 5)], 600, 'sun', 26, 22); ok(fine(tall) && asobi.every(k => tall.ord.some(l => l.includes(k))), 'あそぶ、休む、読む、食べる、買う 所を、みんなが使う');
+  const pose = new Set(); let bagged = 0; for (let i = 0; i < 9000; i++) { g.step(.1); for (const e of g.guests) { if (e.at && e.st === 'stay' && e.at.t === 'shi') pose.add(g.shiSeats(e.at)[e.spot].pose); if (e.bag) bagged++; } if (i % 40 === 0) g.render(); } ok(['asobu', 'utsu', 'ne', 'neyomu', 'yomu', 'yomus', 'tabe'].every(p => pose.has(p)) && bagged, 'ねころぶ、読む、食べる、ねらう しぐさが出る ' + [...pose].join());
+  for (const r of [1, 2, 3]) { const t = follow([...ring(0, 0, 24, 18, '12,18'), ...asobi.map((k, i) => { const z = r % 2 ? [5, 7] : [7, 5]; return shi(k, 1 + i % 3 * 8, 1 + (i / 3 | 0) * 9, ...z, r); })], 200, 'snow', 26, 22); ok(!t.stop && !t.over && !t.through && t.ord.length > 3, '向き ' + r + ' でも、使える'); }
+  // せまいおふろ場では、戸をふさがない広さで置く。置けたら、教える絵は消える
+  inn([{ t: 'room', x: 2, y: 2, w: 6, d: 6, r: 0, c: 0, wall: 0, f: 't' }, { t: 'bath', x: 3, y: 2, w: 4, d: 3, r: 0, c: 0, rim: 'hinoki', round: 0 }]); q.click('[data-cat="naka"]'); q.card('フロント'); ok(g.away, '教える絵が出る'); q.card('ロッカー'); { const o = has('rokka')[0], N = g.nav(), door = g.S.objs.find(e => e.t === 'room'); ok(o && !g.away, '置けたら、絵は消える'); const blk = new Set(g.shiBlk(o).map(([x, y]) => (o.x + x - o.x) + ',' + y)); ok(g.sits(o, g.S.objs) && N.blk && door && blk.size > 0 && o.w * o.d < 16, 'せまい所では、小さく置く ' + o.w + '×' + o.d); }
   ok(!q.errors.length, '設備で、エラーが出ない');
 }
 
