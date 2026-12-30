@@ -79,9 +79,23 @@ const objAt = (x, y, room) => S.objs.find(o => isRoom(o) === !!room && (r => x >
 // 歩ける所の地図。物が変わったときだけ作り直す
 let nav = null;
 const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// 部屋のかべと戸でぐるりとかこまれた所を、1つずつ番号をつけて返す。保存はしないで、そのたびに調べる。
+// 外から8方向に広がって、とどかない所のうち、部屋のかべにふれている所が部屋。建物やおふろ場は、かべのかわりになる
+const AROUND = [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => [x, y])).filter(q => q[0] || q[1]);
+function indoors() {
+  const n = GW * GD, ins = new Int32Array(n), bar = new Uint8Array(n); if (!S.objs.some(isHeya)) return ins;
+  for (const o of S.objs) if (isHeya(o) || isHouse(o) || isRoom(o)) { const [a, b, c, d] = rectOf(o); for (let y = b; y < d; y++) for (let x = a; x < c; x++) bar[y * GW + x] = isHeya(o) ? 2 : bar[y * GW + x] || 1; }
+  const spread = (l, id) => { let touch = false; const got = []; while (l.length) { const c = l.pop(), cx = c % GW, cy = c / GW | 0; got.push(c); for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) { const x = cx + dx, y = cy + dy, e = y * GW + x; if (!inside(x, y)) continue; if (bar[e] === 2) touch = true; if (bar[e] || ins[e]) continue; ins[e] = id; l.push(e); } } return [touch, got]; };
+  const edge = []; for (let e = 0; e < n; e++) { const x = e % GW, y = e / GW | 0; if (!bar[e] && (!x || !y || x === GW - 1 || y === GD - 1)) { ins[e] = -1; edge.push(e); } } spread(edge, -1);
+  let id = 0; for (let e = 0; e < n; e++) if (!bar[e] && !ins[e]) { ins[e] = ++id; const [touch, got] = spread([e], id); if (!touch) for (const c of got) ins[c] = -1; }
+  for (const o of S.objs) if (isHouse(o)) { const [a, b, c, d] = rectOf(o); let v = 0; for (let y = b - 1; y <= d && v >= 0; y++) for (let x = a - 1; x <= c; x++) if (inside(x, y)) { const q = ins[y * GW + x]; if (q < 0) { v = -1; break; } v = v || q; } if (v > 0) for (let y = b; y < d; y++) for (let x = a; x < c; x++) ins[y * GW + x] = v; }   // まわりがぜんぶ部屋なら、その建物も部屋の中
+  for (let e = 0; e < n; e++) if (ins[e] < 0) ins[e] = 0; return ins;
+}
 function getNav() {
-  if (nav) return nav; const n = GW * GD, blk = new Uint8Array(n), rm = new Int32Array(n), door = new Uint8Array(n), front = new Uint8Array(n), caps = new Map(), kabe = new Uint8Array(n); nav = { kabe, blk, rm, door, front, caps, want: 0, gate: null };
-  for (const o of S.objs) { const [a, b, c, d] = rectOf(o), room = isRoom(o); if (!room && ITEMS[o.t]?.walk) continue; for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (room) rm[y * GW + x] = o.id; else { blk[y * GW + x] = 1; if (isKabe(o)) kabe[y * GW + x] = KABE[o.c].h + 5; } if (room) doorCells(o).forEach(([x, y, dx, dy], i) => { const m = 1 << DIR.findIndex(q => q[0] === dx && q[1] === dy); door[y * GW + x] |= m; if (o.d2 && i < 2) front[y * GW + x] |= m; }); }   // front は、出口が2つある部屋の表の入口。タオルすがたの人は通らない
+  if (nav) return nav; const n = GW * GD, blk = new Uint8Array(n), rm = new Int32Array(n), door = new Uint8Array(n), front = new Uint8Array(n), caps = new Map(), kabe = new Uint8Array(n); nav = { ins: indoors(), kabe, blk, rm, door, front, caps, want: 0, gate: null };
+  const ins = nav.ins, has = (o, l) => l.some(([dx, dy]) => inside(o.x + dx, o.y + dy) && ins[(o.y + dy) * GW + o.x + dx] > 0);
+  for (const o of S.objs) if (isHeya(o)) { const back = has(o, [[-1, 0], [0, -1], [-1, -1]]); o.in = back || has(o, [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 1]]); o.hi = o.in && !back && o.c !== TO; }   // 部屋がおくがわにあるかべは、低くして中を見せる
+  for (const o of S.objs) { const [a, b, c, d] = rectOf(o), room = isRoom(o); if (!room && (ITEMS[o.t]?.walk || isHeya(o) && o.c === TO)) continue; for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (room) rm[y * GW + x] = o.id; else { blk[y * GW + x] = 1; if (isKabe(o)) kabe[y * GW + x] = (o.hi ? KABE[o.c].up : KABE[o.c].h) + 5; } if (room) doorCells(o).forEach(([x, y, dx, dy], i) => { const m = 1 << DIR.findIndex(q => q[0] === dx && q[1] === dy); door[y * GW + x] |= m; if (o.d2 && i < 2) front[y * GW + x] |= m; }); }   // front は、出口が2つある部屋の表の入口。タオルすがたの人は通らない
   const way = s => { const len = s ? GD : GW, l = [...Array(len).keys()].map(t => s ? [GW - 1, t] : [t, GD - 1]), free = ([x, y]) => !blk[y * GW + x], road = c => free(c) && S.floor[c[1] * GW + c[0]] !== 'g' && !rm[c[1] * GW + c[0]]; let best = [0, 0], run = 0; l.forEach((c, t) => { run = road(c) ? run + 1 : 0; if (run > best[1] - best[0]) best = [t + 1 - run, t + 1]; }); if (best[1]) return { s, a: best[0], b: Math.min(best[1], best[0] + 3), road: true }; const m = len >> 2, t = [m, m + 1, m - 1, ...l.keys()].find(t => l[t] && free(l[t])); return t === undefined ? null : { s, a: t, b: t + 1 }; };
   const w0 = way(0), w1 = way(1); nav.gate = w0?.road ? w0 : w1?.road ? w1 : w0 || w1;
   let core = 0, extra = 0, in1 = 0; for (const o of S.objs) { const c = capOf(o); if (!c) continue; caps.set(o, c); if (isHouse(o) || o.ya || roomIn(o.x, o.y)) in1 += bathy(o) || isHouse(o) ? c * .5 : c * .25; if (bathy(o) || isHouse(o)) core += c; else extra += c; }
@@ -222,11 +236,14 @@ function stamp(s, x, y, fn) { const X0 = (x - y) * Q + CX - s.ox, Y0 = (x + y) *
 // かべのつながりを、今あるものから決める。保存はしないので、置く、消す、もどすのたびに正しい形になる
 function joints() {
   const at = new Map(), rm = new Int32Array(GW * GD), door = new Set(); for (const o of S.objs) { const [a, b, c, d] = rectOf(o); for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (isRoom(o)) rm[y * GW + x] = o.id; else at.set(y * GW + x, o); if (isRoom(o)) for (const [x, y, dx, dy] of doorCells(o)) door.add([x, y, x + dx, y + dy].join()).add([x + dx, y + dy, x, y].join()); }
-  for (const o of S.objs) if (o.ya) o.naka = !!rm[o.y * GW + o.x];                    // おふろ場の中では、屋根をかかない
-  for (const o of S.objs) if (isKabe(o)) o.m = DIR.map(([dx, dy]) => { const x = o.x + dx, y = o.y + dy; if (!inside(x, y)) return 0; const q = at.get(y * GW + x); if (rm[y * GW + x] !== rm[o.y * GW + o.x]) return door.has([o.x, o.y, x, y].join()) ? 0 : 1; if (!q) return 0; return isKabe(q) ? q.c === o.c ? 2 : 1 : isHouse(q) || ITEMS[q.t]?.thin && q.r % 2 === (dy ? 1 : 0) ? 1 : 0; }).join('');
+  const ins = getNav().ins;
+  for (const o of S.objs) if (o.ya) o.naka = !!rm[o.y * GW + o.x] || ins[o.y * GW + o.x] > 0;                    // おふろ場の中では、屋根をかかない
+  for (const o of S.objs) if (isKabe(o)) o.m = DIR.map(([dx, dy]) => { const x = o.x + dx, y = o.y + dy; if (!inside(x, y)) return 0; const q = at.get(y * GW + x); if (rm[y * GW + x] !== rm[o.y * GW + o.x]) return door.has([o.x, o.y, x, y].join()) ? 0 : 1; if (!q) return 0; return isKabe(q) ? q.c === o.c && !q.hi === !o.hi ? 2 : 1 : isHouse(q) || ITEMS[q.t]?.thin && q.r % 2 === (dy ? 1 : 0) ? 1 : 0; }).join('');
 }
 function compose() {
-  joints(); dirty = false; dirtied = true; day.fill(0); dep.fill(-999); flg.fill(0); ids.fill(0); cel.fill(-1);
+  joints(); const ins = getNav().ins, bld = o => isRoom(o) || o.in, wallAt = new Uint8Array(GW * GD); for (const o of S.objs) if (o.in && isHeya(o)) wallAt[o.y * GW + o.x] = 1;
+  const mid = new Set(S.objs.filter(o => o.in && isHeya(o) && AROUND.every(([dx, dy]) => inside(o.x + dx, o.y + dy) && (ins[(o.y + dy) * GW + o.x + dx] > 0 || wallAt[(o.y + dy) * GW + o.x + dx]))));   // 部屋と部屋の間のかべ。雪がつもらない
+  dirty = false; dirtied = true; day.fill(0); dep.fill(-999); flg.fill(0); ids.fill(0); cel.fill(-1);
   const plot = (i, j, k, c, ce) => { const x = i - j + CX, y = ((i + j) >> 1) - k + CY; for (const X of [x - 1, x]) { const n = y * BW + X; day[n] = c; dep[n] = i + j + k - 2; if (ce !== undefined) cel[n] = ce; } };
   const gate = getNav().gate, step3 = ramp('#d3cec4'), way = (i, j, s) => gate && gate.s === s && (s ? j : i) >= gate.a * Q && (s ? j : i) < gate.b * Q;   // 入口は木のわくを切って石の段にする
   const wood = ramp('#d99a5c'), M0 = 6, I1 = GW * Q, J1 = GD * Q;
@@ -237,11 +254,13 @@ function compose() {
   for (const o of S.objs) for (const q of ITEMS[o.t]?.lamp || []) { const it = ITEMS[o.t], w = it.w * Q, d = it.d * Q, [i, j] = o.r === 0 ? q : o.r === 1 ? [q[1], w - q[0]] : o.r === 2 ? [w - q[0], d - q[1]] : [d - q[1], q[0]]; at(o.x + i / Q, o.y + j / Q, q[2] || 84, q[3] || 1.25); }
   for (const o of S.objs) if (o.ya && !o.naka) at(o.x + (o.w >= o.d ? o.w * .4 : o.w * .8), o.y + (o.w >= o.d ? o.d * .8 : o.d * .4), 44 + 9 * Math.max(o.w, o.d), 1.1);
   for (const o of S.objs) if (isHouse(o) || isRoom(o)) { for (const q of doorCells(o)) at(q[0] + q[2] + .5, q[1] + q[3] + .5, isRoom(o) ? 58 : 66, 1.1); const [a, b, c, d] = rectOf(o), z = isRoom(o) ? .8 : .7; for (let x = a + 1; x < c; x += 2) at(x, d + .2, 34, z); for (let y = b + 1; y < d; y += 2) at(c + .2, y, 34, z); }
+  for (const o of S.objs) if (o.in && isHeya(o) && !o.hi) { const [a, b] = [[1, 0], [0, 1]].map(([dx, dy]) => inside(o.x + dx, o.y + dy) && !ins[(o.y + dy) * GW + o.x + dx] && !wallAt[(o.y + dy) * GW + o.x + dx]); if ((a || b) && (o.c === TO || (o.x + o.y) % 2 === 0)) at(o.x + (a ? 1.4 : .5), o.y + (b ? 1.4 : .5), o.c === TO ? 56 : 48, o.c === TO ? .9 : .42); }
   glow.fill(0); for (const [a, b, R, s] of lamp) for (let y = Math.max(0, Math.ceil(b - R / 1.7)); y < Math.min(BH, b + R / 1.7); y++) for (let x = Math.max(0, Math.ceil(a - R)); x < Math.min(BW, a + R); x++) { const e = (y - b) * 1.7, q = (1 - Math.sqrt((x - a) * (x - a) + e * e) / R) * s; if (q > glow[y * BW + x]) glow[y * BW + x] = q; }
-  const roomAt = new Int32Array(GW * GD); for (const r of rooms) for (let y = r.y; y < r.y + r.d; y++) for (let x = r.x; x < r.x + r.w; x++) roomAt[y * GW + x] = r.id; const byId = new Map(S.objs.map(o => [o.id, o]));
+  const roomAt = new Int32Array(GW * GD); for (const r of rooms) for (let y = r.y; y < r.y + r.d; y++) for (let x = r.x; x < r.x + r.w; x++) roomAt[y * GW + x] = r.id; for (let e = 0; e < roomAt.length; e++) if (ins[e] > 0 && !roomAt[e] && !wallAt[e]) roomAt[e] = -ins[e]; const byId = new Map(S.objs.map(o => [o.id, o]));
   const dark = new Uint8Array(I1 * J1); for (const [a, b, R] of shadow) for (let j = Math.max(0, b - R | 0); j < Math.min(J1, b + R + 1); j++) for (let i = Math.max(0, a - R | 0); i < Math.min(I1, a + R + 1); i++) if ((i - a) ** 2 + (j - b) ** 2 < R * R) dark[j * I1 + i] = 1;
   for (let j = 0; j < J1; j++) for (let i = 0; i < I1; i++) {
-    const ce = (j >> 4) * GW + (i >> 4), r = roomAt[ce]; let c = C32(FLOORS[r ? byId.get(r).f : S.floor[ce]].f(i, j));
+    let ce = (j >> 4) * GW + (i >> 4); if (wallAt[ce]) { const x = i >> 4, y = j >> 4, sx = i & 8 ? 1 : -1, sy = j & 8 ? 1 : -1; for (const [a, b] of [[x + sx, y], [x, y + sy], [x + sx, y + sy]]) if (inside(a, b) && roomAt[b * GW + a] < 0) { ce = b * GW + a; break; } }   // かべのマスは、部屋にむいた半分だけが部屋のゆか
+    const r = roomAt[ce], fl = r > 0 ? byId.get(r).f : S.floor[ce]; let c = C32(FLOORS[r < 0 && fl === 'g' ? 'w' : fl].f(i, j));   // 部屋の中のしばふは、木の板にする
     if (dark[j * I1 + i]) c = mixC(c, INK32, .22);
     if (grid && !watch && (i % Q === 0 || j % Q === 0)) c = mixC(c, INK32, .3); plot(i, j, 0, c, ce);
   }
@@ -249,15 +268,15 @@ function compose() {
   if (snowL || wetL || wxNow !== 'sun') {
     const cool = C32('#8fa3c4'), gr = { sun: 0, cloud: .07, rain: .1, thunder: .15, snow: .05, blizz: .08 }[wxNow], SN = C32('#f6faff'), SS = C32('#dfeaf8');
     if (wetL) for (let y = 0; y < GD; y++) for (let x = 0; x < GW; x++) if (hash(x, y, 91) > .84 && !roomAt[y * GW + x]) { const a = 5 + hash(x, y, 92) * 4, X = (x - y) * Q + CX + (hash(x, y, 93) - .5) * 8 | 0, Y = (x + y + 1) * Q / 2 + CY | 0; for (let v = -4; v <= 4; v++) for (let u = -a | 0; u <= a; u++) { const e = u * u / a / a + v * v / 9 * (1 + a / 18), n = (Y + v) * BW + X + u; if (e < 1 && cel[n] >= 0 && !roomAt[cel[n]]) { day[n] = e > .7 ? mixC(day[n], C32('#5f86ad'), .45) : v < -1 && u < 0 && u > -3 ? C32('#e6f3fb') : C32('#9cc3de'); flg[n] |= 8; } } }
-    for (let n = 0; n < day.length - BW; n++) { let c = day[n]; if (!c || flg[n] & 7 || flg[n] & F.dry) continue; const o = byId.get(ids[n]); if (cel[n] >= 0 ? roomAt[cel[n]] : o && !isRoom(o) && roomAt[o.y * GW + o.x]) continue;
-      if (gr && !(o && isRoom(o))) c = mixC(c, cool, gr); const e = dep[n + BW] - dep[n], up = dep[n] - dep[n - BW], thick = o && ids[n - BW] === ids[n] && up > 0 && up < 5, x = n % BW, y = n / BW | 0;
+    for (let n = 0; n < day.length - BW; n++) { let c = day[n]; if (!c || flg[n] & 7 || flg[n] & F.dry) continue; const o = byId.get(ids[n]); if (cel[n] >= 0 ? roomAt[cel[n]] : o && !isRoom(o) && (roomAt[o.y * GW + o.x] || mid.has(o))) continue;
+      if (gr && !(o && bld(o))) c = mixC(c, cool, gr); const e = dep[n + BW] - dep[n], up = dep[n] - dep[n - BW], thick = o && ids[n - BW] === ids[n] && up > 0 && up < 5, x = n % BW, y = n / BW | 0;
       if (snowL && (e > 0 && e < 5 || thick) && hash(x >> 1, y >> 1, 77) * 3 < snowL + .02) { const h = hash(x >> 2, y >> 1, 78); c = mixC(c, h > .82 || thick && !(e > 0 && e < 5) ? SS : SN, cel[n] >= 0 ? .74 : o ? .93 : .85); }
       day[n] = c; }
   }
   wet = []; for (let n = 0; n < day.length; n++) {
     const c = day[n]; lvl[n] = 0; if (!c) { ngt[n] = 0; continue; } if (flg[n] & 3) wet.push(n);
     if (flg[n] & 4) { lvl[n] = LV; ngt[n] = mixC(c, C32('#ffd76a'), .4); continue; } const o = byId.get(ids[n]);
-    if (cel[n] >= 0 ? roomAt[cel[n]] : o && (isRoom(o) || roomAt[o.y * GW + o.x])) { lvl[n] = 9; ngt[n] = cosy(c); continue; }
+    if (cel[n] >= 0 ? roomAt[cel[n]] : o && (bld(o) || roomAt[o.y * GW + o.x])) { lvl[n] = 9; ngt[n] = cosy(c); continue; }
     const v = glow[n] > 0 ? Math.min(LV, Math.floor(glow[n] * LV + bay(n % BW, n / BW | 0) * .9)) : 0; lvl[n] = v; ngt[n] = flg[n] & F.kuro ? shade(c, Math.max(v, 3)) : shade(flg[n] & 1 ? mixC(c, C32('#9fc4ff'), .3) : c, v);
   }
 }
@@ -273,7 +292,8 @@ function relight() {                                // 庭の色。時間の色�
   if (litKey !== lightKey || dirtied || !holds(litY, sight)) { litY = wide(sight, 60); for (let n = litY[0] * BW, e = litY[1] * BW; n < e; n++) { const d = day[n]; lit[n] = d ? nowC(d, ngt[n], lvl[n] === 9) : 0; } } return lit;
 }
 const wetNow = g => (rainy() || snowy()) && !roomIn(g.x, g.y) && !(g.at && (isHouse(g.at) || (g.at.t === 'kasa' || g.at.ya) && g.k > .5));
-const roomIn = (x, y) => S.objs.some(o => isRoom(o) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.d);
+const heyaIn = (x, y) => { x = Math.floor(x); y = Math.floor(y); return inside(x, y) && getNav().ins[y * GW + x] > 0; };
+const roomIn = (x, y) => heyaIn(x, y) || S.objs.some(o => isRoom(o) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.d);
 const hidden = g => g.at && isHouse(g.at) && g.k > .45;
 const blit = (s, X, Y, D, a, flip, low = 0) => { const { n, dx, dy, c } = s; for (let q = 0; q < n; q++) { if (dy[q] < low) continue; const x = X + (flip ? -1 - dx[q] : dx[q]), y = Y - dy[q] + low; if (x < 0 || y < 0 || x >= BW || y >= BH) continue; const m = y * BW + x; if (D + dy[q] + 7 < dep[m]) continue; out[m] = a[c[q]]; } };
 const climb = g => { const x = Math.floor(g.x), y = Math.floor(g.y), h = inside(x, y) && getNav().kabe[y * GW + x]; if (!h) return 0; const a = g.path[0] || [x, y], d = Math.abs(a[0] - x) + Math.abs(a[1] - y) ? Math.max(Math.abs(g.x - x - .5), Math.abs(g.y - y - .5)) : Math.max(Math.abs(g.x - x - .5 - g.ox), Math.abs(g.y - y - .5 - g.oy)); return Math.round(h * Math.min(1, Math.max(0, (.5 - d) * 5))); };
@@ -524,7 +544,7 @@ function render() {
   if (bad) { const t = clock - bad.t; if (t > 1.1) bad = null; else { const c = icon('cross'), [x, y] = P(bad.x, bad.y, 8), z = (t < .12 ? 2 + t * 25 : 5 - Math.min(1, (t - .12) * 6)) | 0, e = t < .5 ? Math.round(Math.sin(t * 38) * 4) : 0; g.drawImage(c, Math.round(x - c.width * z / 2) + e, Math.round(y - c.height * z / 2), c.width * z, c.height * z); } }
   if (!draft) for (const q of guests) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) && !ITEMS[q.at.t]?.sit ? 14 : hatH(q) + 3 - (q.at && ITEMS[q.at.t]?.sit ? 5 : 0)); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } }
   if (!busyHands()) for (const q of guests) if (q.sayT > clock) { const p = P(q.x, q.y, hidden(q) ? 26 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : 24)); label(q.say, p[0], p[1] - 34); }
-  holdMark(g); lens(g);
+  sparkle(g); holdMark(g); lens(g);
 }
 
 // ---- 見る位置 ----
@@ -589,6 +609,17 @@ function lay(p) {
   const key = [...cells.keys()].join(' '); if (key === s.key) return; s.key = key; const busy = new Set(); for (const o of s.objs) if (!isRoom(o) && !isKabe(o)) { const [x0, y0, x1, y1] = rectOf(o); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) busy.add(x + ',' + y); }
   const same = new Set(); S.objs = s.objs.filter(o => { const n = o.x + ',' + o.y; if (!isKabe(o) || !cells.has(n)) return true; if (o.c === k) same.add(n); return o.c === k; }); if (k >= 0) for (const [n, [x, y]] of cells) if (same.has(n)) continue; else if (busy.has(n)) { if (!s.warned) { s.warned = 1; nope(x + .5, y + .5); } } else S.objs.push({ id: nextId++, t: 'kabe', x, y, r: 0, c: k }); dirty = true; beep('tick');
 }
+// かべがつながって部屋ができたら、中がきらきら光る。戸がなければ、つけるように言う
+let glad = null;
+function made(was) {
+  const ins = getNav().ins, l = [], ids = new Set(), wall = new Map(S.objs.filter(isHeya).map(o => [o.y * GW + o.x, o])); for (let e = 0; e < ins.length; e++) if (ins[e] > 0 && !(was[e] > 0) && !wall.has(e)) { l.push([e % GW + .5, (e / GW | 0) + .5]); ids.add(ins[e]); } if (!l.length) return;
+  const cx = l.reduce((a, q) => a + q[0], 0) / l.length, cy = l.reduce((a, q) => a + q[1], 0) / l.length; glad = { t: clock, l: l.filter((q, i) => l.length < 60 || hash(i, 5) < 60 / l.length).map(([x, y]) => [x, y, Math.hypot(x - cx, y - cy) * .07]) }; beep('hi');
+  const to = [...wall.values()].some(o => o.c === TO && DIR.some(([dx, dy]) => inside(o.x + dx, o.y + dy) && ids.has(ins[(o.y + dy) * GW + o.x + dx]))); toast(to ? '部屋ができました' : '部屋ができました。戸もつけよう');
+}
+function sparkle(g) {
+  if (!glad) return; const T = clock - glad.t; if (T > 2) { glad = null; return; } const z = Math.max(1, Math.round(view.k));
+  for (const [x, y, d] of glad.l) { const t = (T - d) / .8; if (t <= 0 || t >= 1) continue; const [a, b] = P(x, y, 4 + t * 12), s = Math.max(1, Math.round(Math.sin(t * Math.PI) * 3)); for (const [c, e] of [['#ff9d2f', 1], ['#fff7c8', 0]]) { g.fillStyle = c; for (const [w, h] of [[s * 2 + 1, 1], [1, s * 2 + 1]]) g.fillRect(Math.round(a - (w * z) / 2) - e * z / 2, Math.round(b - (h * z) / 2) - e * z / 2, w * z + e * z, h * z + e * z); } }
+}
 // ---- 庭の大きさ ----
 const need = () => S.objs.reduce(([w, d], o) => { const r = rectOf(o); return [Math.max(w, r[2]), Math.max(d, r[3])]; }, [GMIN, GMIN]);
 function setGarden(w, d) {
@@ -604,7 +635,7 @@ function down(e) {
   const h = handles().map(h => ({ h, d: Math.hypot(h.p[0] - p[0], h.p[1] - p[1]) })).sort((a, b) => a.d - b.d)[0];
   if (h && h.d < 34 && garden) { mode = 'gsize'; start.g = [h.h.x === GW, h.h.y === GD]; return; }
   if (garden) return; if (h && h.d < 34 && h.h.door) { mode = 'door'; stroke = snap(); start.door = [h.h.door, h.h.s, cellF(...p)[h.h.s % 2 ? 1 : 0] - doorAt(sel, h.h.s), sel[h.h.door]]; return; } if (h && h.d < 34) { const [a, b, x1, y1] = rectOf(sel); mode = 'size'; start.fix = [h.h.x === a ? x1 - 1 : a, h.h.y === b ? y1 - 1 : b]; start.side = [h.h.x === a, h.h.y === b]; return; }
-  if (tool?.k === 'kabe') { if (!inside(...c)) return; mode = 'kabe'; stroke = snap(); Object.assign(start, { objs: S.objs, cells: new Map(), turns: [{ x: c[0], y: c[1] }] }); lay(p); }
+  if (tool?.k === 'kabe') { if (!inside(...c)) return; mode = 'kabe'; stroke = snap(); Object.assign(start, { was: getNav().ins, objs: S.objs, cells: new Map(), turns: [{ x: c[0], y: c[1] }] }); lay(p); }
   else if (tool?.k === 'floor') { mode = 'paint'; stroke = snap(); paint(...p); }
   else { start.hit = hitObj(...p); start.wait = !!start.hit && start.hit !== sel; if (sel) { const [w, d] = dimOf(sel), q = P(sel.x + w / 2, sel.y + d / 2, 6); if (start.hit === sel || Math.hypot(q[0] - p[0], q[1] - p[1]) < 34) grab(); } }
 }
@@ -639,7 +670,7 @@ function up(e) {
   if (!ptr.delete(e.pointerId)) return; if (mode === 'pinch') { if (!ptr.size) { mode = null; const c = P(GW / 2, GD / 2); zoom(evenK(view.k), ...c); } return; } if (ptr.size) return;
   const m = mode, s = start, p = [e.clientX, e.clientY], q = draft; mode = null;
   if (m === 'gsize') { const z = gdraft; gdraft = null; if (z && e.type !== 'pointercancel') setGarden(...z); return; }
-  if (m === 'paint' || m === 'door' || m === 'kabe') { const b = stroke; stroke = null; if (b && b !== snap()) { past.push(b); future = []; after(); } return; }
+  if (m === 'paint' || m === 'door' || m === 'kabe') { const b = stroke; stroke = null; if (b && b !== snap()) { past.push(b); future = []; after(); if (m === 'kabe') made(start.was); } return; }
   if (e.type === 'pointercancel') { draft = null; return; }
   if (m === 'size') { draft = null; if (!s.far || !q) return; if (!q.ok) return noRoom(q.o); const o = sel; change(() => { if (isRoom(o)) doorsOf(o).forEach((s, i) => { const k = i ? 'p2' : 'p1'; if (o[k] >= 0) o[k] = Math.max(0, Math.min((s % 2 ? q.o.d : q.o.w) - 2, o[k] + (s % 2 ? o.y - q.o.y : o.x - q.o.x))); }); Object.assign(o, { x: q.o.x, y: q.o.y, w: q.o.w, d: q.o.d }); }); sel = o; beep('pon'); return refresh(); }
   if (m === 'move' && s.far) { draft = null; if (!q) return; if (!q.ok) return noRoom(q.o); const o = sel, dx = q.o.x - o.x, dy = q.o.y - o.y; change(() => { for (const c of q.inn || []) { c.x += dx; c.y += dy; } o.x = q.o.x; o.y = q.o.y; }); sel = o; beep('pon'); return refresh(); }
