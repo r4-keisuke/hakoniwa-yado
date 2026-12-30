@@ -518,7 +518,7 @@ function render() {
   if (bad) { const t = clock - bad.t; if (t > 1.1) bad = null; else { const c = icon('cross'), [x, y] = P(bad.x, bad.y, 8), z = (t < .12 ? 2 + t * 25 : 5 - Math.min(1, (t - .12) * 6)) | 0, e = t < .5 ? Math.round(Math.sin(t * 38) * 4) : 0; g.drawImage(c, Math.round(x - c.width * z / 2) + e, Math.round(y - c.height * z / 2), c.width * z, c.height * z); } }
   if (!draft) for (const q of guests) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) && !ITEMS[q.at.t]?.sit ? 14 : hatH(q) + 3 - (q.at && ITEMS[q.at.t]?.sit ? 5 : 0)); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } }
   if (!busyHands()) for (const q of guests) if (q.sayT > clock) { const p = P(q.x, q.y, hidden(q) ? 26 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : 24)); label(q.say, p[0], p[1] - 34); }
-  lens(g);
+  holdMark(g); lens(g);
 }
 
 // ---- 見る位置 ----
@@ -600,15 +600,27 @@ function down(e) {
   if (garden) return; if (h && h.d < 34 && h.h.door) { mode = 'door'; stroke = snap(); start.door = [h.h.door, h.h.s, cellF(...p)[h.h.s % 2 ? 1 : 0] - doorAt(sel, h.h.s), sel[h.h.door]]; return; } if (h && h.d < 34) { const [a, b, x1, y1] = rectOf(sel); mode = 'size'; start.fix = [h.h.x === a ? x1 - 1 : a, h.h.y === b ? y1 - 1 : b]; start.side = [h.h.x === a, h.h.y === b]; return; }
   if (tool?.k === 'kabe') { if (!inside(...c)) return; mode = 'kabe'; stroke = snap(); Object.assign(start, { objs: S.objs, cells: new Map(), turns: [{ x: c[0], y: c[1] }] }); lay(p); }
   else if (tool?.k === 'floor') { mode = 'paint'; stroke = snap(); paint(...p); }
-  else { start.hit = hitObj(...p); if (sel) { const [w, d] = dimOf(sel), q = P(sel.x + w / 2, sel.y + d / 2, 6); if (start.hit === sel || Math.hypot(q[0] - p[0], q[1] - p[1]) < 34) grab(); } }
+  else { start.hit = hitObj(...p); start.wait = !!start.hit && start.hit !== sel; if (sel) { const [w, d] = dimOf(sel), q = P(sel.x + w / 2, sel.y + d / 2, 6); if (start.hit === sel || Math.hypot(q[0] - p[0], q[1] - p[1]) < 34) grab(); } }
+}
+// 置いてある物は、HOLD 秒おし続けると選べる。軽くさわっただけや、なぞった時は選ばず、庭の方が動く
+const HOLD = .5; let tip = null;
+const waiting = () => !!start?.wait && ptr.size === 1 && !start.far && (mode === 'pan' || mode === 'move');
+function holding(now) {
+  if (!waiting()) return; start.t0 ??= now; start.held = (now - start.t0) / 1000; if (start.held < HOLD) return;
+  sel = start.hit; pop = ''; start.wait = false; start.took = true; tip = null; start.p = [...ptr.values()][0]; grab(); beep('hi'); refresh();
+}
+// おしている間、指のまわりに輪がたまっていく。軽くさわった時は、同じ輪で「長くおす」と教える
+function ring(g, x, y, p, r = 40, z = 6) { const n = 20; for (const [e, on] of [[2, 0], [0, 1]]) for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * Math.PI * 2, w = z + e * 2; g.fillStyle = !on ? '#3b2447' : i < p * n ? '#ff7a2f' : '#fff'; g.fillRect(Math.round(x + Math.cos(a) * r - w / 2), Math.round(y + Math.sin(a) * r - w / 2), w, w); } }
+function holdMark(g) {
+  if (waiting() && start.held > .08) return ring(g, ...start.p, (start.held - .08) / (HOLD - .08));
+  if (!tip) return; const t = clock - tip.t; if (t > 1.5 || ptr.size) { tip = null; return; } const [x, y] = tip.p; ring(g, x, y, t / .8, 26, 5); label('長くおす', x, y - 74 < 60 ? y + 44 : y - 74);
 }
 function grab() { const f = cellF(...start.p); mode = 'move'; start.off = [f[0] - sel.x, f[1] - sel.y]; }
 function sizing(p) { const f = cellF(...p).map((v, i) => Math.max(0, Math.min(i ? GD : GW, Math.round(v)))), t = sel.t, ax = start.side[0] ? Math.min(f[0], start.fix[0]) : Math.max(f[0] - 1, start.fix[0]), ay = start.side[1] ? Math.min(f[1], start.fix[1]) : Math.max(f[1] - 1, start.fix[1]); let [x, w] = span(start.fix[0], ax, t, GW), [y, d] = span(start.fix[1], ay, t, GD); if (start.side[0]) x = start.fix[0] - w + 1; if (start.side[1]) y = start.fix[1] - d + 1; setDraft({ ...sel, x, y, w, d }, { skip: sel }); }
 function move(e) {
   const a = ptr.get(e.pointerId), p = [e.clientX, e.clientY]; if (!a) return;
   if (mode === 'pinch') { const [i, j] = [...ptr.keys()], o = ptr.get(e.pointerId === i ? j : i); if (o && (e.pointerId === i || e.pointerId === j)) { const d0 = Math.hypot(a[0] - o[0], a[1] - o[1]), d1 = Math.hypot(p[0] - o[0], p[1] - o[1]); view.x += (p[0] - a[0]) / 2; view.y += (p[1] - a[1]) / 2; if (d0 > 5) zoom(view.k * d1 / d0, (p[0] + o[0]) / 2, (p[1] + o[1]) / 2); } ptr.set(e.pointerId, p); return; }
-  ptr.set(e.pointerId, p); if (!start.far && Math.hypot(p[0] - start.p[0], p[1] - start.p[1]) > 9) start.far = true; if (!start.far && mode !== 'paint' && mode !== 'kabe') return;
-  if (mode === 'pan' && start.hit && !isRoom(start.hit) && !isKabe(start.hit)) { sel = start.hit; pop = ''; start.hit = null; grab(); refresh(); }   // さわったものは、選んでいなくてもそのまま動かせる
+  ptr.set(e.pointerId, p); if (!start.far && Math.hypot(p[0] - start.p[0], p[1] - start.p[1]) > (start.wait ? 12 : 9)) start.far = true; if (!start.far && mode !== 'paint' && mode !== 'kabe') return;
   if (mode === 'pan') { view.x += p[0] - a[0]; view.y += p[1] - a[1]; moved = true; clampView(); }
   else if (mode === 'paint') { const n = Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / 6); for (let i = 1; i <= n; i++) paint(a[0] + (p[0] - a[0]) * i / n, a[1] + (p[1] - a[1]) * i / n); }
   else if (mode === 'kabe') { const n = Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / 6); for (let i = 1; i <= n; i++) lay([a[0] + (p[0] - a[0]) * i / n, a[1] + (p[1] - a[1]) * i / n]); }
@@ -625,7 +637,8 @@ function up(e) {
   if (e.type === 'pointercancel') { draft = null; return; }
   if (m === 'size') { draft = null; if (!s.far || !q) return; if (!q.ok) return noRoom(q.o); const o = sel; change(() => { if (isRoom(o)) doorsOf(o).forEach((s, i) => { const k = i ? 'p2' : 'p1'; if (o[k] >= 0) o[k] = Math.max(0, Math.min((s % 2 ? q.o.d : q.o.w) - 2, o[k] + (s % 2 ? o.y - q.o.y : o.x - q.o.x))); }); Object.assign(o, { x: q.o.x, y: q.o.y, w: q.o.w, d: q.o.d }); }); sel = o; beep('pon'); return refresh(); }
   if (m === 'move' && s.far) { draft = null; if (!q) return; if (!q.ok) return noRoom(q.o); const o = sel, dx = q.o.x - o.x, dy = q.o.y - o.y; change(() => { for (const c of q.inn || []) { c.x += dx; c.y += dy; } o.x = q.o.x; o.y = q.o.y; }); sel = o; beep('pon'); return refresh(); }
-  if (!s.far) { const g = !sel && !tool && (!s.hit || isRoom(s.hit)) && hitGuest(...s.p); if (g) { if (g.kid || g.at) g.jump = clock + .7; else act(g, 'teofuru', 1.5, true); if (!say(g, pick(wordsOf(g)), true)) mood(g, 'heart'); return beep('hi'); } if (!watch && !tool && !garden) { if (s.hit !== sel) { beep('tick'); pop = ''; } else if (sel) { pop = ''; } if (ph && !sel && !s.hit) shut = true; sel = s.hit; refresh(); if (ph && sel) show(sel); } }
+  if (!s.far && s.took) { refresh(); if (ph && sel) show(sel); return; }
+  if (!s.far) { const g = !sel && !tool && hitGuest(...s.p); if (g) { if (g.kid || g.at) g.jump = clock + .7; else act(g, 'teofuru', 1.5, true); if (!say(g, pick(wordsOf(g)), true)) mood(g, 'heart'); return beep('hi'); } if (!watch && !tool && !garden) { pop = ''; if (ph && !sel && !s.hit) shut = true; if (s.hit !== sel) { if (sel) beep('tick'); if (s.hit) tip = { p: s.p, t: clock }; sel = null; } refresh(); if (ph && sel) show(sel); } }
 }
 // スマホで物を動かす間: 画面のはしまで来たら、庭の方を動かす。下の欄は、指をはなすまでかくす
 function phoneDrag(dt) {
@@ -645,6 +658,7 @@ let wheel = 0; cv.addEventListener('wheel', e => { e.preventDefault(); wheel += 
 // ページごとの拡大を止める。庭の拡大は pointer のほうで動くので、ここで止めても変わらない。
 // もしページが大きくなっていたら、じゃまをせず、どこでも指をとじればもどせるようにする(庭もふくめて)
 const pageBig = () => (window.visualViewport?.scale || 1) > 1.01, holdPage = e => { if (e.cancelable && !pageBig() && (!e.touches || e.touches.length > 1)) e.preventDefault(); };
+cv.addEventListener('contextmenu', e => e.preventDefault());
 for (const k of ['gesturestart', 'gesturechange', 'touchmove']) document.addEventListener(k, holdPage, { passive: false, capture: true });
 const markBig = () => document.documentElement.classList.toggle('zoomed', pageBig()); window.visualViewport?.addEventListener('resize', markBig); markBig();
 
@@ -849,9 +863,9 @@ function guideFrame(T) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#cdeef8'; g.fillRect(0, 0, 208, 132); if (n === 5) { const k = 1 + ease(t, .7, 2) * .8; g.setTransform(k, 0, 0, k, 104 - 104 * k, 66 - 66 * k); }
     for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) dia(x, y, 1.02, 1.02, (x + y) % 2 ? '#8fd06a' : '#84c75f');
     if (n === 0) { const hit = t > 1; if (hit) put(B(3, 2), 1, 1.5 - .5 * ease(t, 1, 1.25)); g.fillStyle = '#fbf6e9'; g.fillRect(0, 100, 208, 32); g.fillStyle = '#33263f'; g.fillRect(0, 98, 208, 2); [0, 1, 2].forEach(i => { g.fillStyle = i === 1 && hit && t < 1.4 ? '#ffe37a' : '#fff'; g.fillRect(50 + i * 38, 103, 34, 25); }); const [m] = miniOf(B(3, 2)); g.drawImage(m, 90, 107, 30, m.height * 30 / m.width); g.fillStyle = '#ff93bd'; g.fillRect(60, 107, 14, 12); g.fillStyle = '#5b7fb4'; g.fillRect(136, 108, 16, 8); handAt(g, 108, 150 - 34 * ease(t, .3, 1) + (t > 1.2 ? 30 * ease(t, 1.2, 1.7) : 0), 2); }
-    if (n === 1) { const p = ease(t, .8, 2), x = .5 + 3 * p, y = 2.5 - 1.5 * p; dia(Math.round(x), Math.round(y), 1, 1); put(tree, x, y); const e = at(x + .5, y + .5); handAt(g, e[0], e[1] - 6 + 24 * (1 - ease(t, .3, .7)), 2); }
+    if (n === 1) { const p = ease(t, 1.6, 2.6), x = .5 + 3 * p, y = 2.5 - 1.5 * p; if (t > 1.4) dia(Math.round(x), Math.round(y), 1, 1); put(tree, x, y); const e = at(x + .5, y + .5); if (t > .6 && t < 1.4) ring(g, e[0], e[1] - 6, (t - .6) / .7, 18, 3); handAt(g, e[0], e[1] - 6 + 24 * (1 - ease(t, .2, .6)), 2); }
     if (n === 2) { const p = Math.round(ease(t, .8, 2) * 2), w = 2 + p, d = 2 + Math.min(1, p), q = ease(t, .8, 2) * 2; put(B(w, d), .5, .5); dia(.5, .5, w, d); const e = at(2.5 + q, 2.5 + q / 2); knob(...at(.5 + w, .5 + d)); handAt(g, e[0], e[1] + 2 + 20 * (1 - ease(t, .3, .7)), 2); }
-    if (n === 3) { const i = t < 1.1 ? 0 : t < 1.9 ? 4 : t < 2.7 ? 3 : 2; put(B(3, 2, i), 1, 1); if (t > .5) dia(1, 1, 3, 2); [0, 4, 3, 2].forEach((q, j) => { g.fillStyle = '#33263f'; g.fillRect(49 + j * 28, 103, 24, 24); g.fillStyle = WATERS[q]; g.fillRect(51 + j * 28, 105, 20, 20); }); const j = [0, 4, 3, 2].indexOf(i); handAt(g, 61 + j * 28, 116, 2); }
+    if (n === 3) { const i = t < 1.7 ? 0 : t < 2.3 ? 4 : t < 2.9 ? 3 : 2, e = at(2.5, 2); put(B(3, 2, i), 1, 1); if (t < 1) { ring(g, ...e, (t - .3) / .6, 18, 3); return handAt(g, ...e, 2); } dia(1, 1, 3, 2); [0, 4, 3, 2].forEach((q, j) => { g.fillStyle = '#33263f'; g.fillRect(49 + j * 28, 103, 24, 24); g.fillStyle = WATERS[q]; g.fillRect(51 + j * 28, 105, 20, 20); }); const j = [0, 4, 3, 2].indexOf(i); handAt(g, 61 + j * 28, 116, 2); }
     if (n === 4) { const p = ease(t, .5, 2.4) * 5; for (let x = 0; x < Math.min(5, p); x++) dia(x, 2, 1, 1, x % 2 ? '#d9d4c9' : '#cbc5b8'); const e = at(Math.min(4.6, p), 2.5); handAt(g, e[0], e[1], 2); }
     if (n === 5) { put(B(3, 2), 1, 1); put(tree, 0, 3); g.setTransform(1, 0, 0, 1, 0, 0); const q = 14 + 34 * ease(t, .7, 2); handAt(g, 104 - q, 66 + q * .5, 2); handAt(g, 104 + q, 66 - q * .5, 2); }
   });
@@ -902,7 +916,7 @@ $('fileIn').onclick = () => $('file').click(); $('file').onchange = () => { cons
 
 // ---- はじめる ----
 let prev = 0;
-function frame(now) { const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; resize(); if (ph) phoneDrag(dt); step(dt); render(); if ($('guide').open) guideFrame(now / 1000); requestAnimationFrame(frame); }
+function frame(now) { const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; resize(); if (ph) phoneDrag(dt); holding(now); step(dt); render(); if ($('guide').open) guideFrame(now / 1000); requestAnimationFrame(frame); }
 function boot(data) {
   try { const j = JSON.parse(localStorage.getItem(LS)); if (j && j.inns) store = { cur: j.cur, inns: j.inns, del: j.del || {} }; } catch { canLocal = false; }
   if (!Object.keys(store.inns).length && data?.inns) store = data;
