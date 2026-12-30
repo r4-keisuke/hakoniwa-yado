@@ -43,6 +43,8 @@ export function start({ w = 1180, h = 600, saved = null, other = {}, view = null
     toki(k) { win.document.querySelector('#night').click(); win.document.querySelector(`[data-toki="${k}"]`).click(); },   // 時間をえらぶ
     card(name) { const b = [...$('cards').children].find(c => c.getAttribute('aria-label')?.includes(name)); if (!b) throw Error('品物がない: ' + name); b.click(); },
     tap(p) { touch('pointerdown', p); touch('pointerup', p); },
+    hold(p, sec = .6) { touch('pointerdown', p); this.wait(sec); touch('pointerup', p); },   // 長くおす
+    wait(sec) { for (let i = 0; i <= sec * 20; i++) game.frame(this.now = (this.now || 1000) + 50); },
     drag(p, q, n = 8) { touch('pointerdown', p); for (let i = 1; i <= n; i++) touch('pointermove', [p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n]); touch('pointerup', q); },
     turn(w2, h2) { win.innerWidth = w2; win.innerHeight = h2; game.frame(1); },
     run(sec) { for (let i = 0; i < sec * 20; i++) game.step(.05); },
