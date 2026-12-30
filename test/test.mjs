@@ -38,12 +38,10 @@ const c = start(); c.click('#house'); c.click('#newEmpty'); c.card('岩'); c.cli
 for (const bad of [new File(['こわれたファイル'], 'a.txt'), new File([(await file.text()).slice(0, 150)], 'b.txt'), new File([new Uint8Array(5000)], 'c.png'), new File([], 'd.txt')]) await pick(c, bad); ok(inns() === k && c.game.store.cur === mine, 'こわれたファイルでは何も変わらない');
 await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, 'ファイルを開くと宿がふえ、前の宿はそのまま'); const k2 = inns(); await open(c); await pick(c, file); ok(inns() === k2, '2回開いてもふえない');
 
-// 新しいおふろ場は、何もない所に出る。前からあったかべや物は、上にかさなっても、いっしょに動かない
+// おふろ場を動かしても、よそのかべや、あとから下に入った物は、ついてこない
 {
   const q = start(), g = q.game, K = (x, y, c = 0) => ({ t: 'kabe', x, y, r: 0, c }), row = (y, n = 16) => Array.from({ length: n }, (_, x) => K(x, y)), inn = (objs, gw = 16, gd = 16) => g.loadInn({ gw, gd, floor: 'g'.repeat(gw * gd), objs }), pos = l => l.map(o => o.x + ',' + o.y).join(' '), drag = (o, dx, dy) => q.drag(q.at(o.x + .5, o.y + 1.5), q.at(o.x + .5 + dx, o.y + 1.5 + dy), 10);
-  for (const l of [row(8), row(8).map(o => ({ ...o, c: 5 })), [6, 9, 12].flatMap(x => [6, 9, 12].map(y => ({ t: 'bench', x, y, r: 0, c: 0 })))]) {
-    inn(l); const old = [...g.S.objs], was = pos(old); q.click('[data-cat="room"]'); q.card('木の内湯'); const o = g.sel; ok(o?.t === 'room' && !old.some(e => e.x >= o.x && e.x < o.x + o.w && e.y >= o.y && e.y < o.y + o.d), 'おふろ場は、何もない所に出る'); drag(o, 1, 1); drag(o, -3, -2); ok(pos(old) === was, '前からあった物は、ついて動かない');
-  }
+  inn(row(8)); q.click('[data-cat="room"]'); q.choose('木の内湯'); q.tap(q.at(8, 8.5)); ok(!g.ghost.ok && g.S.objs.length === 16, 'かべの上には、置けない'); q.click('[data-act="oku"]'); ok(g.S.objs.length === 16 && g.ghost, '「置く」をおしても、置かれない'); q.click('[data-act="yame"]'); ok(!g.sel && !g.tool, 'やめる');
   // 庭の上に動かした時は、湯ぶねの上にかさねられる。決定するまでは、いっしょに動かない。決定したら、おふろ場の物になる
   inn([{ t: 'bath', x: 7, y: 7, w: 3, d: 3, r: 0, c: 0, rim: 'rock', round: 0 }, { t: 'room', x: 0, y: 0, w: 6, d: 6, r: 0, c: 0, wall: 0, f: 't' }, { t: 'dana', x: 1, y: 0, r: 0, c: 0 }]); const [r, b, t] = ['room', 'bath', 'dana'].map(k => g.S.objs.find(o => o.t === k)); q.hold(q.at(3.5, 4.5)); ok(g.sel === r, 'おふろ場を選ぶ'); const put = (dx, dy) => q.drag(q.at(r.x + 3.5, r.y + 5.5), q.at(r.x + 3.5 + dx, r.y + 5.5 + dy), 12);
   put(6, 6); ok([r.x, r.y, t.x, t.y, b.x].join() === '6,6,7,6,7', '中の物だけが、いっしょに動く'); put(0, 4); ok([r.y, t.y, b.y].join() === '6,6,7' || b.y === 7, 'まだ決定していない時は、下にあった湯ぶねは動かない');
@@ -78,6 +76,27 @@ await pick(c, file); ok(inns() > k && c.game.store.inns[mine].objs === before, '
   const L = d => [...ring(0, 0, 11, 10, d), ...bath(1, 1)], R = d => [...ring(13, 0, 24, 10, d), ...bath(14, 1)]; let a = run([...L([[5, 10, 1]]), ...R([[18, 10, 2]]), bench], 500); ok(!a.bad && !a.over && !a.stop && a.use.L1 && a.use.R2 && !a.use.L2 && !a.use.R1, '男の人は男の戸、女の人は女の戸だけ'); ok(g.nav().only === 0 && [...g.nav().rooms.values()].map(r => r.who).join() === '1,2', '部屋も、男湯と女湯になる');
   a = run([...L([[5, 10, 1], [2, 10, 0]]), bench], 500); ok(!a.bad && !a.stop && a.use.L1 && a.use.L2, 'のれんのない戸があれば、だれでも入れる'); a = run([...L([[5, 10, 1]]), bench], 500); ok(!a.bad && !a.stop && g.nav().only === 1 && a.seen[1] > a.seen[2] && !a.use.L2, '男湯だけの宿には、男の人が多く来る');
   a = run([...L([[5, 10, 1]]), ...R([[18, 10, 2]]), bench], 500, t => { if (t === 200) { for (const o of g.S.objs) if (o.who === 1 || o.who === 2) o.who = 3 - o.who; g.changed(); } }); ok(!a.over && !a.stop && a.use.L2 && a.use.R1, 'とちゅうでのれんをかえても、とじこめられない'); ok(!q.errors.length, '男女の戸で、エラーが出ない');
+}
+// 置き方: カードをえらぶ → 庭をおす → かりの物を合わせる → 置く
+{
+  const q = start(), g = q.game, inn = objs => g.loadInn({ gw: 16, gd: 16, toki: 'hiru', floor: 'g'.repeat(256), objs }), n = () => g.S.objs.length, room = [0, 1, 2, 3, 4, 5, 6, 7].flatMap(a => [0, 1, 2, 3, 4, 5, 6, 7].filter(b => !a || a === 7 || !b || b === 7).map(b => ({ t: 'kabe', x: a, y: b, r: 0, c: a === 4 && b === 7 ? 6 : 5 })));
+  inn(room); await wait(30); const n0 = n(), saved = q.saved(), undo = () => !q.$('undo').disabled;
+  for (const [cat, name, x, y] of [['bath', 'ひのき', 11, 11], ['room', '木の内湯', 11, 11], ['house', '客室', 11, 11], ['naka', 'くつ箱', 4, 4], ['set', 'かさ', 11, 11], ['kaza', 'ちょうちん', 11, 11], ['niwa', 'さくら', 11, 11], ['kabe', 'のれんの門', 11, 11]]) {
+    q.click(`[data-cat="${cat}"]`); const b = q.choose(name); ok(n() === n0 && !g.sel && b.getAttribute('aria-pressed') === 'true', name + ': えらんだだけでは、何も置かれない'); g.render();
+    q.tap(q.at(x + .5, y + .5)); g.render(); const o = g.sel; ok(o && !o.id && g.ghost.ok && n() === n0 && Math.abs(o.x + g.dimOf(o)[0] / 2 - x - .5) <= 2.4 && Math.abs(o.y + g.dimOf(o)[1] / 2 - y - .5) <= 2.4, name + ': おした所に、かりの物が出る'); ok(!undo() && !g.nav().blk[11 * 16 + 11], name + ': かりの物は、人の道にも、もどすにも入らない');
+    q.click('[data-act="oku"]'); ok(n() === n0 + 1 && g.S.objs.at(-1).id > 0 && !g.sel && undo(), name + ': 「置く」で置かれる'); ok(q.$('cards').querySelector('[aria-pressed="true"]')?.getAttribute('aria-label') === b.getAttribute('aria-label'), name + ': カードはえらんだまま'); q.click('#undo'); ok(n() === n0 && !undo(), name + ': 1回でもどる'); q.click('[data-cat="bath"]'); g.changed(); q.game.loadInn({ gw: 16, gd: 16, toki: 'hiru', floor: 'g'.repeat(256), objs: room });
+  }
+  // 動かす、広げる、回す、色を変える、べつの所をおす、やめる
+  q.choose('ひのき'); q.tap(q.at(11.5, 11.5)); let o = g.sel; const [x0, y0] = [o.x, o.y]; q.drag(q.at(o.x + 1.5, o.y + 1.5), q.at(o.x + 2.5, o.y + 2.5)); ok(g.sel.x === x0 + 1 && g.sel.y === y0 + 1 && !g.sel.id, 'かりの物を、指で動かせる'); o = g.sel; q.drag(q.at(o.x + o.w, o.y + o.d), q.at(o.x + o.w + 1, o.y + o.d)); ok(g.sel.w === 5, '角で広げられる'); q.click('[data-act="turn"]'); ok(g.sel.w === 3 && g.sel.d === 5, '回せる'); q.click('[data-part="c"]'); q.click('[data-v="4"]'); ok(g.sel.c === 4 && !undo(), '色を変えられる。まだ、もどすには入らない'); q.click('[data-act="back"]');
+  q.tap(q.at(2.5, 12.5)); ok(g.sel.x < 4 && g.sel.w === 3 && g.sel.d === 5 && g.sel.c === 4, 'べつの所をおすと、そこへ動く'); q.click('[data-act="yame"]'); ok(!g.sel && !g.tool && n() === n0 && !undo(), 'やめると、消える'); q.choose('ひのき'); q.tap(q.at(11.5, 11.5)); await wait(30); ok(start({ saved: q.saved() }).game.S.objs.length === n0, 'かりの物は、とじると残らない'); q.click('[data-act="yame"]');
+}
+{
+  // 同じ物を、つづけて置く。大きさも同じ。置けない所では、わけが出て置かれない。長くおすと、置いてある物をえらべる
+  const q = start(), g = q.game, n = () => g.S.objs.length; g.loadInn({ gw: 16, gd: 16, toki: 'hiru', floor: 'g'.repeat(256), objs: [] }); q.click('[data-cat="niwa"]'); q.choose('さくら'); for (const [x, y] of [[2, 2], [5, 2], [8, 2]]) { q.tap(q.at(x + .5, y + .5)); q.click('[data-act="oku"]'); } ok(g.S.objs.map(o => o.x + ',' + o.y).join(' ') === '2,2 5,2 8,2', 'つづけて置ける');
+  q.tap(q.at(11.5, 2.5)); q.drag(q.at(11.5, 2.5), q.at(8.5, 2.5)); ok(!g.ghost.ok && g.sel.x === 8, 'ほかの物の上にも、かりの物は出る'); g.render(); q.click('[data-act="oku"]'); ok(n() === 3 && g.sel, '置けない所には、置かれない'); q.click('[data-act="yame"]'); q.choose('さくら'); q.hold(q.at(5.5, 2.5)); ok(g.sel === g.S.objs[1] && !g.tool, '長くおすと、置いてある物をえらべる'); q.click('[data-act="more"]'); ok(!g.sel.id && n() === 3, 'コピーも、かりの物から'); q.click('[data-act="oku"]'); ok(n() === 4 && !g.tool, 'コピーを置く');
+  q.choose('さくら'); const [vx] = [g.view.x]; q.drag(q.at(12.5, 12.5), q.at(13.5, 11.5)); ok(g.view.x !== vx && n() === 4 && !g.sel, 'えらんでいる間も、庭を動かせる'); q.click('[data-cat="naka"]'); q.choose('フロント'); ok(!g.tool && g.away, '部屋がなければ、わけを見せる');
+  // カードを上へ引っぱって、庭へ持っていく。横になぞっただけでは出ない
+  q.click('[data-cat="bath"]'); const b = q.choose('岩'); b.click(); const P = (type, x, y, to = b) => to.dispatchEvent(new (q.win.PointerEvent || q.win.MouseEvent)(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1 })); const at = q.at(9, 9); P('pointerdown', 300, 560); P('pointermove', 340, 556); P('pointerup', 340, 556); ok(!g.sel && !g.tool, '横になぞっただけでは、出ない'); P('pointerdown', 300, 560); P('pointermove', 302, 530); ok(g.sel && !g.sel.id, '上へ引くと、指の先に出る'); for (let i = 1; i <= 8; i++) P('pointermove', 302 + (at[0] - 302) * i / 8, 530 + (at[1] - 530) * i / 8); P('pointerup', ...at); b.click(); ok(g.sel && !g.sel.id && g.tool && n() === 4 && Math.abs(g.sel.x + g.sel.w / 2 - 9) < 5, 'はなした所に、かりの物が残る'); q.click('[data-act="oku"]'); ok(n() === 5, '置く'); ok(!q.errors.length, '置き方で、エラーが出ない');
 }
 // ちょうちんは、4つの向きに回せて、開き直しても向きが残る
 {
@@ -225,7 +244,7 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
   ok(!bad.length && n === KS.length * 324, `設備 ${KS.length}種類、${n}通りの広さと向きで、中の物にとどく ` + JSON.stringify(bad.slice(0, 3)));
   // 置く: 部屋がないときは、置かずに絵で教える。部屋があれば、その中へ
   inn([]); q.click('[data-cat="naka"]'); q.card('フロント'); ok(!has().length && g.away && !g.sel, '庭には置けず、絵で教える'); g.render(); ok(g.S.name && g.GW === 20 && !g.S.objs.length, '教える絵をかいても、宿はそのまま'); q.wait(5); ok(!g.away, '絵は、しばらくすると消える');
-  inn(ring(2, 2, 15, 14, '8,14')); q.card('フロント'); const o = has('uke')[0]; ok(o && g.sel === o && o.w === 5 && o.d === 4 && g.sits(o, g.S.objs), 'カードをおすと、部屋の中に置ける'); ok(o.y === 3 || o.x === 3, 'せなかが、かべにつく');
+  inn(ring(2, 2, 15, 14, '8,14')); q.choose('フロント'); q.tap(q.at(8.5, 6)); q.click('[data-act="oku"]'); const o = has('uke')[0]; g.pick(o); ok(o && g.sel === o && o.w === 5 && o.d === 4 && g.sits(o, g.S.objs), 'おした所の、部屋の中に置ける'); ok(o.y === 3 || o.x === 3, 'せなかが、かべにつく');
   q.drag(q.at(o.x + o.w, o.y + o.d), q.at(o.x + o.w + 1, o.y + o.d + 2)); ok(o.w === 6 && o.d === 6, '角を引くと、広がる'); q.click('[data-act="turn"]'); ok(o.r === 3 && g.sits(o, g.S.objs), '回しても、部屋の中におさまる');
   const was = [o.x, o.y].join(); q.drag(q.at(o.x + 3, o.y + 3), q.at(17, 16)); ok([o.x, o.y].join() === was && g.away && g.sel === o, '外へ動かすと、もどって、絵で教える'); q.wait(5); q.click('[data-act="done"]');
   q.card('くつ箱'); q.click('[data-act="done"]'); const snap = JSON.parse(g.snap())[1].filter(e => e.t === 'shi'); ok(snap.length === 2 && Object.keys(snap[0]).join() === 't,k,x,y,w,d,r', '保存するのは、種類と広さと向きだけ'); await wait(30); ok(JSON.stringify(JSON.parse(start({ saved: q.saved() }).game.snap())[1]) === JSON.stringify(JSON.parse(g.snap())[1]), '開き直しても残る');

@@ -4,7 +4,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
 const page = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
-const PEEK = `window.game={get S(){return S},get sel(){return sel},get guests(){return guests},get store(){return store},get GW(){return GW},get GD(){return GD},get weather(){return wxNow},view,frame,loadInn,pick(o){sel=o;pop='';refresh()},step,render,P,fits,dimOf,rectOf,handles,isRoom,KINDS,ITEMS,person,snap,changed:after,whose,ins:()=>getNav().ins,nav:getNav,shiSeats,shiPlan,shiBlk,SHI,sits,get draft(){return draft},get away(){return away},dry,wetNow,get light(){return [nightT,eveT,asaT]},get hour(){return hour},set hour(v){hour=v},tokiNow,DAY,get band(){return band}};\n`;
+const PEEK = `window.game={get S(){return S},get sel(){return sel},get guests(){return guests},get store(){return store},get GW(){return GW},get GD(){return GD},get weather(){return wxNow},view,frame,loadInn,pick(o){tool=null;sel=o;pop='';refresh()},get tool(){return tool},get ghost(){return ghost()},okKari,step,render,P,fits,dimOf,rectOf,handles,isRoom,KINDS,ITEMS,person,snap,changed:after,whose,ins:()=>getNav().ins,nav:getNav,shiSeats,shiPlan,shiBlk,SHI,sits,get draft(){return draft},get away(){return away},dry,wetNow,get light(){return [nightT,eveT,asaT]},get hour(){return hour},set hour(v){hour=v},tokiNow,DAY,get band(){return band}};\n`;
 // 試験に使う小さな宿。だれでも入れる内湯が1つと、外の湯が1つ
 export function niwa() {
   const GW = 16, GD = 16;
@@ -41,7 +41,11 @@ export function start({ w = 1180, h = 600, saved = null, other = {}, view = null
     win, $, game, errors, touch, at: (x, y, z = 0) => game.P(x, y, z),
     click(e) { const b = typeof e === 'string' ? win.document.querySelector(e) : e; if (!b) throw Error('ボタンがない: ' + e); b.click(); },
     toki(k) { win.document.querySelector('#night').click(); win.document.querySelector(`[data-toki="${k}"]`).click(); },   // 時間をえらぶ
-    card(name) { const b = [...$('cards').children].find(c => c.getAttribute('aria-label')?.includes(name)); if (!b) throw Error('品物がない: ' + name); b.click(); },
+    choose(name) { const b = [...$('cards').children].find(c => c.getAttribute('aria-label')?.includes(name)); if (!b) throw Error('品物がない: ' + name); b.click(); return b; },   // カードをえらぶだけ
+    card(name) {                                      // カードをえらんで、まん中に近い置ける所に置いて、それをえらぶ
+      this.choose(name); if (game.tool?.k !== 'oku') return; const [a, b] = [game.GW / 2, game.GD / 2], l = Array.from({ length: game.GW * game.GD }, (_, i) => [i % game.GW + .5, (i / game.GW | 0) + .5]).sort((p, q) => Math.hypot(p[0] - a, p[1] - b) - Math.hypot(q[0] - a, q[1] - b));
+      for (const c of l) { this.tap(this.at(...c)); if (game.sel && game.ghost.ok) break; } this.click('[data-act="oku"]'); game.pick(game.S.objs.at(-1));
+    },
     tap(p) { touch('pointerdown', p); touch('pointerup', p); },
     hold(p, sec = .6) { touch('pointerdown', p); this.wait(sec); touch('pointerup', p); },   // 長くおす
     wait(sec) { for (let i = 0; i <= sec * 20; i++) game.frame(this.now = (this.now || 1000) + 50); },
