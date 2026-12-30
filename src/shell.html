@@ -46,8 +46,8 @@ canvas{image-rendering:pixelated;display:block;flex:none}
 .bar .b{width:60px;height:56px;gap:0;padding:0}.bar .b span,#back .b span{height:16px;line-height:16px;font-size:13px;font-style:normal;white-space:nowrap}.bar .b .ic{margin:-1px 0}.gap{width:10px;flex:none}
 /* 昼と夜: 今の方が黄色 */
 #mid{flex:1 1 0;min-height:0;position:relative}
-#zoom{position:absolute;right:10px;width:48px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px}
-#zoom button{width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center}
+#zoom{position:absolute;right:10px;width:62px;align-items:flex-end;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px}
+#zoom button{width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center}#zoom #muki{width:60px;height:56px;gap:0;margin-bottom:8px}#muki span{height:16px;line-height:16px;font-size:13px}
 #dock{flex:none;height:var(--dock);overflow:hidden;background:var(--paper);border-top:2px solid var(--ink)}
 #strip{height:46px;display:flex;align-items:stretch;background:var(--ai);color:#fff;padding:0 8px}
 #tabs{display:flex;flex:none;gap:2px;width:calc(100% - 142px);max-width:1036px}
@@ -114,7 +114,7 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 .ph .bar{flex:1 0 auto;justify-content:flex-end;gap:2px}.ph .bar .b{flex:none;width:50px;height:50px;margin:1px}.ph .bar .b span{font-size:12px;height:14px;line-height:14px}
 .ph #night,.ph #wx,.ph #bgm,.ph #camera,.ph .gap{display:none}
 .yoko #name{max-width:200px}
-.ph #zoom{right:calc(6px + var(--r));top:auto;bottom:6px;transform:none;flex-direction:row;width:104px}.ph #zoom button{flex:none}
+.ph #zoom{right:calc(6px + var(--r));top:auto;bottom:6px;transform:none;flex-direction:row;width:162px}.ph #zoom #muki{width:50px;height:50px;margin:0 4px 0 0}.ph #muki span{font-size:12px;height:14px;line-height:14px}.ph #zoom button{flex:none}
 .ph #dock{height:auto;padding-bottom:var(--b)}.ph #dock.fold{background:var(--ai)}
 .ph #strip{padding:0 calc(4px + var(--r)) 0 calc(4px + var(--l))}.ph .line{padding:0 calc(4px + var(--r)) 0 calc(4px + var(--l))}
 .ph #dock::after{right:var(--r);bottom:var(--b)}.ph #dock::before{right:calc(5px + var(--r));bottom:calc(28px + var(--b))}
@@ -156,7 +156,7 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
     <div id="sign"><button id="name" aria-label="宿の名前を変える">ぽかぽかの宿</button><span id="state" role="status"></span></div>
     <div class="bar"><button class="b" id="undo" aria-label="もどす"><i data-ic="undo"></i><span>もどす</span></button><button class="b" id="redo" aria-label="やり直す"><i data-ic="redo"></i><span>やり直す</span></button><i class="gap"></i><button class="b" id="night" aria-label="時間"></button><button class="b" id="wx" aria-label="天気"></button><button class="b" id="bgm" aria-pressed="true"><i data-ic="uta"></i><span>音楽</span></button><i class="gap"></i><button class="b" id="camera" aria-label="写真"><i data-ic="camera"></i><span>写真</span></button><button class="b" id="watch" aria-label="ながめる"><i data-ic="watch"></i><span>ながめる</span></button><button class="b" id="more" aria-label="メニュー"><i data-ic="menu"></i><span>メニュー</span></button></div>
   </div>
-  <div id="mid"><div id="zoom"><button id="zin" aria-label="大きく見る"><i data-ic="plus"></i></button><button id="zout" aria-label="小さく見る"><i data-ic="minus"></i></button></div></div>
+  <div id="mid"><div id="zoom"><button class="b" id="muki" aria-label="見る向きを変える"><i data-ic="muki"></i><span>向き</span></button><button id="zin" aria-label="大きく見る"><i data-ic="plus"></i></button><button id="zout" aria-label="小さく見る"><i data-ic="minus"></i></button></div></div>
   <div id="dock">
     <div id="strip"><div id="tabs"></div><button id="gsize2" aria-label="庭の広さ"><i data-ic="size"></i><span><s>庭の</s>広さ</span></button><div id="info" hidden></div></div>
     <div id="cards" class="line"></div>
@@ -164,7 +164,7 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
     <div id="gpanel" class="line" hidden><div class="step"><i class="lb"><i data-ic="gw"></i>横</i><button data-g="w" data-v="-1" aria-label="横をへらす"><i data-ic="minus"></i></button><b id="gw">16</b><button data-g="w" data-v="1" aria-label="横をふやす"><i data-ic="plus"></i></button></div><div class="step"><i class="lb"><i data-ic="gd"></i>たて</i><button data-g="d" data-v="-1" aria-label="たてをへらす"><i data-ic="minus"></i></button><b id="gd">16</b><button data-g="d" data-v="1" aria-label="たてをふやす"><i data-ic="plus"></i></button></div><button class="b red" id="gdone" aria-label="決定"><i data-ic="check"></i><span>決定</span></button></div>
   </div>
 </div>
-<div id="back"><button class="b" id="night2" aria-label="時間"></button><button class="b" id="wx2" aria-label="天気"></button><button class="b" id="camera2" aria-label="写真"><i data-ic="camera"></i><span>写真</span></button><button class="b red" id="make"><i><i data-ic="hammer"></i></i><span>作る</span></button></div>
+<div id="back"><button class="b" id="muki2" aria-label="見る向きを変える"><i data-ic="muki"></i><span>向き</span></button><button class="b" id="night2" aria-label="時間"></button><button class="b" id="wx2" aria-label="天気"></button><button class="b" id="camera2" aria-label="写真"><i data-ic="camera"></i><span>写真</span></button><button class="b red" id="make"><i><i data-ic="hammer"></i></i><span>作る</span></button></div>
 <div id="wxpop" class="pop" role="group" aria-label="天気を選ぶ" hidden></div><div id="tokipop" class="pop" role="group" aria-label="時間を選ぶ" hidden></div>
 <div id="toast" role="status" hidden></div>
 <dialog id="menu" aria-label="メニュー"><div class="grid"><button class="b" id="house"><i><i data-ic="house"></i></i><span>宿を選ぶ</span></button><button class="b" id="help"><i><i data-ic="book"></i></i><span>遊び方</span></button><button class="b" id="grid" aria-pressed="true"><i><i data-ic="grid"></i></i><span>マス目</span></button><button class="b" id="sound" aria-pressed="false"><i><i data-ic="mute"></i></i><span>こうか音</span></button><button class="b" id="move"><i><i data-ic="move"></i></i><span>宿のひかえ</span></button><button class="b po" data-go="night"><i><i data-ic="nite"></i></i><span>時間</span></button><button class="b po" data-go="wx"><i><i data-ic="day"></i></i><span>天気</span></button><button class="b po" data-go="bgm"><i><i data-ic="uta"></i></i><span>音楽</span></button><button class="b po" data-go="camera"><i><i data-ic="camera"></i></i><span>写真</span></button><button class="b close" aria-label="とじる"><i data-ic="cross"></i></button></div></dialog>
