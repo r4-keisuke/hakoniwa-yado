@@ -264,10 +264,10 @@ function step(dt) {
 
 // ---- 庭ぜんたいを1まいの小さなドット絵に ----
 const CY = 96, small = document.createElement('canvas'), sg = small.getContext('2d');
-let CX, BW, BH, img, out, day, ngt, dep, flg, ids, cel, lvl, glow, base, lit, litKey = -1, baseT = -1, dirtied = true;
+let CX, BW, BH, img, out, day, ngt, dep, flg, ids, cel, lvl, glow, base, lit, sukC, sukD, litKey = -1, baseT = -1, dirtied = true;
 function setDims(w, d) {                            // 庭の大きさに合わせて絵の大きさも作り直す
   nav = null; GW = w; GD = d; CX = d * Q + 72; const bw = (w + d) * Q + 144, bh = (w + d) * Q / 2 + 168; if (bw === BW && bh === BH && img) return; BW = bw; BH = bh; small.width = BW; small.height = BH; const n = BW * BH;
-  img = sg.createImageData(BW, BH); out = new Uint32Array(img.data.buffer); day = new Uint32Array(n); ngt = new Uint32Array(n); dep = new Int16Array(n); flg = new Uint8Array(n); ids = new Int32Array(n); cel = new Int16Array(n); lvl = new Uint8Array(n); glow = new Float32Array(n); base = new Uint32Array(n); lit = new Uint32Array(n); dirtied = true;
+  img = sg.createImageData(BW, BH); out = new Uint32Array(img.data.buffer); day = new Uint32Array(n); ngt = new Uint32Array(n); dep = new Int16Array(n); flg = new Uint8Array(n); ids = new Int32Array(n); cel = new Int16Array(n); lvl = new Uint8Array(n); glow = new Float32Array(n); base = new Uint32Array(n); sukC = new Uint32Array(n); sukD = new Int16Array(n); lit = new Uint32Array(n); dirtied = true;
 }
 setDims(16, 16);
 let dirty = true, wet = [];
@@ -288,7 +288,14 @@ function joints() {
   for (const o of S.objs) if (isKabe(o)) o.m = DIR.map(([dx, dy]) => { const x = o.x + dx, y = o.y + dy; if (!inside(x, y)) return 0; const q = at.get(y * GW + x); if (rm[y * GW + x] !== rm[o.y * GW + o.x]) return door.has([o.x, o.y, x, y].join()) || isHeya(o) && [1, -1].every(s => { const e = inside(o.x + dy * s, o.y + dx * s) && at.get((o.y + dx * s) * GW + o.x + dy * s); return e && isKabe(e); }) ? 0 : 1; if (!q) return 0; return isKabe(q) ? q.c === o.c ? !q.hi === !o.hi ? 2 : 3 : 1 : isHouse(q) || ITEMS[q.t]?.thin && q.r % 2 === (dy ? 1 : 0) ? 1 : 0; }).join('');
   // おふろ場の高いかべは、マスのさかい目にある。となりのかべはマスのまん中なので、角では曲げてつなぐ(線は m の番号、長さは u のはし)
   const rooms = S.objs.filter(isRoom); for (const o of S.objs) if (isKabe(o)) { const l = [], m = [...o.m], arm = i => { if (m[i] === '0') m[i] = '1'; }, free = (a, b) => m[a] === '0' && m[b] === '0'; const tall = !isHeya(o) || o.hi || o.c === TO; for (const r of rooms) { const [a, b, c, d] = rectOf(r); if (tall && o.x === c && o.y === b) l.push('1.3.-3.4'); else if (tall && o.y === d && o.x === a) l.push('0.3.-3.4'); else if (o.x === c && o.y === b - 1 && free(1, 2)) { arm(1); l.push('1.3.5.15'); } else if (o.y === d && o.x === a - 1 && free(0, 3)) { arm(3); l.push('0.3.5.15'); } else if (o.x === a - 1 && o.y === b - 1 && free(0, 2)) { arm(0); l.push('1.13.5.15'); } else if (o.x === c && o.y === d && free(1, 3)) { arm(1); l.push('1.3.0.10'); } } o.tg = l.join('/'); o.m = m.join(''); }
+  for (const o of S.objs) if (isShi(o)) o.soi = soi(o);
 }
+// 設備のまわりの4つの辺で、かべにそっている所(半マスごと)。かべが折れていて、線がとどかない半分は、ふくめない
+function soi(o) {
+  const [a, b, c, d] = rectOf(o), kabe = (x, y) => S.objs.find(q => isKabe(q) && q.x === x && q.y === y), todoku = (m, k) => { const n = [...m].filter(v => v !== '0').length; return m[k] !== '0' || n === 1 && m[k ^ 1] !== '0' || !n && k < 2; };   // はしのかべは、マスのはしまでのびている
+  return DIR.map(([dx, dy]) => { let s = ''; for (let t = dx ? b : a; t < (dx ? d : c); t++) { const q = kabe(dx ? dx > 0 ? c : a - 1 : t, dy ? dy > 0 ? d : b - 1 : t); for (const k of dx ? [3, 2] : [1, 0]) s += q?.m && todoku(q.m, k) ? 1 : 0; } return s; }).join('/');
+}
+const SUKE = [.17, .47];   // すかす強さ: かべの面、線
 function compose() {
   joints(); const ins = getNav().ins, bld = o => isRoom(o) || o.in, wallAt = new Uint8Array(GW * GD); for (const o of S.objs) if (o.in && isHeya(o)) wallAt[o.y * GW + o.x] = 1;
   const mid = new Set(S.objs.filter(o => o.in && isHeya(o) && AROUND.every(([dx, dy]) => inside(o.x + dx, o.y + dy) && (ins[(o.y + dy) * GW + o.x + dx] > 0 || wallAt[(o.y + dy) * GW + o.x + dx]))));   // 部屋と部屋の間のかべ。雪がつもらない
@@ -314,13 +321,19 @@ function compose() {
     if (grid && !watch && (i % Q === 0 || j % Q === 0)) c = mixC(c, INK32, .3); plot(i, j, 0, c, ce);
   }
   for (const o of S.objs) { const lean = wxNow === 'blizz' && (ITEMS[o.t]?.cat === 'niwa' && !/iwa|toro/.test(o.t)) && !roomAt[o.y * GW + o.x], y0 = (o.x + o.y + 1) * Q / 2 + CY; stamp(sprite(o, ITEMS[o.t]?.move ? -1 : undefined), o.x, o.y, (n, c, d, f) => { if (lean) n -= Math.max(0, y0 - (n / BW | 0)) / 5 | 0; if (d >= dep[n]) { day[n] = c; dep[n] = d; flg[n] = f; ids[n] = o.id; cel[n] = -1; } }); if (ITEMS[o.t]?.move) stamp(sprite(o, 0), o.x, o.y, (n, c, d) => { if (day[n] && d >= dep[n]) ids[n] = o.id; }); }
+  // 中が見えるように切ってあるかべ。takasa は、その点が地面から何粒の高さか
+  const kitta = o => isRoom(o) || o.in && isHeya(o) && o.c !== TO, takasa = (n, d) => Math.ceil((d - 2 * ((n / BW | 0) - CY)) / 3);
   if (snowL || wetL || wxNow !== 'sun') {
     const cool = C32('#8fa3c4'), gr = { sun: 0, cloud: .07, rain: .1, thunder: .15, snow: .05, blizz: .08 }[wxNow], SN = C32('#f6faff'), SS = C32('#dfeaf8');
     if (wetL) for (let y = 0; y < GD; y++) for (let x = 0; x < GW; x++) { const [p, q] = turnXY(x, y, (4 - muki) % 4, GW - 1, GD - 1); if (hash(p, q, 91) <= .84 || roomAt[y * GW + x]) continue; const a = 5 + hash(p, q, 92) * 4, X = (x - y) * Q + CX + (hash(p, q, 93) - .5) * 8 | 0, Y = (x + y + 1) * Q / 2 + CY | 0; for (let v = -4; v <= 4; v++) for (let u = -a | 0; u <= a; u++) { const e = u * u / a / a + v * v / 9 * (1 + a / 18), n = (Y + v) * BW + X + u; if (e < 1 && cel[n] >= 0 && !roomAt[cel[n]]) { day[n] = e > .7 ? mixC(day[n], C32('#5f86ad'), .45) : v < -1 && u < 0 && u > -3 ? C32('#e6f3fb') : C32('#9cc3de'); flg[n] |= 8; } } }
-    for (let n = 0; n < day.length - BW; n++) { let c = day[n]; if (!c || flg[n] & 7 || flg[n] & F.dry) continue; const o = byId.get(ids[n]); if (cel[n] >= 0 ? roomAt[cel[n]] : o && !isRoom(o) && (roomAt[o.y * GW + o.x] || mid.has(o))) continue;
+    for (let n = 0; n < day.length - BW; n++) { let c = day[n]; if (!c || flg[n] & 7 || flg[n] & F.dry) continue; const o = byId.get(ids[n]); if (cel[n] >= 0 ? roomAt[cel[n]] : o && !isRoom(o) && (roomAt[o.y * GW + o.x] || mid.has(o))) continue; if (o && cel[n] < 0 && kitta(o) && takasa(n, dep[n]) <= LOW + 1) continue;   // 切り口には、雪がつもらない
       if (gr && !(o && bld(o))) c = mixC(c, cool, gr); const e = dep[n + BW] - dep[n], up = dep[n] - dep[n - BW], thick = o && ids[n - BW] === ids[n] && up > 0 && up < 5, x = n % BW, y = n / BW | 0;
       if (snowL && (e > 0 && e < 5 || thick) && hash(x >> 1, y >> 1, 77) * 3 < snowL + .02) { const h = hash(x >> 2, y >> 1, 78); c = mixC(c, h > .82 || thick && !(e > 0 && e < 5) ? SS : SN, cel[n] >= 0 ? .74 : o ? .93 : .85); }
       day[n] = c; }
+  }
+  for (const cut of [S.objs.filter(o => isShi(o) && shiPlan(o).pc.some(p => p.kiru)), S.objs.filter(o => kitta(o) && (isRoom(o) || !o.hi || o.m.includes('3')))]) if (cut.length) {   // 元の高さまでの物とかべを、うすくすかしてかく
+    sukC.fill(0); sukD.fill(-999); for (const o of cut) stamp(suke(o), o.x, o.y, (n, c, d) => { if (d > dep[n] && d > sukD[n] && (isShi(o) || takasa(n, d) >= LOW)) { sukC[n] = c; sukD[n] = d; } });
+    for (let n = 0; n < day.length; n++) if (sukC[n] && day[n]) { const c = sukC[n]; day[n] = mixC(day[n], c, SUKE[(c & 255) + (c >> 8 & 255) < 330 ? 1 : 0]); }
   }
   wet = []; for (let n = 0; n < day.length; n++) {
     const c = day[n]; lvl[n] = 0; if (!c) { ngt[n] = 0; continue; } if (flg[n] & 3) wet.push(n);
@@ -459,7 +472,7 @@ function paintFrame(all) {
     if (it?.petal) for (let q = 0; q < 3; q++) { const p = (T * .1 + q / 3 + hash(o.id)) % 1, X = (o.x - o.y) * Q + CX + Math.sin(p * 7 + q * 2) * 8 + p * 10 - 3, Y = (o.x + o.y + 1) * Q / 2 + CY - 26 * (1 - p); const c = n => tone(n, C32(it.petal[o.c][1])); dot(X, Y, c, 1); dot(X + 1, Y, c, 1); }
   }
   const mark = (o, c, t) => { const [w, d] = dimOf(o); for (let j = o.y * Q; j < (o.y + d) * Q; j++) for (let i = o.x * Q; i < (o.x + w) * Q; i++) { if (i < 0 || j < 0 || i >= GW * Q || j >= GD * Q) continue; const n = (((i + j) >> 1) + CY) * BW + i - j + CX; for (const m of [n - 1, n]) out[m] = mixC(out[m], c, t); } };
-  const G = ghost(), thinG = G && !G.o.id ? .78 : 1; if (G) { const draft = G, inside9 = isRoom(draft.o) || !isHouse(draft.o) && roomIn(draft.o.x, draft.o.y); if (draft.o.t !== 'room' || !draft.ok) mark(draft.o, C32(draft.ok ? thinG < 1 ? '#fff6a8' : '#8dff7a' : '#ff4a3a'), .55); stamp(sprite(draft.o), draft.o.x, draft.o.y, (n, c, d, f) => { const q = nowC(c, f & 4 ? mixC(c, C32('#ffd76a'), .4) : shade(c, inside9 ? 9 : 0), inside9); const e = draft.ok ? q : mixC(q, C32('#ff4a3a'), .45); out[n] = thinG < 1 ? mixC(out[n], e, thinG) : e; }); }
+  const G = ghost(); if (G && isShi(G.o)) G.o.soi = soi(G.o); const thinG = G && !G.o.id ? .78 : 1; if (G) { const draft = G, inside9 = isRoom(draft.o) || !isHouse(draft.o) && roomIn(draft.o.x, draft.o.y); if (draft.o.t !== 'room' || !draft.ok) mark(draft.o, C32(draft.ok ? thinG < 1 ? '#fff6a8' : '#8dff7a' : '#ff4a3a'), .55); stamp(sprite(draft.o), draft.o.x, draft.o.y, (n, c, d, f) => { const q = nowC(c, f & 4 ? mixC(c, C32('#ffd76a'), .4) : shade(c, inside9 ? 9 : 0), inside9); const e = draft.ok ? q : mixC(q, C32('#ff4a3a'), .45); out[n] = thinG < 1 ? mixC(out[n], e, thinG) : e; }); }
   sg.putImageData(img, 0, 0, sight[0], sight[1], sight[2] - sight[0], sight[3] - sight[1]);
 }
 // 画面に大きく写す
