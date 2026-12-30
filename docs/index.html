@@ -1793,7 +1793,7 @@ $('panel').onclick = e => { const d = e.target.closest('button')?.dataset; if (!
 let pull = null;
 $('cards').addEventListener('pointerdown', e => { const b = e.target.closest('[data-i]'), q = b && shownCards[+b.dataset.i]; pull = b && e.button <= 0 && !ptr.size && q.k !== 'floor' && q.k !== 'kabe' ? { id: e.pointerId, b, q, x: e.clientX, y: e.clientY, on: false, lift: e.pointerType === 'mouse' ? 10 : 46 } : null; });
 $('cards').addEventListener('pointermove', e => {
-  if (!pull || e.pointerId !== pull.id) return; const p = [e.clientX, e.clientY]; if (pull.on) return move(e); const dx = p[0] - pull.x, dy = p[1] - pull.y; if (dy > -16 || Math.abs(dx) > -dy) return;
+  if (!pull || e.pointerId !== pull.id) return; const p = [e.clientX, e.clientY]; if (pull.on) return move(e); const dx = p[0] - pull.x, dy = p[1] - pull.y; if (dy > -16 || Math.abs(dx) > -dy && p[1] > $('dock').getBoundingClientRect().top) return;
   if (!ready(pull.q)) { pull.on = true; return refresh(); } try { pull.b.setPointerCapture(e.pointerId); } catch {} pull.on = true; ptr.set(e.pointerId, p); spawn(pull.q, p[0], p[1] - pull.lift); const [w, d] = dimOf(sel), l = pull.lift / view.k / Q; mode = 'move'; start = { p, c: cell(...p), far: true, pull: true, off: [l + w / 2, l + d / 2] }; beep('hi'); move(e);
 });
 for (const k of ['pointerup', 'pointercancel']) $('cards').addEventListener(k, e => { if (pull?.on && e.pointerId === pull.id) up(e); if (k === 'pointercancel') { if (pull?.on && kari()) { sel = draft = null; refresh(); } pull = null; } });
