@@ -173,6 +173,12 @@ const pour = (v, i, j, k0, k1, w = 2, c = falls(0)) => { for (let k = k0; k < k1
 const pool = (v, i0, j0, w, d, k, c, edge = '#ffffff') => { for (let j = j0; j < j0 + d; j++) for (let i = i0; i < i0 + w; i++) v.set(i, j, k, i === i0 || j === j0 || i === i0 + w - 1 || j === j0 + d - 1 ? edge : WATERS.indexOf(c) === KURO ? kuro(Math.min(i - i0, j - j0, i0 + w - 1 - i, j0 + d - 1 - j) - 1, i, j, Math.min(w, d) / 2) : hash(i >> 2, j >> 1) > .88 && WATERS.indexOf(c) < AWA ? lighter(c, .32) : c, wflag(WATERS.indexOf(c))); };
 const PINK = [['#f58ab4', '#ffb0cf', '#fff0f5'], ['#ef6a9e', '#ff93bd', '#ffd9e8'], ['#ffd3e2', '#fff0f5', '#ffffff']], RED = [['#d9402f', '#f0683c', '#ffa054'], ['#e88a1f', '#fbb23c', '#ffe07a'], ['#5fae4a', '#85c95c', '#c0e67e']], GREEN = [['#2f7d57', '#3f9a65', '#6cc07c'], ['#4f9a3e', '#6db84d', '#9ad867']];
 const CLOTH = ['#e8503a', '#2f6fc4', '#7a4fb0', '#2f9468', '#f0922c'];
+// 持ち帰りの店の屋根の、大きなかざり。売り物をえらぶボタンの絵にも使う
+function kazari(v, c, a = 16, z = 37) {
+  if (c === 0) { v.cyl(a, 9, z, 2, 8, (i, j, k) => (i + k) % 3 === 0 ? '#c98a3a' : '#f0b860', 4); for (const [k, r] of [[8, 5], [10, 4.4], [12, 3.4], [14, 2.2]]) v.cyl(a, 9, z + k, r, 2, (i, j, e) => e === z + k ? '#efe2cc' : '#fffdf5'); v.box(a, 9, z + 16, 1, 1, 2, '#fffdf5'); }
+  else if (c === 1) for (const [q, h] of [[a - 4, 0], [a + 4, 0], [a, 5]]) v.ball(q, 9, z + 5 + h, 4, (x, j, k) => k > z + 6 + h && Math.abs(x - q) < 2 && j > 9 ? '#fff3da' : '#a8683c', 3.2);
+  else { v.cyl(a, 9, z + 1, 2, 2, '#bfe6f5', 3); v.cyl(a, 9, z + 3, 3, 4, '#d6f1fb', 5); v.ball(a, 9, z + 9, 5, (i, j, k) => k > z + 10 ? '#ff6f7a' : k > z + 8 && (i + j) % 3 ? '#ff9aa0' : '#ffffff'); }
+}
 const ITEMS = {
   arai: { cat: 'set', name: 'あらい場', w: 3, d: 1, spots: [[7, 12, 5], [23, 12, 5], [39, 12, 5]], use: 1, say: ['ごしごし', 'さっぱり！', 'シャンプー！'], make(v, c) {
       v.box(1, 1, 0, 46, 3, 22, (i, j, k) => k >= 20 ? '#8a5638' : i % 4 === 1 || k % 4 === 0 ? '#b9d3e6' : ((i >> 2) + (k >> 2)) % 3 ? '#ffffff' : ['#74b7e8', '#8fd6a0', '#ffb3a0'][c]);
@@ -222,14 +228,11 @@ const ITEMS = {
       for (const i of [5, 14, 22]) v.box(i, 2, 24, 6, 1, 7, (x, j, k) => k === 30 || k === 24 ? '#c9a56a' : (x + k * 2 + i) % 5 === 0 ? '#e8503a' : '#fffdf5');   // 品書き
       for (let i = a + 2; i < b - 2; i++) for (let k = 30; k < 35; k++) if ((i - a) % 9 !== 1 || k > 33) v.set(i, 13, k, k === 30 ? lighter(N, -.2) : k === 32 && (i - a) % 9 > 3 && (i - a) % 9 < 8 ? '#ffffff' : N);   // みじかいのれん
       for (let j = z; j < 17; j++) { const k = 39 - ((j - z) * 4 / (17 - z) | 0); v.box(a - 1, j, k - 1, W + 2, 1, 2, (i, y, e) => j === 16 ? '#4f6488' : (i + 80) % 4 === 0 ? '#5f769f' : (i + 80) % 4 === 1 ? '#8298c2' : '#6f86b0'); }
-      if (c === 0) {                                  // 屋根の上に、大きなソフトクリーム
-        v.cyl(16, 9, 37, 2, 8, (i, j, k) => (i + k) % 3 === 0 ? '#c98a3a' : '#f0b860', 4); for (const [k, r] of [[45, 5], [47, 4.4], [49, 3.4], [51, 2.2]]) v.cyl(16, 9, k, r, 2, (i, j, e) => e === k ? '#efe2cc' : '#fffdf5'); v.box(16, 9, 53, 1, 1, 2, '#fffdf5');
+      kazari(v, c); if (c === 0) {
         v.box(3, 7, 13, 6, 5, 10, (i, j, k) => k > 20 ? '#ffffff' : j === 11 && k < 16 ? '#5a5468' : '#d8e2ec'); v.box(5, 12, 17, 2, 1, 2, '#8a93a8'); v.box(20, 8, 13, 9, 5, 2, '#a86a40'); for (const i of [21, 24, 27]) { v.cyl(i, 10, 14, .8, 4, '#f0b860', 1.6); }
       } else if (c === 1) {                           // せいろと、まんじゅう
-        for (const [i, h] of [[12, 0], [20, 0], [16, 5]]) v.ball(i, 9, 42 + h, 4, (x, j, k) => k > 43 + h && Math.abs(x - i) < 2 && j > 9 ? '#fff3da' : '#a8683c', 3.2);
         for (const e of [0, 1]) v.cyl(6, 9, 13 + e * 4, 4, 4, (i, j, k) => (k - 13) % 4 === 3 ? '#b98a4a' : (i + j) % 3 === 0 ? '#d0a058' : '#e6c080'); v.box(18, 8, 13, 11, 6, 1, '#a86a40'); for (const i of [20, 24, 27]) for (const j of [9, 12]) v.ball(i, j, 15, 1.5, '#a8683c');
       } else {                                        // かき氷のきかいと、シロップ
-        v.cyl(16, 9, 38, 2, 2, '#bfe6f5', 3); v.cyl(16, 9, 40, 3, 4, '#d6f1fb', 5); v.ball(16, 9, 46, 5, (i, j, k) => k > 47 ? '#ff6f7a' : k > 45 && (i + j) % 3 ? '#ff9aa0' : '#ffffff');
         v.box(3, 7, 13, 7, 6, 2, '#2f7f78'); v.box(4, 7, 15, 1, 5, 9, '#2f7f78'); v.box(4, 7, 22, 6, 5, 2, '#3f968e'); v.box(6, 8, 18, 4, 4, 4, '#d6f1fb'); v.cyl(8, 10, 15, 1.6, 1, '#ffffff'); [['#e8503a', 19], ['#58ad4c', 23], ['#ffcf33', 27]].forEach(([q, i]) => { v.cyl(i, 10, 13, 1.4, 5, q); v.box(i, 10, 18, 1, 1, 2, '#ffffff'); });
       }
     }, move: { n: 4, rate: 3, make(v, c, f) {
