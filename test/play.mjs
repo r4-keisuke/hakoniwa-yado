@@ -18,7 +18,7 @@ export function niwa() {
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function start({ w = 1180, h = 600, saved = null, other = {}, view = null, first = false, ears = null } = {}) {   // first: はじめて開いた人の宿のまま
-  const errors = [], vc = new VirtualConsole(); vc.on('jsdomError', e => errors.push(String(e.detail || e))); vc.on('error', e => errors.push(String(e)));
+  let plain = null; const errors = [], vc = new VirtualConsole(); vc.on('jsdomError', e => errors.push(String(e.detail || e))); vc.on('error', e => errors.push(String(e)));
   if (!page.includes('\nboot();')) throw Error('boot() が見つからない');
   const { window: win } = new JSDOM((first ? page : page.replaceAll('loadInn(sample())', () => `loadInn(${JSON.stringify(niwa())})`)).replace('\nboot();', () => '\nboot();\n' + PEEK), {
     runScripts: 'dangerously', url: 'https://example.test/sub/', virtualConsole: vc, beforeParse(win) {
@@ -31,7 +31,7 @@ export function start({ w = 1180, h = 600, saved = null, other = {}, view = null
       C.getContext = function () { return of(this).getContext('2d'); }; C.toBlob = function (f) { f(new Blob([of(this).toBuffer('image/png')])); }; C.setPointerCapture = () => {};
       win.URL.createObjectURL = () => 'blob:x'; win.URL.revokeObjectURL = () => {};
       const D = win.HTMLDialogElement.prototype; D.showModal = function () { this.setAttribute('open', ''); }; D.close = function () { this.removeAttribute('open'); }; Object.defineProperty(D, 'open', { get() { return this.hasAttribute('open'); }, configurable: true });
-      win.Element.prototype.getBoundingClientRect = function () { return this.id === 'top' ? { top: 0, bottom: 78 } : this.id === 'dock' ? { top: h - 124, bottom: h } : { top: 0, bottom: 0 }; };
+      win.Element.prototype.getBoundingClientRect = function () { return this.id === 'top' ? { top: 0, bottom: 78 } : this.id === 'dock' ? { top: h - 124, bottom: h } : { top: 0, bottom: 0 }; }; plain = new Set(Object.getOwnPropertyNames(win));
     },
   });
   const $ = id => win.document.getElementById(id), game = win.game, cv = $('cv');
@@ -52,6 +52,7 @@ export function start({ w = 1180, h = 600, saved = null, other = {}, view = null
     drag(p, q, n = 8) { touch('pointerdown', p); for (let i = 1; i <= n; i++) touch('pointermove', [p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n]); touch('pointerup', q); },
     turn(w2, h2) { win.innerWidth = w2; win.innerHeight = h2; game.frame(1); },
     run(sec) { for (let i = 0; i < sec * 20; i++) game.step(.05); },
+    leaks: () => Object.getOwnPropertyNames(win).filter(k => !plain.has(k) && k !== 'game' && !win.document.getElementById(k)),   // 名前を決めずに使った変数。本物のブラウザでは、そこで止まる
     saved: () => win.localStorage.getItem('onsen-yado.v2'),
   };
 }

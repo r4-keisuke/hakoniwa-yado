@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "tameshi": "node tools/tameshi.mjs",
     "check": "node tools/check-private.mjs",
     "test": "node tools/check-private.mjs && node test/test.mjs"
   },
