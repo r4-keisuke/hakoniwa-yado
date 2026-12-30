@@ -67,9 +67,14 @@ const ACT = {
   tabe: [[[2, 11, ['orrrrro', '.orrro.', '..ooo..']], [8, 7, ['...gg', '..gg.', '.osg.', 'osso.', 'oko..']]], [[2, 11, ['orrrrro', '.orrro.', '..ooo..']], [6, 6, ['...gg', '..gg.', 'wsso.', 'oko..', '.ko..']]]],
   asobu: [[noArm, [9, 9, ['ooo..', 'kkkso', 'kkoo.', 'oo...']]], [noArm, [9, 7, ['...oo', '.okso', 'okko.', 'koo..']]]],
   utsu: [[noArm, [8, 3, ['.......oo', '.....ooxo', '...ooggo.', '..osggo..', '.okoso...', 'okkko....', 'okko.....']]]],
+  kohi: [[[4, 11, ['owwo', 'owwo', '.oo.']]], [[6, 7, ['.owwo', '.owwo', 'ssoo.']], eyes]],
+  macha: [[[3, 11, ['offffo', 'oxxxxo', '.oooo.']]], [[3, 7, ['.oooo.', 'oxxxxo', 'sxxxxs', '.oooo.']], eyes]],
   ocha: [[[4, 11, ['offo', 'offo', '.oo.']]], [[6, 7, ['.offo', '.offo', 'ssoo.']], eyes]],
 };
-ACT.yomus = ACT.yomu; const SIT = new Set(['sit', 'washsit', 'dry', 'yomus', 'tabe']), LIE = new Set(['ne', 'neyomu']), UPACT = { yomu: [], yomus: [], tabe: [] };
+ACT.yomus = ACT.yomu; const SIT = new Set(['sit', 'washsit', 'dry', 'yomus', 'tabe', 'kohi', 'macha']), LIE = new Set(['ne', 'neyomu']), UPACT = { yomu: [], yomus: [], tabe: [], kohi: [], macha: [] };
+// 持ち帰りの店で買った物。食べながら歩く。[ソフトクリーム、まんじゅう、かき氷] の、へっていく絵。extra の 'P' + 種類 + へりぐあい + 口に運ぶ時は1
+const FOOD = [[['..oo..', '.owwo.', 'owwwwo', 'owwwwo', '.oaao.', '.oaao.'], ['.oooo.', 'owwwwo', '.oaao.', '.oaao.'], ['.oooo.', '.oaao.', '.oaao.']], [['.oooo.', 'ogwwgo', 'oggggo', 'oggggo'], ['..ooo.', '.oxxgo', '.oxggo', 'oggggo'], ['...oo.', '..oxgo', '..oggo']], [['..oo..', '.orro.', 'orrrro', 'owwwwo', 'ouuuuo', '.ouuo.'], ['..oo..', '.orro.', 'owwwwo', 'ouuuuo', '.ouuo.'], ['.oooo.', 'orwwro', 'ouuuuo', '.ouuo.']]];
+const foodAct = ([k, s, b]) => { const f = FOOD[k][s]; return +b ? [noArm, [7, 7 - f.length, [...f, '...sso', '...oko', '..oko.', '..ko..']], eyes] : [noArm, [9, 12 - f.length, [...f, 'ksoo..', 'ko....']]]; };
 // ねころんだ体。粒で作って、上から見た点の絵にする。ne はあおむけで足が手前、neyomu はうつぶせで頭が手前。up はその反対
 function lying(pose, up, frame, kid, big) {
   const g = new Map(), L = kid ? 13 : 17, R = big ? 6 : 4.4, l = [], ne = pose === 'ne', put = (t, s, k, c) => l.push([up ? s : t, up ? -t : s, k, c]);
@@ -112,7 +117,7 @@ function person(g, mode, pose, frame = 0, up = false, extra = '') {
   if (lie) rows = rows.slice(0, 10);
   const H = lie ? pose === 'ne' ? 10 : 11 : rows.length, put = (x, y, art) => art.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = r[i]; if (c === '.') continue; const k = (y + j + 40) * 64 + x + i + 20; if (c === '_') grid.delete(k); else grid.set(k, c); } }), all = l => { for (const [x, y, art] of l || []) put(x, y < -4 && !bath ? H + y : y, art); };
   const flat = lie && lying(pose, up, frame, kid, big), lay = () => { for (const [k, c] of flat) { const x = ((k % 100) + 150) % 100 - 50, y = (k - x) / 100; grid.set((H - 1 + y + 40) * 64 + x + 26, c); } }; if (lie && (pose === 'ne') === up) lay();
-  const face = l => l && (l[side] || l[0]) || [], it = lie ? null : gear && !['sit', 'wash', 'washsit', 'bath'].includes(pose) ? ITEM[K.item] : gear && pose === 'sit' && ['ryukku', 'kamera', 'furoshiki'].includes(K.item) ? ITEM[K.item] : null, act = ACT[pose], bag = extra.includes('b') ? ITEM.omiyage : null, tw = !lie && extra.includes('t') ? ITEM.taoru : null;
+  const face = l => l && (l[side] || l[0]) || [], it = lie ? null : gear && !['sit', 'wash', 'washsit', 'bath'].includes(pose) ? ITEM[K.item] : gear && pose === 'sit' && ['ryukku', 'kamera', 'furoshiki'].includes(K.item) ? ITEM[K.item] : null, food = pose === 'walk' && /P(\d\d\d)/.exec(extra), act = ACT[pose] || food && [foodAct(food[1])], bag = extra.includes('b') ? ITEM.omiyage : null, tw = !lie && extra.includes('t') ? ITEM.taoru : null;
   const handy = act && ['kaban', 'shorui', 'tsue', 'ahiru', 'ami'].includes(K.item) ? null : it;    // 手を使うしぐさの間は、手の物をしまう
   if (handy) all(up ? handy[2] : handy[0]); put(-OX, 0, rows); if (tw) all(up ? tw[3] : tw[1]); all(HAIR[hv] && face(HAIR[hv])); if (gear && !bath && pose !== 'wash') all(HAT[K.hat] && face(HAT[K.hat]));
   if (lie) { if ((pose === 'ne') !== up) lay(); if (pose === 'ne' && !up) all([eyes]); if (pose === 'neyomu' && !up) all([[1, 8, ACT.yomu[0][2][2]]]); }

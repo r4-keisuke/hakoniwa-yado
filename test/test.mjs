@@ -305,7 +305,7 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
 // 湯上がりの物と、かざり: 置けて、回せて、お客さんが使う
 {
   const NEW = ['gyu', 'fan', 'momi', 'pon', 'koi', 'tanu', 'kao', 'rin', 'mizu', 'jihan'], q = start(), g = q.game, bath = (x, y) => ({ t: 'bath', x, y, w: 8, d: 4, r: 0, c: 0, rim: 'hinoki', round: 0 });
-  const TABS = [['room', 'おふろ場', '木の内湯 タイルの内湯 山の絵の内湯 まどの内湯 着がえだな あらい場 かけ湯'], ['set', '休む・遊ぶ', 'かさの休み台 ベンチ マッサージ せんぷうき 牛にゅう台 水飲み台 自はん機 ピンポン台'], ['kaza', 'かざり', '灯ろう ちょうちん ふうりん たぬき 顔出しパネル'], ['niwa', '庭', 'さくら もみじ 松 竹 つつじ 庭石 こいの池 ししおどし 灯ろうの庭']], names = () => [...q.win.document.querySelectorAll('#cards .b')].map(b => b.getAttribute('aria-label'));
+  const TABS = [['room', 'おふろ場', '木の内湯 タイルの内湯 山の絵の内湯 まどの内湯 着がえだな あらい場 かけ湯'], ['set', '休む・遊ぶ', '持ち帰りの店 かさの休み台 ベンチ マッサージ せんぷうき 牛にゅう台 水飲み台 自はん機 ピンポン台'], ['kaza', 'かざり', '灯ろう ちょうちん ふうりん たぬき 顔出しパネル'], ['niwa', '庭', 'さくら もみじ 松 竹 つつじ 庭石 こいの池 ししおどし 灯ろうの庭']], names = () => [...q.win.document.querySelectorAll('#cards .b')].map(b => b.getAttribute('aria-label'));
   for (const [cat, n, l] of TABS) { const tab = q.win.document.querySelector(`[data-cat="${cat}"]`); q.click(`[data-cat="${cat}"]`); ok(tab.textContent === n && names().join(' ') === l, 'カードのならび ' + n); ok(names().every(e => e.length <= 6), '名前は6文字まで'); }
   // どの品物も、ちょうど1つのタブにある
   { const all = ['bath', 'room', 'house', 'kabe', 'naka', 'set', 'kaza', 'niwa', 'floor'].flatMap(c => { q.click(`[data-cat="${c}"]`); return c === 'floor' ? [] : names(); }), lost = Object.keys(g.ITEMS).filter(t => all.filter(n => n === g.ITEMS[t].name).length !== 1 && !['bath', 'room', 'house', 'kabe'].includes(t)); ok(!lost.length && new Set(all).size === all.length, 'どの品物も、1つのタブだけにある ' + lost); }
@@ -446,6 +446,31 @@ for (const [w, h] of [[375, 553], [390, 664], [430, 932], [320, 460], [667, 331]
 }
 // 置けない所で「置く」をおした後も、色をえらべる
 { const e = start(), h = e.game; h.loadInn({ name: 'o', gw: 12, gd: 10, floor: 'g'.repeat(120), objs: JSON.stringify([{ t: 'bath', x: 4, y: 3, w: 4, d: 4, r: 0, c: 0, rim: 'tile', round: 0 }]) }); e.choose('岩'); e.tap(e.at(6, 5)); ok(!h.ghost.ok, '重なる所'); e.click('[data-part="c"]'); e.click('[data-act="oku"]'); ok(!e.$('panel').querySelector('[data-v]') && h.sel, 'ことわられたら、色の一らんはとじる'); e.click('[data-part="c"]'); e.click('[data-v="2"]'); ok(h.sel.c && !e.errors.length, 'もう一度開いて、色をえらべる ' + e.errors); }
+// 店: カフェと茶室(部屋の設備)、持ち帰りの店(2マス、庭にも置ける)
+{
+  const q = start(), g = q.game, K = (x, y, c = 5, o = {}) => ({ t: 'kabe', x, y, r: 0, c, ...o }), ring = (x0, y0, x1, y1, d) => { const l = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || y === y0 || y === y1) l.push(K(x, y, x + ',' + y === d ? 6 : 5)); return l; }, inn = (objs, wx = 'sun') => { g.loadInn({ gw: 18, gd: 16, wx, toki: 'hiru', floor: 's'.repeat(288), objs }); g.render(); }, mise = (x, y, r = 0, c = 0) => ({ t: 'mochi', x, y, r, c });
+  // どの広さ、どの向きでも、中の物と席がはみ出さず、席まで歩ける
+  for (const k of ['kafe', 'chashi']) for (let w = 2; w <= 10; w++) for (let d = 2; d <= 10; d++) for (let r = 0; r < 4; r++) {
+    const o = { t: 'shi', k, x: 0, y: 0, w: r % 2 ? d : w, d: r % 2 ? w : d, r }, P = g.shiPlan(o), blk = new Set(P.blk.map(String)), si = g.shiSeats(o); assert.ok(P.pc.every(e => e.x >= 0 && e.x < w && e.y >= 0 && e.y < d) && new Set(P.pc.map(e => e.x + ',' + e.y)).size === P.pc.length, `中の物がかさならない ${k} ${w} ${d}`); assert.ok(si.length, `席がある ${k} ${w} ${d}`); if (w < 3 || d < 3) continue; assert.ok(P.hito.length, `席と宿の人がいる ${k} ${w} ${d}`);
+    const seen = new Set(), st = []; for (let x = 0; x < w; x++) if (!blk.has(x + ',' + (d - 1))) st.push([x, d - 1]); while (st.length) { const [x, y] = st.pop(), n = x + ',' + y; if (x < 0 || y < 0 || x >= w || y >= d || seen.has(n) || blk.has(n)) continue; seen.add(n); st.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); } assert.ok(P.seats.every(e => seen.has(e.x + ',' + e.y)), `席まで歩ける ${k} ${w} ${d} ${r}`);
+  }
+  ok(true, 'カフェと茶室のならび'); const heya = [...ring(0, 0, 12, 9, '6,9'), { t: 'shi', k: 'kafe', x: 1, y: 1, w: 6, d: 5, r: 0 }, { t: 'shi', k: 'chashi', x: 7, y: 1, w: 5, d: 5, r: 0 }];
+  inn(heya); const pose = new Set(); for (let i = 0; i < 6000; i++) { g.step(.05); for (const e of g.guests) if (e.st === 'stay' && e.at?.t === 'shi') pose.add(g.shiSeats(e.at)[e.spot].pose); if (i % 500 === 0) g.render(); } ok(['kohi', 'macha'].every(p => pose.has(p)), 'カフェと茶室で、すわって休む ' + [...pose]);
+  // 持ち帰りの店: 前で買って、食べながら歩く。食べ終わるまで、おふろには入らない。1人1回
+  inn([mise(3, 3, 0, 0), mise(8, 3, 0, 1), mise(13, 3, 0, 2), { t: 'bath', x: 3, y: 8, w: 5, d: 4, r: 0, c: 0, rim: 'hinoki', round: 0 }]); const kau = new Map(), got = new Set(), step = new Set(); let dame = 0, mae = 0, naga = 0;
+  for (let i = 0; i < 12000; i++) { g.step(.05); for (const e of g.guests) { if (e.at?.t === 'mochi' && e.st === 'stay') { mae += e.y > 4 ? 0 : 1; if (e.tabe && e.tabe.t === 0 && !e.kazu) { e.kazu = 1; kau.set(e, (kau.get(e) || 0) + 1); got.add(e.tabe.k); } } if (e.tabe) { if ((e.at || e.goal) && (e.at || e.goal).t !== 'mochi') dame++; if (e.path.length) step.add(e); naga = Math.max(naga, e.tabe.t); } } if (i % 1500 === 0) g.render(); }
+  ok(got.size === 3 && step.size > 3 && !dame && !mae && naga < 20, `買って、歩いて食べる ${[...got]} ${step.size} ${dame} ${mae} ${naga.toFixed(1)}`); ok(!/tabe|yose|katta/.test(g.snap()), 'セーブには書かない');
+  // かべにそうと、すき間なくつく。どの向きでも
+  for (const [r, x, y, side] of [[0, 4, 3, 0], [1, 3, 5, 0], [2, 4, 8, 0], [3, 11, 5, 0], [0, 3, 3, 1], [0, 10, 3, 2]]) { inn([...ring(2, 2, 12, 9, '9,9'), mise(x, y, r)]); const o = g.S.objs.find(e => e.t === 'mochi'); for (let m = 0; m < 4; m++) { g.render(); ok(o.yose[side] === 1 || g.S.objs.find(e => e.t === 'mochi').yose[side] === 1, `かべによせる ${r} ${side} ${m}`); g.mawasu(); q.run(.1); } }
+  inn([mise(5, 5)]); g.render(); ok(!g.S.objs[0].yose.some(v => v), '庭のまん中では、そのまま');
+  // 雪は屋根にだけつもり、かざりと台はそのまま
+  { const cut = (wx, c) => { inn([mise(8, 8, 0, 1)], wx); q.run(8); g.guests.length = 0; g.render(); const v = q.$('cv'), p = v.getContext('2d').getImageData(0, 0, v.width, v.height).data; let n = 0; for (let i = 0; i < p.length; i += 4) if (c.every((e, k) => Math.abs(p[i + k] - e) < 16)) n++; return n; }, r = c => cut('snow', c) / cut('sun', c), a = r([111, 134, 176]), b = r([168, 104, 60]); ok(a < .4 && b > .8, `雪は、屋根にだけ ${a.toFixed(2)} ${b.toFixed(2)}`); }
+  // 前がふさがる所には置けない。売り物は、えらんでかえられる
+  inn([{ t: 'iwa', x: 5, y: 6, r: 0, c: 0 }, { t: 'iwa', x: 6, y: 6, r: 0, c: 0 }]); const it = { id: 0, t: 'mochi', r: 0, c: 0 }; ok(!g.sits({ ...it, x: 5, y: 5 }, g.S.objs) && g.sits({ ...it, x: 6, y: 5 }, g.S.objs) && !g.sits({ ...it, x: 5, y: 15 }, g.S.objs), '前に人の立つ所がいる');
+  inn([mise(5, 5)]); g.pick(g.S.objs[0]); q.click('[data-part="c"]'); q.click('[data-v="2"]'); ok(g.S.objs[0].c === 2, 'かき氷の店にする'); q.click('[data-act="back"]'); q.click('[data-act="turn"]'); ok(g.S.objs[0].r === 3 || g.S.objs[0].r === 1, '回せる'); await wait(1100); ok(start({ saved: q.saved() }).game.S.objs[0].c === 2, '開き直しても、同じ売り物');
+  for (const n of ['持ち帰りの店', 'カフェ', '茶室']) { const v = start(); v.click(`[data-cat="${n[0] === '持' ? 'set' : 'naka'}"]`); ok([...v.$('cards').children].some(c => c.getAttribute('aria-label')?.includes(n)), 'カードがある ' + n); }
+  ok(!q.errors.length && !q.leaks().length, '店で、まちがいなし ' + q.errors);
+}
 // 部屋の戸のはば: 1マス、2マス、3マスからえらぶ。前からある戸は1マスのまま
 {
   const q = start(), g = q.game, K = (x, y, c = 5, o = {}) => ({ t: 'kabe', x, y, r: 0, c, ...o }), ring = (x0, y0, x1, y1, ...d) => { const l = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || y === y0 || y === y1) l.push(K(x, y, d.includes(x + ',' + y) ? 6 : 5)); return l; };
