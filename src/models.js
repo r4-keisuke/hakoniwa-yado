@@ -256,7 +256,7 @@ const ITEMS = {
     }, move: { n: 8, rate: 5, make(v, c, f) {
       for (let a = 0; a < 4; a++) { const x = 6.5 + a * 6.3, s = Math.sin(f / 8 * 6.283 + a * 1.4), p = ['#ff8fb0', '#7fd0f5', '#ffd95e', '#a6e08a'][a], e = s * .7; v.box(Math.round(x), 7, 34, 1, 1, 3, '#ffffff'); v.ball(x + e, 7.5, 31, 2.9, (i, j, k) => k < 29 ? 0 : k === 32 ? '#ffffff' : p, 3); v.box(Math.round(x + s), 7, 25, 1, 1, 4, '#b9a4c8'); v.box(Math.round(x + s * 1.8) - 1, 7, 17, 3, 1, 8, (i, j, k) => k === 17 || k === 24 ? p : '#ffffff'); }
     } } },
-  kabe: { cat: 'kabe', name: 'かべ', w: 1, d: 1, cols: 5 },
+  kabe: { cat: 'kabe', name: 'かべ', w: 1, d: 1, cols: 7 },
   take2: { cat: 'set', name: '竹の目かくし', w: 3, d: 1, thin: 1, cols: 2, make(v, c) { for (let n = 0; n < 12; n++) v.cyl(n * 4 + 1.5, 7.5, 0, 1.7, 27 + (n % 3), (i, j, k) => (k + n * 3) % 10 === 0 ? ['#a88a34', '#4f8a3a'][c] : ['#dcc060', '#8cc456'][c]); for (const k of [6, 20]) v.box(0, 9, k, 48, 2, 2, '#6d4230'); } },
   mon: { cat: 'set', name: 'のれんの門', w: 2, d: 1, thin: 1, walk: 1, cols: 5, make(v, c) { for (const i of [0, 29]) v.box(i, 6, 0, 3, 3, 42, M.dark); v.box(-3, 5, 42, 38, 5, 3, '#6d4230'); const YU = ['..#..#...', '..#..####', '.##.##..#', '.#.#.#..#', '.##..#..#', '.#...#..#', '.#.#.####', '..#..#...', '....##...']; for (let k = 28; k < 42; k++) for (let i = 3; i < 29; i++) { if ((i === 11 || i === 20) && k < 35) continue; const x = i - 11, y = 40 - k; v.set(i, 7, k, YU[y]?.[x] === '#' ? '#ffffff' : CLOTH[c]); } } },
 
@@ -340,17 +340,25 @@ const KABE = [
   { name: '石がき', col: '#a3a6b3', h: 11, t: 4.6, f: (u, k, d) => { const y = k / 4 | 0, x = (u + y * 5) % 16, a = [0, 6, 11][x < 6 ? 0 : x < 11 ? 1 : 2]; return x === a || k % 4 === 0 && k ? '#6f7386' : k === 10 && hash(u >> 1, d) > .55 ? '#7ec25a' : ['#a3a6b3', '#bfbdb6', '#8a8ea2', '#b1b0b4'][(a + y * 3) % 4]; } },
   { name: 'タイルのかべ', col: '#74b7e8', h: 20, t: 2.6, f: (u, k) => k < 3 ? '#8fb4d2' : k > 17 ? '#4a8fc8' : u % 4 === 0 || (k - 3) % 4 === 0 ? '#c3d8e8' : k > 9 && k < 14 ? '#74b7e8' : '#ffffff', cap: d => d < 3.6 ? 20 : 0, roof: u => u % 4 === 0 ? '#c3d8e8' : '#ffffff' },
   { name: '竹の目かくし', col: '#dcc060', h: 29, t: 3.6, f: (u, k, d) => { const n = u >> 2, top = 26 + (n * 5 + 1) % 3; return (k === 6 || k === 7 || k === 20 || k === 21) && d > 2 && d < 3.6 ? '#6d4230' : k > top || d > 1.6 || u % 4 === 3 && d > .6 ? null : (k + n * 3) % 10 === 0 ? '#a88a34' : u % 4 === 1 ? '#e8cf74' : u % 4 === 3 ? '#b99b42' : '#dcc060'; } },
+  // 部屋のかべと戸: ぐるりとかこむと、中が部屋になる。おくのかべ(hi)は高く、手前は中が見えるように低い
+  { name: '部屋のかべ', col: '#f3e2bf', h: 6, up: 32, t: 2.6, f: (u, k, d, h) => h < 9 ? (k === h - 1 ? '#a86a40' : '#8a5638') : k < 2 || k === 12 || k === 13 || k > h - 3 ? '#8a5638' : k < 12 ? (u % 4 === 0 ? '#b97a45' : '#d99e60') : hash(u >> 1, k >> 1) > .92 ? '#f6e8c8' : '#fff6e4', post: '#8a5638' },
+  { name: '部屋の戸', col: '#4f6488', h: 32, t: 2 },
 ];
-function kabeVox(c, cells, w = 1, dd = 1) {
-  const K = KABE[c], v = new Vox(w, dd, 0, 40), C = 7.5;
+const HEYA = 5, TO = 6, isHeya = o => o.t === 'kabe' && o.c >= HEYA;
+function doorVox(v, go) {                             // 戸: 柱とかもいと、短いのれん。まん中を通りぬける
+  const y = !(go[0] || go[1]) && (go[2] || go[3]), put = (u, p, k, c) => y ? v.set(p, u, k, c) : v.set(u, p, k, c);
+  for (let u = 0; u < Q; u++) for (let p = 5; p < 11; p++) { put(u, p, 0, '#a86a40'); if (p < 6 || p > 9) continue; for (let k = 1; k < 32; k++) if (u < 2 || u > 13) put(u, p, k, '#8a5638'); else if (k > 28) put(u, p, k, '#6d4230'); else if (k > 19 && (p === 7 || p === 8) && (u !== 7 || k > 26)) put(u, p, k, k === 20 ? '#3d5078' : k === 24 && u > 2 && u < 13 ? '#dfe8f7' : '#4f6fa6'); }
+}
+function kabeVox(c, cells, w = 1, dd = 1, hi = 0) {
+  const K = KABE[c], KH = hi && K.up || K.h, v = new Vox(w, dd, 0, 40), C = 7.5;
   for (const [x, y, m] of cells) {
-    const go = [...String(m).padStart(4, '0')].map(Number), n = go.filter(Boolean).length, arm = go.map(q => q > 0); if (!n) arm[0] = arm[1] = true; else if (n === 1) arm[go.findIndex(Boolean) ^ 1] = true;     // はしのかべは、マスのはしまでのばす
+    const go = [...String(m).padStart(4, '0')].map(Number), n = go.filter(Boolean).length; if (c === TO) { doorVox(v, go); continue; } const arm = go.map(q => q > 0); if (!n) arm[0] = arm[1] = true; else if (n === 1) arm[go.findIndex(Boolean) ^ 1] = true;     // はしのかべは、マスのはしまでのばす
     const far = go.map((q, e) => q === 2 ? 6 : arm[e] && !q ? -1 : 0);
     for (let j = -6; j < 22; j++) for (let i = -6; i < 22; i++) {
       const di = Math.abs(i - C), dj = Math.abs(j - C); let d = Math.max(di, dj), al = di >= dj ? 0 : 1, out = d < 8 ? 0 : 1; const base = d <= 5.6;
       if (!base) d = 99; for (let e = 0; e < 4; e++) { if (!arm[e]) continue; const s = e % 2 ? -1 : 1, a = e < 2 ? (i - C) * s : (j - C) * s, b = e < 2 ? dj : di; if (a > 0 && a <= 8 + far[e] && b < d) { d = b; al = e < 2 ? 0 : 1; } }
       if (d > 5.6 || out && cells.length > 1) continue; const u = ((al ? j : i) + 16) % 16, fl = out ? F.seam : 0; let end = false; for (let e = 0; e < 4; e++) if (arm[e] && go[e] !== 2) { const s = e % 2 ? -1 : 1, a = e < 2 ? (i - C) * s : (j - C) * s; if (a > 6 + far[e]) end = true; }
-      if (d <= K.t + .4) for (let k = 0; k < K.h; k++) v.set(x * Q + i, y * Q + j, k, K.post && (end || d === Math.max(di, dj) && di < 2 && dj < 2 && n > 0 && (arm[0] || arm[1]) && (arm[2] || arm[3])) ? K.post : K.f(u, k, d), fl);
+      if (d <= K.t + .4) for (let k = 0; k < KH; k++) v.set(x * Q + i, y * Q + j, k, K.post && (end || d === Math.max(di, dj) && di < 2 && dj < 2 && n > 0 && (arm[0] || arm[1]) && (arm[2] || arm[3])) && (KH > 8 || k < KH - 1) ? K.post : K.f(u, k, d, KH), fl);
       const top = K.cap?.(d); if (top) for (let k = K.h; k <= top; k++) v.set(x * Q + i, y * Q + j, k, K.roof(u, d), fl);
     }
   }
@@ -358,11 +366,11 @@ function kabeVox(c, cells, w = 1, dd = 1) {
 }
 const sized = o => o.t === 'bath' || o.t === 'room' || o.t === 'house';
 const dimOf = o => sized(o) ? [o.w, o.d] : o.r % 2 ? [ITEMS[o.t].d, ITEMS[o.t].w] : [ITEMS[o.t].w, ITEMS[o.t].d];
-const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c, o.ya && !o.naka ? 1 : 0].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.who || 0, o.d2 || 0, ...doorsOf(o).map(s => doorAt(o, s))].join() : o.t === 'kabe' ? ['k', o.c, o.m || 0].join() : [o.t, o.r, o.c].join();
+const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c, o.ya && !o.naka ? 1 : 0].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.who || 0, o.d2 || 0, ...doorsOf(o).map(s => doorAt(o, s))].join() : o.t === 'kabe' ? ['k', o.c, o.m || 0, o.hi ? 1 : 0].join() : [o.t, o.r, o.c].join();
 const cache = new Map();
 // part: なし=ぜんぶ、-1=動かない所だけ、0から=動く所の何こま目
 function sprite(o, part) {
   const k = keyOf(o) + (part === undefined ? '' : '/' + part); let s = cache.get(k); if (s) return s; let v;
-  if (o.t === 'bath') v = bathVox(o); else if (o.t === 'room') v = roomVox(o); else if (o.t === 'house') v = houseVox(o); else if (o.t === 'kabe') v = o.m === 'L' ? kabeVox(o.c, [[0, 0, '2000'], [1, 0, '2200'], [2, 0, '0220'], [2, 1, '0002']], 3, 2) : kabeVox(o.c, [[0, 0, o.m || 0]]); else { const it = ITEMS[o.t]; v = new Vox(it.w, it.d, o.r, 56); if (!(part >= 0)) it.make(v, o.c); if (it.move && !(part < 0)) it.move.make(v, o.c, part || 0); }
+  if (o.t === 'bath') v = bathVox(o); else if (o.t === 'room') v = roomVox(o); else if (o.t === 'house') v = houseVox(o); else if (o.t === 'kabe') v = o.m === 'L' ? o.c === TO ? kabeVox(TO, [[0, 0, '1100']]) : kabeVox(o.c, [[0, 0, '2000'], [1, 0, '2200'], [2, 0, '0220'], [2, 1, '0002']], 3, 2, 1) : kabeVox(o.c, [[0, 0, o.m || 0]], 1, 1, o.hi); else { const it = ITEMS[o.t]; v = new Vox(it.w, it.d, o.r, 56); if (!(part >= 0)) it.make(v, o.c); if (it.move && !(part < 0)) it.move.make(v, o.c, part || 0); }
   s = v.render(); if (o.t === 'kabe') s.flg.forEach((f, n) => { if (f & F.seam) s.col[n] = s.flg[n] = 0; }); if (cache.size > 400) cache.delete(cache.keys().next().value); cache.set(k, s); return s;
 }
