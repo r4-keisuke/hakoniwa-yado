@@ -1,7 +1,7 @@
 // はこにわ温泉宿: 遊びの部分
 const $ = id => document.getElementById(id), LS = 'onsen-yado.v2';
 let GW = 16, GD = 16;                              // 庭の大きさ(マス)
-const GMIN = 8, GMAX = 24;
+const GMIN = 8, GMAX = 36, RMAX = 24;   // 庭とおふろ場の、いちばん大きい広さ
 const cv = $('cv'), ctx = cv.getContext('2d'); let W = 0, H = 0, dpr = 1, clock = 0; const view = { k: 2, x: 0, y: 0 };
 
 // ---- 宿のデータ ----
@@ -21,7 +21,7 @@ const packObj = o => isHouse(o) ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o
 function clean(a) {                                 // 読みこんだ値をたしかめる
   const n = (v, lo, hi, d) => Number.isInteger(v) && v >= lo && v <= hi ? v : d; if (!a || typeof a !== 'object') return null; const o = { id: nextId++, t: a.t, x: n(a.x, 0, GW, 99), y: n(a.y, 0, GD, 99), r: n(a.r, 0, 3, 0) };
   if (a.t === 'bath') return Object.assign(o, { w: n(a.w, 2, 12, 3), d: n(a.d, 2, 12, 3), c: n(a.c, 0, WATERS.length - 1, 0), rim: Object.hasOwn(RIMS, a.rim) ? a.rim : 'hinoki', round: a.round ? 1 : 0 }, a.ya ? { ya: 1 } : {});
-  if (a.t === 'room') return Object.assign(o, { w: n(a.w, 4, GMAX, 6), d: n(a.d, 4, GMAX, 6), c: n(a.c, 0, 3, 0), wall: n(a.wall, 0, 3, 0), f: Object.hasOwn(FLOORS, a.f) ? a.f : 't' }, n(a.who, 1, 2, 0) ? { who: a.who } : {}, n(a.d2, 1, 3, 0) ? { d2: a.d2 } : {}, ...['p1', 'p2'].map(k => n(a[k], 0, GMAX - 2, -1) < 0 ? {} : { [k]: a[k] }));
+  if (a.t === 'room') return Object.assign(o, { w: n(a.w, 4, RMAX, 6), d: n(a.d, 4, RMAX, 6), c: n(a.c, 0, 3, 0), wall: n(a.wall, 0, 3, 0), f: Object.hasOwn(FLOORS, a.f) ? a.f : 't' }, n(a.who, 1, 2, 0) ? { who: a.who } : {}, n(a.d2, 1, 3, 0) ? { d2: a.d2 } : {}, ...['p1', 'p2'].map(k => n(a[k], 0, GMAX - 2, -1) < 0 ? {} : { [k]: a[k] }));
   if (a.t === 'house') return Object.assign(o, { w: n(a.w, 2, 8, 4), d: n(a.d, 2, 8, 3), c: n(a.c, 0, 4, 0), st: Object.hasOwn(HOUSES, a.st) ? a.st : 'kyaku', fl: n(a.fl, 1, 2, 1), roof: n(a.roof, 0, 5, 0) });
   return typeof a.t === 'string' && Object.hasOwn(ITEMS, a.t) ? Object.assign(o, { c: n(a.c, 0, ITEMS[a.t].cols - 1, 0) }) : null;
 }
@@ -237,11 +237,12 @@ function compose() {
   for (const o of S.objs) for (const q of ITEMS[o.t]?.lamp || []) { const it = ITEMS[o.t], w = it.w * Q, d = it.d * Q, [i, j] = o.r === 0 ? q : o.r === 1 ? [q[1], w - q[0]] : o.r === 2 ? [w - q[0], d - q[1]] : [d - q[1], q[0]]; at(o.x + i / Q, o.y + j / Q, q[2] || 84, q[3] || 1.25); }
   for (const o of S.objs) if (o.ya && !o.naka) at(o.x + (o.w >= o.d ? o.w * .4 : o.w * .8), o.y + (o.w >= o.d ? o.d * .8 : o.d * .4), 44 + 9 * Math.max(o.w, o.d), 1.1);
   for (const o of S.objs) if (isHouse(o) || isRoom(o)) { for (const q of doorCells(o)) at(q[0] + q[2] + .5, q[1] + q[3] + .5, isRoom(o) ? 58 : 66, 1.1); const [a, b, c, d] = rectOf(o), z = isRoom(o) ? .8 : .7; for (let x = a + 1; x < c; x += 2) at(x, d + .2, 34, z); for (let y = b + 1; y < d; y += 2) at(c + .2, y, 34, z); }
-  glow.fill(0); for (const [a, b, R, s] of lamp) for (let y = Math.max(0, Math.ceil(b - R / 1.7)); y < Math.min(BH, b + R / 1.7); y++) for (let x = Math.max(0, Math.ceil(a - R)); x < Math.min(BW, a + R); x++) { const q = (1 - Math.hypot(x - a, (y - b) * 1.7) / R) * s; if (q > glow[y * BW + x]) glow[y * BW + x] = q; }
+  glow.fill(0); for (const [a, b, R, s] of lamp) for (let y = Math.max(0, Math.ceil(b - R / 1.7)); y < Math.min(BH, b + R / 1.7); y++) for (let x = Math.max(0, Math.ceil(a - R)); x < Math.min(BW, a + R); x++) { const e = (y - b) * 1.7, q = (1 - Math.sqrt((x - a) * (x - a) + e * e) / R) * s; if (q > glow[y * BW + x]) glow[y * BW + x] = q; }
   const roomAt = new Int32Array(GW * GD); for (const r of rooms) for (let y = r.y; y < r.y + r.d; y++) for (let x = r.x; x < r.x + r.w; x++) roomAt[y * GW + x] = r.id; const byId = new Map(S.objs.map(o => [o.id, o]));
+  const dark = new Uint8Array(I1 * J1); for (const [a, b, R] of shadow) for (let j = Math.max(0, b - R | 0); j < Math.min(J1, b + R + 1); j++) for (let i = Math.max(0, a - R | 0); i < Math.min(I1, a + R + 1); i++) if ((i - a) ** 2 + (j - b) ** 2 < R * R) dark[j * I1 + i] = 1;
   for (let j = 0; j < J1; j++) for (let i = 0; i < I1; i++) {
     const ce = (j >> 4) * GW + (i >> 4), r = roomAt[ce]; let c = C32(FLOORS[r ? byId.get(r).f : S.floor[ce]].f(i, j));
-    for (const [a, b, R] of shadow) if ((i - a) ** 2 + (j - b) ** 2 < R * R) { c = mixC(c, INK32, .22); break; }
+    if (dark[j * I1 + i]) c = mixC(c, INK32, .22);
     if (grid && !watch && (i % Q === 0 || j % Q === 0)) c = mixC(c, INK32, .3); plot(i, j, 0, c, ce);
   }
   for (const o of S.objs) { const lean = wxNow === 'blizz' && (ITEMS[o.t]?.cat === 'niwa' && !/iwa|toro/.test(o.t)) && !roomAt[o.y * GW + o.x], y0 = (o.x + o.y + 1) * Q / 2 + CY; stamp(sprite(o, ITEMS[o.t]?.move ? -1 : undefined), o.x, o.y, (n, c, d, f) => { if (lean) n -= Math.max(0, y0 - (n / BW | 0)) / 5 | 0; if (d >= dep[n]) { day[n] = c; dep[n] = d; flg[n] = f; ids[n] = o.id; cel[n] = -1; } }); if (ITEMS[o.t]?.move) stamp(sprite(o, 0), o.x, o.y, (n, c, d) => { if (day[n] && d >= dep[n]) ids[n] = o.id; }); }
@@ -263,9 +264,13 @@ function compose() {
 // 昼の色 d と夜の色 c から、今の時間の色を作る。夕やけはだいだい、朝やけはうす桃をかさねる。部屋の中 inn は、空の色がうすくうつる
 const glowOn = (c, e, a) => { const m = e + a; return m <= 0 ? c : pack(Math.min(255, (c & 255) * (1 + e * .03 - a * .02) + e * 10 + a * 12), Math.min(255, (c >> 8 & 255) * (1 - e * .13 - a * .04) + a * 7), Math.min(255, (c >> 16 & 255) * (1 - e * .33 - a * .07) + e * 10 + a * 4)); };
 const nowC = (d, c, inn) => { const m = nightT <= 0 ? d : nightT >= 1 ? c : mixC(d, c, nightT), z = inn ? .4 : 1; return eveT || asaT ? glowOn(m, eveT * z, asaT * z) : m; };
-function relight() {                                // 庭ぜんぶの色。時間の色がかわった時だけ作る
+// 画面に見えている所(小さな絵の中のます目)。毎コマの絵は、ここだけを作る。広い庭でも重くならない
+let sight = [0, 0, 1, 1], baseY = [0, 0], litY = [0, 0];
+function look(all) { const c = (v, m) => Math.max(0, Math.min(m, v)); sight = all ? [0, 0, BW, BH] : [c(Math.floor(-view.x / view.k) - 2, BW - 1), c(Math.floor(-view.y / view.k) - 2, BH - 1), 0, 0]; if (!all) { sight[2] = c(Math.ceil((W - view.x) / view.k) + 2, BW); sight[3] = c(Math.ceil((H - view.y) / view.k) + 2, BH); if (sight[2] <= sight[0]) sight[2] = sight[0] + 1; if (sight[3] <= sight[1]) sight[3] = sight[1] + 1; } }
+const wide = ([, a, , b], m) => [Math.max(0, a - m), Math.min(BH, b + m)], holds = (r, [, a, , b]) => r[0] <= a && r[1] >= b;   // 少し広めに作っておき、庭を動かすたびに作り直さないようにする
+function relight() {                                // 庭の色。時間の色がかわった時と、まだ作っていない所が見えた時だけ作る
   if (!eveT && !asaT && (nightT <= 0 || nightT >= 1)) return nightT <= 0 ? day : ngt;
-  if (litKey !== lightKey || dirtied) { litKey = lightKey; for (let n = 0; n < lit.length; n++) { const d = day[n]; lit[n] = d ? nowC(d, ngt[n], lvl[n] === 9) : 0; } } return lit;
+  if (litKey !== lightKey || dirtied || !holds(litY, sight)) { litY = wide(sight, 60); for (let n = litY[0] * BW, e = litY[1] * BW; n < e; n++) { const d = day[n]; lit[n] = d ? nowC(d, ngt[n], lvl[n] === 9) : 0; } } return lit;
 }
 const wetNow = g => (rainy() || snowy()) && !roomIn(g.x, g.y) && !(g.at && (isHouse(g.at) || (g.at.t === 'kasa' || g.at.ya) && g.k > .5));
 const roomIn = (x, y) => S.objs.some(o => isRoom(o) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.d);
@@ -350,21 +355,22 @@ function rally(o, tone) {
   const [x, y] = spotOf(o, i, 16, k), [sx, sy] = spotOf(o, i, 16, 11); for (const e of [0, 1]) dot(sx + e, sy, n => mixC(out[n], INK32, .35), 1); for (const [a, b] of [[0, -1], [1, -1], [-1, 0], [2, 0], [-1, 1], [2, 1], [0, 2], [1, 2]]) dot(x + a, y + b, n => tone(n, INK32), 1); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) dot(x + a, y + b, n => tone(n, C32(b ? '#ffe3b0' : '#ffffff')), 1);
 }
 const SIN = Float32Array.from({ length: 1024 }, (_, i) => Math.sin(i * Math.PI / 512));   // 水面のゆれ。点の数だけ計算するので、表にしておく
-function paintFrame() {
-  if (dirty) compose(); const T = Math.floor(clock * 6) / 6, puffA = nowC(WHITE, C32('#ffeccb')), puffB = nowC(WHITE, C32('#b9c8ff')), puff = n => lvl[n] > 0 ? puffA : puffB, tone = (n, c) => nowC(c, nightT > 0 ? shade(c, lvl[n]) : c, lvl[n] === 9), thin = .62 - nightT * .12, hiA = nowC(WHITE, WHITE), hiB = nowC(WHITE, C32('#e6ecff')), wave = 1.62 - nightT * .26;
-  if (dirtied || baseT !== T || litKey !== lightKey) {  // 水面は1秒に6回だけ描き直し、間のコマは写しを使う
-    out.set(relight()); litKey = lightKey;
-    for (const n of wet) { const x = n % BW, y = n / BW | 0; if (flg[n] & 2) { if ((y - Math.floor(T * 14) + (x * 5 & 7) + 800) % 7 < 2) out[n] = mixC(out[n], WHITE, .8); continue; } if (flg[n] & 48) { const hi = lvl[n] > 3 ? hiA : hiB; out[n] = liquid(out[n], flg[n], x, y, T, hi, C32('#6fa9d8'), mixC); continue; } const s = SIN[(x * .27 + y * .8 + T * 1.5) * 162.97 & 1023] + SIN[(x * .19 - y * .66 - T * 1.2) * 162.97 & 1023]; if (s > (lvl[n] === 9 ? 1.62 : wave)) out[n] = mixC(out[n], lvl[n] < 3 ? hiB : hiA, .62); else if (s < -1.8) out[n] = mixC(out[n], C32(flg[n] & F.kuro ? '#c98f52' : '#2a7fc0'), .16); }
+function paintFrame(all) {
+  look(all); if (dirty) compose(); const T = Math.floor(clock * 6) / 6, puffA = nowC(WHITE, C32('#ffeccb')), puffB = nowC(WHITE, C32('#b9c8ff')), puff = n => lvl[n] > 0 ? puffA : puffB, tone = (n, c) => nowC(c, nightT > 0 ? shade(c, lvl[n]) : c, lvl[n] === 9), thin = .62 - nightT * .12, hiA = nowC(WHITE, WHITE), hiB = nowC(WHITE, C32('#e6ecff')), wave = 1.62 - nightT * .26;
+  if (dirtied || baseT !== T || litKey !== lightKey || !holds(baseY, sight)) {  // 水面は1秒に6回だけ描き直し、間のコマは写しを使う
+    const from = relight(); baseY = wide(sight, 40); litKey = lightKey; const n0 = baseY[0] * BW, n1 = baseY[1] * BW; out.set(from.subarray(n0, n1), n0);
+    for (const n of wet) { if (n < n0) continue; if (n >= n1) break; const x = n % BW, y = n / BW | 0; if (flg[n] & 2) { if ((y - Math.floor(T * 14) + (x * 5 & 7) + 800) % 7 < 2) out[n] = mixC(out[n], WHITE, .8); continue; } if (flg[n] & 48) { const hi = lvl[n] > 3 ? hiA : hiB; out[n] = liquid(out[n], flg[n], x, y, T, hi, C32('#6fa9d8'), mixC); continue; } const s = SIN[(x * .27 + y * .8 + T * 1.5) * 162.97 & 1023] + SIN[(x * .19 - y * .66 - T * 1.2) * 162.97 & 1023]; if (s > (lvl[n] === 9 ? 1.62 : wave)) out[n] = mixC(out[n], lvl[n] < 3 ? hiB : hiA, .62); else if (s < -1.8) out[n] = mixC(out[n], C32(flg[n] & F.kuro ? '#c98f52' : '#2a7fc0'), .16); }
     if (rainy()) { const N = Math.min(60, (wet.length >> 8) + 14); for (let q = 0; q < N; q++) { const p = T * 1.6 + hash(q, 41), e = Math.floor(p), f = p - e; let n = q % 3 && wet.length ? wet[hash(q, e, 42) * wet.length | 0] : hash(q, e, 43) * out.length | 0; if (lvl[n] === 9 || !(flg[n] & 9) || flg[n] & F.dry) continue; const X = n % BW, Y = n / BW | 0, r = 1 + f * 4; for (let a = 0; a < 20; a++) { const m = Math.round(Y + Math.sin(a * .314) * r / 2) * BW + Math.round(X + Math.cos(a * .314) * r); if (flg[m] & 9 && lvl[m] !== 9) out[m] = hiB; } } }
-    base.set(out); baseT = T; dirtied = false;
-  } else out.set(base);
+    base.set(out.subarray(n0, n1), n0); baseT = T; dirtied = false;
+  } else out.set(base.subarray(sight[1] * BW, sight[3] * BW), sight[1] * BW);
+  const seen = o => { const [w, d] = dimOf(o), X = (o.x - o.y) * Q + CX, Y = (o.x + o.y) * Q / 2 + CY; return X + w * Q > sight[0] - 20 && X - d * Q < sight[2] + 20 && Y + (w + d) * Q / 2 > sight[1] - 20 && Y < sight[3] + 90; };
   const back = [];                                  // 物の動く所。人との前後が合うように、奥行きも少しの間だけ書きかえる
-  for (const o of S.objs) { const m = ITEMS[o.t]?.move; if (o === sel && draft) continue; if (o.t === 'koi') carp(o, tone); if (m) stamp(sprite(o, Math.floor(clock * m.rate * (o.t === 'rin' && wxNow === 'blizz' ? 2 : 1) + hash(o.id) * m.n) % m.n), o.x, o.y, (n, c, d) => { if (out[n] && d >= dep[n]) { back.push(n, dep[n]); dep[n] = d; out[n] = tone(n, c); } }); }
+  for (const o of S.objs) { const m = ITEMS[o.t]?.move; if (o === sel && draft || !seen(o)) continue; if (o.t === 'koi') carp(o, tone); if (m) stamp(sprite(o, Math.floor(clock * m.rate * (o.t === 'rin' && wxNow === 'blizz' ? 2 : 1) + hash(o.id) * m.n) % m.n), o.x, o.y, (n, c, d) => { if (out[n] && d >= dep[n]) { back.push(n, dep[n]); dep[n] = d; out[n] = tone(n, c); } }); }
   for (const g of [...guests].sort((a, b) => a.x + a.y - b.x - b.y)) { drawGuest(g); effects(g); }
   for (const o of S.objs) if (o.t === 'pon' && !(o === sel && draft)) rally(o, tone);
   for (let q = back.length - 2; q >= 0; q -= 2) dep[back[q]] = back[q + 1];
   for (const o of S.objs) {                         // 湯気と花びら
-    if (o === sel && draft) continue; const it = ITEMS[o.t], [w, d] = dimOf(o);
+    if (o === sel && draft || !seen(o)) continue; const it = ITEMS[o.t], [w, d] = dimOf(o);
     const under = o.ya && !o.naka ? n => ids[n] === o.id && !(flg[n] & F.dry) : () => false;   // 湯気は、屋根や柱の前には出ない
     if (bathy(o) && !it?.sit) { const cold = (snowy() || rainy()) && !roomIn(o.x, o.y), n = Math.min(cold ? 16 : 9, (2 + (w * d >> 2)) * (cold ? 2 : 1)) >> (lively(o) && !cold ? 1 : 0); for (let q = 0; q < n; q++) { const p = (T * .2 + hash(q, o.id)) % 1, u = o.x * Q + (.22 + .56 * hash(q, 2, o.id)) * w * Q, v = o.y * Q + (.22 + .56 * hash(q, 3, o.id)) * d * Q, X = u - v + CX + Math.sin(p * 6 + q) * 3, Y = (u + v) / 2 + CY - 6 - p * (cold ? 38 : 26), R = 2 + p * (cold ? 7 : 5); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y * 1.4 <= R * R) { const a = Math.sin(p * Math.PI) * .85; if (bay(X + x | 0, Y + y | 0) < a && !under((Y + y | 0) * BW + (X + x | 0))) dot(X + x, Y + y, puff, thin); } } }
     if (bathy(o) && lively(o)) for (let q = 0, N = Math.min(18, 3 + w * d); q < N; q++) {   // 水面の上: はねるあわと、低くただようもや
@@ -377,7 +383,7 @@ function paintFrame() {
   }
   const mark = (o, c, t) => { const [w, d] = dimOf(o); for (let j = o.y * Q; j < (o.y + d) * Q; j++) for (let i = o.x * Q; i < (o.x + w) * Q; i++) { if (i < 0 || j < 0 || i >= GW * Q || j >= GD * Q) continue; const n = (((i + j) >> 1) + CY) * BW + i - j + CX; for (const m of [n - 1, n]) out[m] = mixC(out[m], c, t); } };
   if (draft) { const inside9 = isRoom(draft.o) || !isHouse(draft.o) && roomIn(draft.o.x, draft.o.y); if (draft.o.t !== 'room' || !draft.ok) mark(draft.o, C32(draft.ok ? '#8dff7a' : '#ff4a3a'), .55); stamp(sprite(draft.o), draft.o.x, draft.o.y, (n, c, d, f) => { const q = nowC(c, f & 4 ? mixC(c, C32('#ffd76a'), .4) : shade(c, inside9 ? 9 : 0), inside9); out[n] = draft.ok ? q : mixC(q, C32('#ff4a3a'), .45); }); }
-  sg.putImageData(img, 0, 0);
+  sg.putImageData(img, 0, 0, sight[0], sight[1], sight[2] - sight[0], sight[3] - sight[1]);
 }
 // 画面に大きく写す
 const P = (x, y, k = 0) => [view.x + ((x - y) * Q + CX) * view.k, view.y + ((x + y) * Q / 2 - k + CY) * view.k];
@@ -425,7 +431,7 @@ function scenery(kind) { const key = landKeyOf(); if (lands[kind]?.key === key) 
 function landSoon(ms) { if (S.toki !== 'auto' || ptr.size) return; const kind = nightT > 0 ? 'hiru' : 'yoru', key = landKeyOf(); if (lands[kind]?.key === key) return; if (making?.key !== key || making.kind !== kind) making = { kind, key, it: drawLand(kind, key) }; const t = performance.now(); while (performance.now() - t < ms) if (making.it.next().done) { making = null; return; } }
 function* drawLand(kind, key) {
   const sc = scene(kind), gate = getNav().gate, land = lands[kind]?.key ? document.createElement('canvas') : lands[kind]?.c || document.createElement('canvas');
-  const cx = CX + (GW - GD) * Q / 2, cy = CY + (GW + GD) * Q / 4, r = (GW + GD) * 7.2, z = 2 * kMin(), ex = Math.min(1300, Math.ceil(W / z + r + 24)), up = Math.min(900, Math.ceil(H / z + r * .6 + 60)), dn = Math.min(1000, Math.ceil(H / z + r * .75 + 24)), w = ex * 2, h = up + dn, LX = Math.round(cx - ex), LY = Math.round(cy - up); land.width = w; land.height = h;
+  const cx = CX + (GW - GD) * Q / 2, cy = CY + (GW + GD) * Q / 4, r = (GW + GD) * 7.2, z = 2 * kMin(), ex = Math.min(1400, Math.ceil(W / z + r + 24)), up = Math.min(900, Math.ceil(H / z + r * .6 + 60)), dn = Math.min(1000, Math.ceil(H / z + r * .75 + 24)), w = ex * 2, h = up + dn, LX = Math.round(cx - ex), LY = Math.round(cy - up); land.width = w; land.height = h;
   const g = land.getContext('2d'), im = g.createImageData(w, h), px = new Uint32Array(im.data.buffer), T = tint(sc, .3), B = 3, m = -B * Q, I1 = GW * Q, J1 = GD * Q, G = (sc.snow ? ['#ecf3fb', '#f4f9fe', '#d9e6f3', '#ffffff'] : ['#a9d584', '#b4dc8f', '#9ccb79', '#c6e6a4']).map(T), P2 = (sc.snow ? ['#e2e0dc', '#f3f4f5', '#cfccc8'] : ['#ddd2ba', '#e9e0cb', '#c4b799']).map(T), WA = ['#8fd3ea', '#a8e0f2', '#dff6fc'].map(sc.n ? h => mixC(T(h), C32('#4f86e0'), .4) : T), BK = ['#b3aca0', '#cfc8ba'].map(T), D = T(sc.snow ? '#bccfe4' : '#8db86f'), cap = s => { if (!sc.snow) return s.col; const c = new Uint32Array(s.col), m = C32('#f2f8ff'); for (let i = s.w; i < c.length - s.w; i++) { const e = s.dep[i + s.w] - s.dep[i], up = s.dep[i] - s.dep[i - s.w], a = e > 0 && e < 5; if (c[i] && (a || s.col[i - s.w] && up > 0 && up < 5) && !(s.flg[i] & 7)) c[i] = mixC(c[i], a ? m : C32('#dbe8f6'), .9); } return c; }, lampAt = [];
   if (gate) for (const q of [2.2, 6.2, 10.2]) lampAt.push(gate.s ? [GW + q, gate.a - 1.1] : [gate.b + 1.1, GD + q]);
   const glowL = lampAt.map(([x, y]) => [x * Q, y * Q]), hot = C32('#ffc46a'), river = GW + 7.5;
@@ -547,7 +553,7 @@ const hitGuest = (px, py) => guests.find(g => { if (hidden(g)) return false; con
 
 // ---- 置く・大きさを決める・動かす・回す ----
 const setDraft = (o, extra) => { draft = { o, ok: fits(o, S.objs.filter(q => q !== extra?.skip)), ...extra }; };
-const MIN = { bath: 2, room: 4, house: 2 }, MAX = { bath: 12, room: GMAX, house: 8 };
+const MIN = { bath: 2, room: 4, house: 2 }, MAX = { bath: 12, room: RMAX, house: 8 };
 function span(a, b, t, N) { const lo = MIN[t], hi = Math.min(N, MAX[t]); let x = Math.min(a, b), n = Math.abs(a - b) + 1; if (n < lo) { if (b < a) x = a - lo + 1; n = lo; } if (n > hi) { if (b < a) x = a - hi + 1; n = hi; } if (x < 0) x = 0; if (x + n > N) x = N - n; return [x, n]; }
 function fresh(q) { const l = last[q.k + (q.ya ? 'ya' : (q.c || '') + (q.rim || q.st || q.t || ''))] || {}; return q.k === 'house' ? { id: 0, t: 'house', r: l.r || 0, c: l.c ?? { main: 0, kyaku: 1, meshi: 1, miyage: 0, sauna: 4 }[q.st], st: q.st, fl: l.fl || HOUSES[q.st].def[2], roof: l.roof ?? { main: 0, kyaku: 2, meshi: 1, miyage: 4, sauna: 5 }[q.st] } : q.k === 'bath' ? { id: 0, t: 'bath', r: 0, c: q.c || l.c || 0, rim: l.rim || q.rim, round: l.round ?? (q.rim === 'rock' && !q.ya || q.c ? 1 : 0), ...(q.ya ? { ya: 1 } : {}) } : q.k === 'room' ? { id: 0, t: 'room', r: 0, c: l.c || 0, wall: q.wall, f: l.f || ['t', 't', 't', 's'][q.wall] } : { id: 0, t: q.t, r: l.r || 0, c: l.c || 0 }; }
 function centred(o, px, py) { const [cx, cy] = cellF(px, py), [w, d] = dimOf(o); return { ...o, x: Math.max(0, Math.min(GW - w, Math.round(cx - w / 2))), y: Math.max(0, Math.min(GD - d, Math.round(cy - d / 2))) }; }
@@ -831,7 +837,7 @@ function convertOld(d) {
 // 宿の小さな絵。中身を一度だけ読みこんでかき、すぐ今の宿にもどす
 function innPic(c, d) {
   const keep = { S, GW, GD, past, future, guests, lightN, grid, baseT, bad, wxNow, snowT, wetT }, g = c.getContext('2d'); let ok = true;
-  try { grid = false; loadInn({ ...d, wx: 'sun', toki: d.toki || 'hiru' }); paintFrame(); const w = (GW + GD) * Q + 8, h = (GW + GD) * Q / 2 + 60, x = CX - GD * Q - 4, y = CY - 48, k = Math.min(c.width / w, c.height / h); g.fillStyle = { yoru: '#2b3f88', yuu: '#ffc98a', asa: '#ffe6c8' }[S.toki] || '#cdeef8'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true; g.drawImage(small, x, y, w, h, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch { ok = false; }
+  try { grid = false; loadInn({ ...d, wx: 'sun', toki: d.toki || 'hiru' }); paintFrame(true); const w = (GW + GD) * Q + 8, h = (GW + GD) * Q / 2 + 60, x = CX - GD * Q - 4, y = CY - 48, k = Math.min(c.width / w, c.height / h); g.fillStyle = { yoru: '#2b3f88', yuu: '#ffc98a', asa: '#ffe6c8' }[S.toki] || '#cdeef8'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true; g.drawImage(small, x, y, w, h, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch { ok = false; }
   setDims(keep.GW, keep.GD); ({ S, past, future, guests, lightN, grid, bad, wxNow, snowT, wetT } = keep); setWx(); setSun(); nav = null; dirty = true; return ok;
 }
 const pickBtn = (d, f) => { const b = card('', 'pick'), c = document.createElement('canvas'); c.width = 288; c.height = 168; innPic(c, d); b.append(c); b.setAttribute('aria-label', String(d.name || '').slice(0, 14) + 'を開く'); b.onclick = f; return b; };
@@ -875,7 +881,7 @@ for (const d of document.querySelectorAll('dialog')) d.addEventListener('click',
 // ---- 写真 ----
 let photoBlob = null, downloads = null;
 function photo() {
-  const c = document.createElement('canvas'), k = BW > 700 ? 2 : 3, w = BW * k, h = BH * k, m = 30, keep = [grid, sel, draft]; c.width = w + m * 2; c.height = h + 150; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; grid = false; sel = draft = null; dirty = true; paintFrame(); const sky = backdrop('hiru');
+  const c = document.createElement('canvas'), k = BW > 700 ? 2 : 3, w = BW * k, h = BH * k, m = 30, keep = [grid, sel, draft]; c.width = w + m * 2; c.height = h + 150; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; grid = false; sel = draft = null; dirty = true; paintFrame(true); const sky = backdrop('hiru');
   g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); const z = Math.max(w / sky.width, h / sky.height); g.save(); g.beginPath(); g.rect(m, m, w, h); g.clip(); drawSky(g, m + (w - sky.width * z) / 2, m, z); drawBack(g, m, m, k); g.drawImage(small, m, m, w, h); g.translate(m, m); falling(g, w, h, 0, 0, k); g.restore(); [grid, sel, draft] = keep; dirty = true;
   g.fillStyle = '#3b2447'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '64px "DotGothic16", monospace'; g.fillText(S.name, c.width / 2, h + m + 62, w - 100);
   c.toBlob(b => { photoBlob = b; const u = $('shot').src; if (u.startsWith('blob:')) URL.revokeObjectURL(u); $('shot').src = URL.createObjectURL(b); $('shot').alt = S.name + 'の写真'; $('photo').showModal(); }, 'image/png');

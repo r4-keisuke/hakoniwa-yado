@@ -202,6 +202,14 @@ for (const [w, all] of [[1366, 1], [1180, 0], [1133, 0], [1024, 0], [820, 0], [7
   const q = start(), g = q.game, one = { ...room }; delete one.d2; g.loadInn({ gw: 18, gd: 15, floor: 's'.repeat(270), objs: [one, yu] }); q.toki('yoru'); ok(!q.saved().includes('d2'), '出口が1つの部屋は、前と同じ形でほぞんする'); g.pick(g.S.objs[0]); q.click('[data-part="d2"]'); q.click('[data-v="3"]'); ok(g.S.objs[0].d2 === 1, 'ボタンで出口がふえる'); const back = start({ saved: q.saved() }).game; ok(back.S.objs[0].d2 === 1 && back.S.objs.length === 2, '出口もほぞんする'); q.click('#undo'); ok(!g.S.objs[0].d2, 'もどせる'); g.loadInn({ gw: 18, gd: 15, floor: 's'.repeat(270), objs: [{ ...room, d2: 9 }] }); ok(g.S.objs.length === 1 && !g.S.objs[0].d2, '知らない値はとばす');
 }
 
+// 庭は 36×36 まで広がる。見えている所だけをかくので、動かした先の絵も、ぜんぶかいた時と同じ
+{
+  const q = start({ w: 1180, h: 820 }), g = q.game; g.loadInn({ gw: 36, gd: 36, floor: 'g'.repeat(1296), objs: [{ t: 'room', x: 1, y: 1, w: 30, d: 8, r: 0, c: 0, wall: 1, f: 't' }, { t: 'bath', x: 28, y: 26, w: 6, d: 5, r: 0, c: 0, rim: 'rock', round: 1 }, { t: 'cho', x: 26, y: 26, r: 0, c: 0 }, { t: 'pon', x: 2, y: 30, r: 0, c: 0 }] }); ok(g.GW === 36 && g.S.objs.length === 4 && g.S.objs[0].w <= 24, '36×36 の庭が開く。おふろ場は24マスまで');
+  q.click('#gsize2'); q.click('[data-g="w"][data-v="1"]'); ok(g.GW === 36, 'それより大きくはならない'); q.click('[data-g="w"][data-v="-1"]'); ok(g.GW === 35, '1マスずつせまくできる'); q.click('#gdone'); q.click('#undo'); ok(g.GW === 36, 'もどせる');
+  const shot = () => { g.render(); return q.$('cv').getContext('2d').getImageData(0, 0, 2360, 1640).data; }, same = (a, b) => { for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) return false; return true; }; let good = 0;
+  for (const [t, h] of [['hiru'], ['auto', 215], ['yoru']]) { q.toki(t); if (h) g.hour = h; q.run(.05); g.guests.length = 0; for (const [k, x, y] of [[1, 18, 18], [2, 30, 29], [3, 3, 31], [2, 8, 4]]) { g.view.k = k; const [a, b] = q.at(x, y); g.view.x += 590 - a; g.view.y += 400 - b; const one = shot(); g.changed(); g.guests.length = 0; if (same(one, shot())) good++; } } ok(good === 12, '動かした先の絵が、かき直した絵と同じ ' + good);
+  await wait(30); const z = start({ saved: q.saved() }); ok(z.game.GW === 36 && z.game.S.objs.length === 4, '広い庭も、開き直して残る'); ok(!q.errors.length && !z.errors.length, 'まちがいなし');
+}
 // スマホ: 小さい画面だけ、下の品物の段をたためて、庭がぜんぶ見える。iPad の画面は変わらない
 for (const [w, h] of [[1180, 820], [820, 1180], [1133, 744], [744, 1133], [1024, 690]]) { const q = start({ w, h }), c = q.win.document.body.classList; ok(!c.contains('ph') && !c.contains('yoko') && !q.$('cards').hidden && q.game.view.k >= 1, `iPad ${w}×${h} は今までどおり`); }
 for (const [w, h] of [[375, 553], [390, 664], [430, 932], [320, 460], [667, 331], [844, 390], [932, 430]]) {
