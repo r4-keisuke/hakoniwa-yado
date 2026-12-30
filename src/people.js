@@ -63,8 +63,20 @@ const ACT = {
   sora: [[[1, 3, ['ohhsshssso', 'ohssessseo', 'oqsssssqo.', 'ohsssmsso.', '.ossssso..', '..ossso...']], noArm, [9, 10, ['kooss', 'kkkko', 'ooo..']]], 0],
   pon: [[noArm, [10, 7, ['....oo.', '...orro', '...orro', '..ogoo.', 'oos....', 'kko....']]], [noArm, [10, 9, ['.....oo.', '....orro', 'kkosgrro', 'ooo..oo.']]]],
   dry: [[noArm, [10, 2, ['.oooo', 'orrrr', 'orrro', '.oro.', '.kso.', 'kko..', 'ko...']]], [noArm, [10, 1, ['.oooo', 'orrrr', 'orrro', '.oro.', '.kso.', '.ko..', 'kko..', 'ko...']]]],
+  yomu: [[noArm, [1, 11, ['_o', '_o', '_o']], [0, 10, ['.ooooo.ooooo', 'orrrrrorrrrro', 'oryyrrorrrrro', 'orrrrrorrrrro', '.sooooooooso.']]], [noArm, [1, 11, ['_o', '_o', '_o']], [0, 10, ['.ooooo.ooooo', 'offfffofffffo', 'offfffofwwffo', 'offfffofffffo', '.sooooooooso.']]]],
+  tabe: [[[2, 11, ['orrrrro', '.orrro.', '..ooo..']], [8, 7, ['...gg', '..gg.', '.osg.', 'osso.', 'oko..']]], [[2, 11, ['orrrrro', '.orrro.', '..ooo..']], [6, 6, ['...gg', '..gg.', 'wsso.', 'oko..', '.ko..']]]],
+  asobu: [[noArm, [9, 9, ['ooo..', 'kkkso', 'kkoo.', 'oo...']]], [noArm, [9, 7, ['...oo', '.okso', 'okko.', 'koo..']]]],
+  utsu: [[noArm, [8, 3, ['.......oo', '.....ooxo', '...ooggo.', '..osggo..', '.okoso...', 'okkko....', 'okko.....']]]],
   ocha: [[[4, 11, ['offo', 'offo', '.oo.']]], [[6, 7, ['.offo', '.offo', 'ssoo.']], eyes]],
 };
+ACT.yomus = ACT.yomu; const SIT = new Set(['sit', 'washsit', 'dry', 'yomus', 'tabe']), LIE = new Set(['ne', 'neyomu']), UPACT = { yomu: [], yomus: [], tabe: [] };
+// ねころんだ体。粒で作って、上から見た点の絵にする。ne はあおむけで足が手前、neyomu はうつぶせで頭が手前。up はその反対
+function lying(pose, up, frame, kid, big) {
+  const g = new Map(), L = kid ? 13 : 17, R = big ? 6 : 4.4, l = [], ne = pose === 'ne', put = (t, s, k, c) => l.push([up ? s : t, up ? -t : s, k, c]);
+  for (let t = 3; t <= L; t++) { const a = ne ? t : -t, r = t < 6 ? R - .8 : t > L - 6 ? R - 1.2 : R, h = ne ? 4 : 5, base = ne ? -Math.min(7, Math.round(t * .8)) : 0, mid = t > (L >> 1) - 2 && t < (L >> 1) + 1; for (let s = -5; s <= 5; s++) for (let k = 0; k <= h; k++) if ((s / r) ** 2 + (k / (h + .6)) ** 2 <= 1) put(a, s, base + k, mid ? 'b' : 'k'); }
+  for (const s of [-2, 2]) { const a = ne ? L + 1 : -L - 1; if (ne) for (let k = 0; k < 5; k++) for (const e of [0, 1]) put(a + (k > 3 ? 0 : e), s, -7 + k, 's'); else { const h = frame === (s > 0 ? 1 : 0) ? 8 : 5; for (let k = 2; k <= h; k++) for (const e of [0, 1]) put(a + e, s, k, k > h - 2 ? 's' : 'k'); } }
+  l.sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2]); for (const [i, j, k, c] of l) g.set((Math.floor((i + j) / 2) - k) * 100 + i - j, c); const key = [...g.keys()]; for (const k of key) for (const e of [1, -1, 100, -100]) if (!g.has(k + e)) g.set(k + e, 'o'); return g;
+}
 const UPSHOT = [[9, 11, ['o_', 'o_', 'o_']], [1, 11, ['_o', '_o', '_o']], [9, -2, ['.so', '.so', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'ok.', 'k..']], [0, -2, ['os.', 'os.', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', '.ko', '..k']], [2, -4, ['oxxxxxxo', 'oxuuuuxo', 'oxuuuuxo', 'oxxxxxxo']]];
 const KINDS = [
   { id: 'yukata', body: 'yukata', cols: LOOK, sp: 1, hairs: [0, 0, 'bun', 0, 'bun', 0, 0, 0, 'bun', 0, 'long', 0], kidToo: 1 },
@@ -92,16 +104,19 @@ const people = new Map();
 function person(g, mode, pose, frame = 0, up = false, extra = '') {
   const K = KINDS[g.kind], kid = K.kid || g.kid ? 1 : 0, hv = K.hairs ? K.hairs[g.v] : K.hair, key = [g.kind, K.hairs ? hv : '', kid, mode, pose, frame, up ? 1 : 0, extra].join(); let s = people.get(key); if (s) return s;
   const own = mode === 'own', gear = mode !== 'wash' && !(mode !== 'own' && pose === 'bath'), big = K.body === 'ookii', body = BODY[big ? 'ookii' : own ? K.body : mode === 'wash' && !['wash', 'washsit'].includes(pose) ? 'taoru' : 'yukata'], bath = pose === 'bath', side = bath ? 2 : up ? 1 : 0, grid = new Map(), OX = big ? 2 : 0;
-  let rows; if (bath) rows = ART.bath; else {
-    const torso = (up && body[1] || body[0]).map((r, i) => mode === 'yu' ? r.replaceAll('w', 'z') : big && mode === 'wash' && !['wash', 'washsit'].includes(pose) ? [...r].map((c, x) => 'kw'.includes(c) && (i < 3 || i < 6 && (x < 4 || x > 11)) ? 's' : c).join('') : r), head = (up ? ART.back : ART.front).slice(0, 10).map(r => big ? '..' + r + '..' : r), sit = pose === 'sit' || pose === 'washsit' || pose === 'dry', legCh = own || big ? body[2] : 's', pad = r => big ? '..' + r + '..' : r;
+  let rows; const lie = LIE.has(pose); if (bath) rows = ART.bath; else {
+    const torso = (up && body[1] || body[0]).map((r, i) => mode === 'yu' ? r.replaceAll('w', 'z') : big && mode === 'wash' && !['wash', 'washsit'].includes(pose) ? [...r].map((c, x) => 'kw'.includes(c) && (i < 3 || i < 6 && (x < 4 || x > 11)) ? 's' : c).join('') : r), head = (up ? ART.back : ART.front).slice(0, 10).map(r => big ? '..' + r + '..' : r), sit = SIT.has(pose), legCh = own || big ? body[2] : 's', pad = r => big ? '..' + r + '..' : r;
     rows = [...head, ...torso]; if (sit) rows = [...rows.slice(0, big ? 17 : 15), ...ART.sit.map(r => pad(legCh === 'b' ? r.replaceAll('k', 'b') : r))]; else if (pose === 'wash') rows = [...rows.slice(0, 15), '..okkkkkko..']; else rows = [...rows, ...ART.legs[pose === 'walk' ? frame : 0].map(r => pad(legCh === 'b' ? r.replaceAll('s', 'b') : r))];
     if (kid) rows = rows.filter((_, i) => i !== 11 && (sit || i !== 15 && i !== 16));
   }
-  const H = rows.length, put = (x, y, art) => art.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = r[i]; if (c === '.') continue; const k = (y + j + 40) * 64 + x + i + 20; if (c === '_') grid.delete(k); else grid.set(k, c); } }), all = l => { for (const [x, y, art] of l || []) put(x, y < -4 && !bath ? H + y : y, art); };
-  const face = l => l && (l[side] || l[0]) || [], it = gear && !['sit', 'wash', 'washsit', 'bath'].includes(pose) ? ITEM[K.item] : gear && pose === 'sit' && ['ryukku', 'kamera', 'furoshiki'].includes(K.item) ? ITEM[K.item] : null, act = ACT[pose], bag = extra.includes('b') ? ITEM.omiyage : null, tw = extra.includes('t') ? ITEM.taoru : null;
+  if (lie) rows = rows.slice(0, 10);
+  const H = lie ? pose === 'ne' ? 10 : 11 : rows.length, put = (x, y, art) => art.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = r[i]; if (c === '.') continue; const k = (y + j + 40) * 64 + x + i + 20; if (c === '_') grid.delete(k); else grid.set(k, c); } }), all = l => { for (const [x, y, art] of l || []) put(x, y < -4 && !bath ? H + y : y, art); };
+  const flat = lie && lying(pose, up, frame, kid, big), lay = () => { for (const [k, c] of flat) { const x = ((k % 100) + 150) % 100 - 50, y = (k - x) / 100; grid.set((H - 1 + y + 40) * 64 + x + 26, c); } }; if (lie && (pose === 'ne') === up) lay();
+  const face = l => l && (l[side] || l[0]) || [], it = lie ? null : gear && !['sit', 'wash', 'washsit', 'bath'].includes(pose) ? ITEM[K.item] : gear && pose === 'sit' && ['ryukku', 'kamera', 'furoshiki'].includes(K.item) ? ITEM[K.item] : null, act = ACT[pose], bag = extra.includes('b') ? ITEM.omiyage : null, tw = !lie && extra.includes('t') ? ITEM.taoru : null;
   const handy = act && ['kaban', 'shorui', 'tsue', 'ahiru', 'ami'].includes(K.item) ? null : it;    // 手を使うしぐさの間は、手の物をしまう
   if (handy) all(up ? handy[2] : handy[0]); put(-OX, 0, rows); if (tw) all(up ? tw[3] : tw[1]); all(HAIR[hv] && face(HAIR[hv])); if (gear && !bath && pose !== 'wash') all(HAT[K.hat] && face(HAT[K.hat]));
-  if (act) all((up && pose === 'shashin' ? UPSHOT : act[frame] || act[0]).map(([x, y, a]) => big && a[0].includes('_') ? x > 5 ? [11, 12, ['ko_', 'o__', 'o__', 'o__']] : [-2, 12, ['_ok', '__o', '__o', '__o']] : [big && a[0].length < 5 ? x > 8 ? x + 1 : x < 2 ? x - 1 : x : big && x > 8 ? x + 2 : x, kid && y > 10 ? y - 1 : y, a])); if (handy) all(up ? handy[3] || handy[1] : handy[1]); if (bag && !act) all(bag[1]);
+  if (lie) { if ((pose === 'ne') !== up) lay(); if (pose === 'ne' && !up) all([eyes]); if (pose === 'neyomu' && !up) all([[1, 8, ACT.yomu[0][2][2]]]); }
+  if (act) all((up && pose === 'shashin' ? UPSHOT : up && UPACT[pose] || act[frame] || act[0]).map(([x, y, a]) => big && a[0].includes('_') ? x > 5 ? [11, 12, ['ko_', 'o__', 'o__', 'o__']] : [-2, 12, ['_ok', '__o', '__o', '__o']] : [big && a[0].length < 5 ? x > 8 ? x + 1 : x < 2 ? x - 1 : x : big && x > 8 ? x + 2 : x, kid && y > 10 ? y - 1 : y, a])); if (handy) all(up ? handy[3] || handy[1] : handy[1]); if (bag && !act) all(bag[1]);
   if (pose === 'sit' && extra.includes('o')) all(ACT.ocha[frame]);
   const l = [...grid.entries()], n = l.length; s = { n, H, dx: new Int8Array(n), dy: new Int8Array(n), c: new Uint8Array(n) }; l.forEach(([k, c], i) => { s.dx[i] = (k & 63) - 26; s.dy[i] = H - 1 - ((k >> 6) - 40); s.c[i] = INKS.indexOf(c); }); people.set(key, s); return s;
 }
