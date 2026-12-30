@@ -4,7 +4,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
 const page = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
-const PEEK = `window.game={get S(){return S},get sel(){return sel},get guests(){return guests},get store(){return store},get GW(){return GW},get GD(){return GD},get weather(){return wxNow},view,frame,loadInn,pick(o){tool=null;sel=o;pop='';refresh()},get tool(){return tool},get ghost(){return ghost()},okKari,step,render,P,fits,dimOf,rectOf,handles,isRoom,KINDS,ITEMS,person,snap,changed:after,whose,ins:()=>getNav().ins,nav:getNav,shiSeats,shiPlan,shiBlk,SHI,sits,get draft(){return draft},get away(){return away},dry,wetNow,get light(){return [nightT,eveT,asaT]},get hour(){return hour},set hour(v){hour=v},tokiNow,DAY,get band(){return band}};\n`;
+const PEEK = `window.game={get S(){return S},get sel(){return sel},get guests(){return guests},get store(){return store},get GW(){return GW},get GD(){return GD},get weather(){return wxNow},view,frame,loadInn,pick(o){tool=null;sel=o;pop='';refresh()},get tool(){return tool},get ghost(){return ghost()},okKari,step,render,P,fits,dimOf,rectOf,handles,isRoom,KINDS,ITEMS,person,snap,changed:after,whose,ins:()=>getNav().ins,nav:getNav,shiSeats,shiPlan,shiBlk,SHI,sits,get draft(){return draft},get away(){return away},dry,wetNow,get light(){return [nightT,eveT,asaT]},get hour(){return hour},set hour(v){hour=v},tokiNow,DAY,get band(){return band},get muki(){return muki},mawasu,packOf,cellF,undo,redo,restore};\n`;
 // 試験に使う小さな宿。だれでも入れる内湯が1つと、外の湯が1つ
 export function niwa() {
   const GW = 16, GD = 16;
