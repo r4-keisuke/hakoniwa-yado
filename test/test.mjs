@@ -169,6 +169,38 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
   ok(!q.errors.length, '部屋のかべで、エラーが出ない');
 }
 
+// 部屋の中の設備: 種類と広さを決めると、中の物がならぶ。部屋の中にだけ置ける
+{
+  const q = start(), g = q.game, K = (x, y, c = 5) => ({ t: 'kabe', x, y, r: 0, c }), shi = (k, x, y, w, d, r = 0) => ({ t: 'shi', k, x, y, w, d, r }), inn = (objs, wx = 'sun', gw = 20, gd = 18) => g.loadInn({ gw, gd, wx, floor: 's'.repeat(gw * gd), objs }), KS = Object.keys(g.SHI), has = k => g.S.objs.filter(o => o.t === 'shi' && (!k || o.k === k));
+  const ring = (x0, y0, x1, y1, ...doors) => { const l = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || y === y0 || y === y1) l.push(K(x, y, doors.includes(x + ',' + y) ? 6 : 5)); return l; };
+  // どの種類も、どの広さと向きでも、使う所があり、手前から歩いて行ける。広いほど、中の物がふえる
+  let bad = [], n = 0; for (const k of KS) for (let r = 0; r < 4; r++) { for (let w = 2; w <= 10; w++) for (let d = 2; d <= 10; d++) { const o = { ...shi(k, 0, 0, w, d, r) }, blk = new Set(g.shiBlk(o).map(String)), seats = g.shiSeats(o), front = ([x, y]) => [y === d - 1, x === w - 1, y === 0, x === 0][r], q0 = []; for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) if (front([x, y])) { if (blk.has(x + ',' + y)) bad.push([k, r, w, d, 'front']); q0.push([x, y]); } const seen = new Set(q0.map(String)); while (q0.length) { const [x, y] = q0.pop(); for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (a >= 0 && b >= 0 && a < w && b < d && !blk.has(a + ',' + b) && !seen.has(a + ',' + b)) { seen.add(a + ',' + b); q0.push([a, b]); } } if (!seats.length || seats.some(s => !seen.has(String(s.cell)))) bad.push([k, r, w, d, seats.length]); n++; }
+    const many = [2, 4, 6, 8, 10].map(e => g.shiPlan(shi(k, 0, 0, e, e, r)).pc.length); if (many.some((v, i) => i && v <= many[i - 1])) bad.push([k, r, many]); }
+  ok(!bad.length && n === KS.length * 324, `設備 ${KS.length}種類、${n}通りの広さと向きで、中の物にとどく ` + JSON.stringify(bad.slice(0, 3)));
+  // 置く: 部屋がないときは、置かずに絵で教える。部屋があれば、その中へ
+  inn([]); q.click('[data-cat="naka"]'); q.card('フロント'); ok(!has().length && g.away && !g.sel, '庭には置けず、絵で教える'); g.render(); ok(g.S.name && g.GW === 20 && !g.S.objs.length, '教える絵をかいても、宿はそのまま'); q.wait(5); ok(!g.away, '絵は、しばらくすると消える');
+  inn(ring(2, 2, 15, 14, '8,14')); q.card('フロント'); const o = has('uke')[0]; ok(o && g.sel === o && o.w === 5 && o.d === 4 && g.sits(o, g.S.objs), 'カードをおすと、部屋の中に置ける'); ok(o.y === 3 || o.x === 3, 'せなかが、かべにつく');
+  q.drag(q.at(o.x + o.w, o.y + o.d), q.at(o.x + o.w + 1, o.y + o.d + 2)); ok(o.w === 6 && o.d === 6, '角を引くと、広がる'); q.click('[data-act="turn"]'); ok(o.r === 3 && g.sits(o, g.S.objs), '回しても、部屋の中におさまる');
+  const was = [o.x, o.y].join(); q.drag(q.at(o.x + 3, o.y + 3), q.at(17, 16)); ok([o.x, o.y].join() === was && g.away && g.sel === o, '外へ動かすと、もどって、絵で教える'); q.wait(5); q.click('[data-act="done"]');
+  q.card('くつ箱'); q.click('[data-act="done"]'); const snap = JSON.parse(g.snap())[1].filter(e => e.t === 'shi'); ok(snap.length === 2 && Object.keys(snap[0]).join() === 't,k,x,y,w,d,r', '保存するのは、種類と広さと向きだけ'); await wait(30); ok(JSON.stringify(JSON.parse(start({ saved: q.saved() }).game.snap())[1]) === JSON.stringify(JSON.parse(g.snap())[1]), '開き直しても残る');
+  // かべを消しても、設備は消えない。そのまま開き直せる
+  q.click('[data-cat="kabe"]'); q.card('かべを消す'); q.tap(q.at(2.5, 8.5)); ok(!g.ins().some(v => v > 0) && has().length === 2, 'かべを消しても、設備は残る'); await wait(30); ok(start({ saved: q.saved() }).game.S.objs.filter(e => e.t === 'shi').length === 2, 'かべのない宿も、開き直せる'); q.run(5); g.render();
+  // ロッカーとドライヤーは、おふろ場にも置ける。フロントは置けない
+  inn([{ t: 'room', x: 2, y: 2, w: 10, d: 9, r: 0, c: 0, wall: 0, f: 't' }]); q.click('[data-cat="naka"]'); q.card('フロント'); ok(!has().length, 'おふろ場には、フロントを置けない'); q.card('ロッカー'); ok(has('rokka').length === 1, 'おふろ場に、ロッカーを置ける'); q.click('[data-act="done"]');
+  // こわれた値は、読みこまないか、直して読む
+  inn([shi('nazo', 1, 1, 3, 3), shi('uke', 1, 1, 99, 3), shi('toString', 5, 5, 3, 3)]); ok(has().length === 1 && has()[0].w === 3, '知らない種類は読みこまない');
+  // お客さん: くつ箱 → フロント → ロッカー → 湯 → ロッカー → ドライヤー。男湯と女湯は、近い方のロッカーを使う
+  const follow = (objs, sec = 500, wx = 'sun', gw = 26, gd = 20) => { inn(objs, wx, gw, gd); const ord = new Map(), still = new Map(); let stop = 0, over = 0, through = 0, left = 0, wrong = 0, seen = new Set(); for (let i = 0; i < sec * 20; i++) { g.step(.05); const N = g.nav(); for (const e of g.guests) { const key = e.x.toFixed(2) + e.y.toFixed(2) + e.st, l = still.get(e), x = Math.floor(e.x), y = Math.floor(e.y); if (!l || l[0] !== key) still.set(e, [key, i]); else if (i - l[1] > 900) stop++; if (e.over) over++; if (!e.at && !e.over && x >= 0 && y >= 0 && x < gw && y < gd && N.blk[y * gw + x]) through++; const u = e.at && (e.at.k || e.at.t); if (u) { const w = N.tie.get(e.at)?.who, m = g.whose(e); if (w && m && w !== m) wrong++; const a = ord.get(e) || ord.set(e, []).get(e); if (a.at(-1) !== u) a.push(u); } } for (const e of seen) if (!g.guests.includes(e)) left++; seen = new Set(g.guests); } g.render(); return { ord: [...ord.values()].map(a => a.join('>')), stop, over, through, left, wrong }; };
+  const furo = (x, who) => [{ t: 'room', x, y: 1, w: 7, d: 6, r: 0, c: 0, wall: 0, f: 't', ...(who ? { who } : {}) }, { t: 'bath', x: x + 1, y: 1, w: 4, d: 3, r: 0, c: 0, rim: 'hinoki', round: 0 }], fine = r => !r.stop && !r.over && !r.through && !r.wrong && r.left > 3;
+  const a = follow([...ring(0, 0, 24, 16, '12,16'), ...furo(1), shi('rokka', 1, 9, 5, 4), shi('uke', 10, 1, 6, 4), shi('kutsu', 14, 13, 3, 2), shi('kami', 8, 7, 4, 3)]); ok(fine(a) && a.ord.some(l => /^kutsu>uke>rokka>bath>rokka>kami/.test(l)) && a.ord.some(l => /kutsu$/.test(l)), '来てから帰るまで、じゅんに使う(帰った人 ' + a.left + ')');
+  const b = follow([...ring(0, 0, 24, 16, '12,16'), ...furo(1, 1), ...furo(16, 2), shi('rokka', 1, 9, 5, 4), shi('rokka', 18, 9, 5, 4)]); ok(fine(b) && [...g.nav().tie.values()].map(R => R.who).sort().join() === '1,2' && b.ord.filter(l => /rokka>bath>rokka/.test(l)).length > 3, '男湯と女湯で、ロッカーが分かれる'); ok(has('rokka').map(e => e.whose).join() === '1,2', 'ゆかのふちの色も分かれる');
+  const c = follow([...ring(0, 0, 14, 12, '7,12'), { t: 'bath', x: 1, y: 1, w: 5, d: 4, r: 0, c: 0, rim: 'hinoki', round: 0 }, shi('rokka', 8, 1, 5, 4)], 300); ok(fine(c) && c.ord.some(l => /rokka>bath>rokka/.test(l)), '部屋のかべの中の湯ぶねでも、ロッカーで着がえる');
+  const d = follow([...ring(0, 0, 14, 12, '7,12'), shi('uke', 1, 1, 10, 10, 2), shi('kutsu', 11, 1, 2, 10, 1)], 300, 'sun', 20, 18); ok(fine(d), 'いっぱいにつめても、止まる人はいない');
+  const e = follow([...ring(0, 0, 14, 12, '7,12'), ...[6, 7, 8].map(x => ({ t: 'iwa', x, y: 11, r: 0, c: 0 })), shi('rokka', 1, 1, 6, 4), { t: 'bath', x: 16, y: 4, w: 3, d: 4, r: 0, c: 0, rim: 'rock', round: 0 }], 200, 'sun', 20, 18); ok(!e.stop && !e.over && e.ord.every(l => !l.includes('rokka')) && e.left > 1, '戸の前がふさがっていたら、とばす');
+  const f = follow([...ring(0, 0, 15, 12, '7,12'), ...[0, 1, 2, 3].map(r => shi('rokka', 1 + r % 2 * 7, 1 + (r >> 1) * 5, r % 2 ? 4 : 5, r % 2 ? 5 : 4, r))], 300, 'blizz', 20, 18); ok(fine({ ...f, left: 9 }) && f.ord.length > 2, 'ふぶきの日も、4つの向きのロッカーが使える');
+  ok(!q.errors.length, '設備で、エラーが出ない');
+}
+
 // 屋根つきの湯: カードでも、ほかの湯ぶねの「屋根」でも作れる。雨や雪がかからず、あらしの日も入れる
 {
   const q = start(), g = q.game; g.loadInn({ gw: 16, gd: 16, floor: 's'.repeat(256), objs: [] }); q.card('屋根つきの湯'); const o = g.sel; ok(o.t === 'bath' && o.ya === 1, 'カードで置ける'); q.drag(q.at(o.x + o.w, o.y + o.d), q.at(o.x + o.w + 2, o.y + o.d + 1)); ok(o.w === 6 && o.ya === 1, '屋根ごと広がる'); q.click('[data-act="turn"]'); q.click('[data-act="turn"]'); ok(o.w === 6 && o.ya === 1, '回しても屋根が残る'); q.click('[data-act="done"]'); q.card('ひのき'); ok(!g.sel.ya, 'ふつうの湯ぶねには、屋根がつかない'); const p = g.sel; q.click('[data-part="ya"]'); q.click('[data-v="1"]'); ok(p.ya === 1, 'あとから屋根をつけられる'); q.click('[data-v="0"]'); ok(!('ya' in JSON.parse(g.snap())[1].find(e => e.rim === 'hinoki')), '屋根がないときは、保存に書かない'); q.click('[data-act="done"]');
@@ -190,11 +222,11 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
 // お客さん: 形のちがう人が来て、宿にある物に合わせて動く
 {
   const q = start(), g = q.game, bath = (x, y) => ({ t: 'bath', x, y, w: 6, d: 5, r: 0, c: 0, rim: 'hinoki', round: 0 }), shape = (k, kid) => { const s = g.person({ kind: k, v: 0, kid }, 'own', 'walk', 0, false); return [...s.dx].map((x, i) => x + ',' + s.dy[i]).sort().join(' '); };
-  ok(new Set(g.KINDS.map((k, i) => shape(i, !!k.kid))).size === g.KINDS.length && g.KINDS.length >= 12, '人の形が、ぜんぶちがう ' + g.KINDS.length + '種類');
+  const come = g.KINDS.filter(k => k.id !== 'staff'); ok(new Set(come.map((k, i) => shape(i, !!k.kid))).size === come.length && come.length >= 12, 'お客さんの形が、ぜんぶちがう ' + come.length + '種類');
   ok(g.KINDS.every((k, i) => { const s = g.person({ kind: i, v: 0, kid: !!k.kid }, 'own', 'bath'); return [...s.c].every(c => c < 22) && s.H === 10; }), '湯の中では、だれでも顔だけ');
   const objs = [bath(0, 0), bath(8, 0), { t: 'dana', x: 15, y: 0, r: 0, c: 0 }, { t: 'sakura', x: 2, y: 8, r: 0, c: 0 }, { t: 'momiji', x: 5, y: 8, r: 0, c: 0 }, { t: 'house', x: 10, y: 8, w: 4, d: 3, r: 0, c: 0, st: 'miyage', fl: 1, roof: 0 }, { t: 'house', x: 1, y: 12, w: 4, d: 3, r: 0, c: 0, st: 'sauna', fl: 1, roof: 0 }]; g.loadInn({ gw: 20, gd: 20, floor: 's'.repeat(400), objs });
   const seen = new Set(), did = new Set(), most = []; for (let i = 0; i < 2400; i++) { q.run(.25); if (i % 40 === 0) g.render(); for (const e of g.guests) { seen.add(e.kind); if (e.act) did.add(e.act.k); if (e.shot && e.at) did.add('shashin'); if (e.bag) did.add('omiyage'); } most.push(g.guests.length); if (i === 1600) q.toki('yoru'); }
-  ok(seen.size >= g.KINDS.length - 1, '10分で、ほとんどの種類が来る ' + seen.size); ok(['gyunyu', 'uchiwa', 'nobi', 'teofuru', 'shashin', 'omiyage', 'sora'].every(k => did.has(k)), '宿の物に合ったしぐさをする ' + [...did].join(' ')); ok(Math.max(...most) <= 36 && !q.errors.length, '36人まで'); const sp = g.guests.map(e => e.sp); ok(new Set(sp).size === sp.length, '歩く速さが、みんな少しちがう');
+  ok(seen.size >= g.KINDS.length - 2, '10分で、ほとんどの種類が来る ' + seen.size); ok(['gyunyu', 'uchiwa', 'nobi', 'teofuru', 'shashin', 'omiyage', 'sora'].every(k => did.has(k)), '宿の物に合ったしぐさをする ' + [...did].join(' ')); ok(Math.max(...most) <= 36 && !q.errors.length, '36人まで'); const sp = g.guests.map(e => e.sp); ok(new Set(sp).size === sp.length, '歩く速さが、みんな少しちがう');
 }
 
 // 湯上がりの物と、かざり: 置けて、回せて、お客さんが使う
@@ -203,7 +235,7 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
   const TABS = [['room', 'おふろ場', '木の内湯 タイルの内湯 山の絵の内湯 まどの内湯 着がえだな あらい場 かけ湯'], ['set', '休む・遊ぶ', 'かさの休み台 ベンチ マッサージ せんぷうき 牛にゅう台 水飲み台 自はん機 ピンポン台'], ['kaza', 'かざり', '灯ろう ちょうちん ふうりん たぬき 顔出しパネル'], ['niwa', '庭', 'さくら もみじ 松 竹 つつじ 庭石 こいの池 ししおどし 灯ろうの庭']], names = () => [...q.win.document.querySelectorAll('#cards .b')].map(b => b.getAttribute('aria-label'));
   for (const [cat, n, l] of TABS) { const tab = q.win.document.querySelector(`[data-cat="${cat}"]`); q.click(`[data-cat="${cat}"]`); ok(tab.textContent === n && names().join(' ') === l, 'カードのならび ' + n); ok(names().every(e => e.length <= 6), '名前は6文字まで'); }
   // どの品物も、ちょうど1つのタブにある
-  { const all = ['bath', 'room', 'house', 'kabe', 'set', 'kaza', 'niwa', 'floor'].flatMap(c => { q.click(`[data-cat="${c}"]`); return c === 'floor' ? [] : names(); }), lost = Object.keys(g.ITEMS).filter(t => all.filter(n => n === g.ITEMS[t].name).length !== 1 && !['bath', 'room', 'house', 'kabe'].includes(t)); ok(!lost.length && new Set(all).size === all.length, 'どの品物も、1つのタブだけにある ' + lost); }
+  { const all = ['bath', 'room', 'house', 'kabe', 'naka', 'set', 'kaza', 'niwa', 'floor'].flatMap(c => { q.click(`[data-cat="${c}"]`); return c === 'floor' ? [] : names(); }), lost = Object.keys(g.ITEMS).filter(t => all.filter(n => n === g.ITEMS[t].name).length !== 1 && !['bath', 'room', 'house', 'kabe'].includes(t)); ok(!lost.length && new Set(all).size === all.length, 'どの品物も、1つのタブだけにある ' + lost); }
   const pos = [[1, 6], [5, 6], [8, 6], [12, 6], [1, 11], [6, 11], [9, 11], [13, 11], [15, 14], [2, 14]], used = new Set(); let pair = 0;
   for (const r of [0, 1, 2, 3]) {
     g.loadInn({ gw: 18, gd: 16, floor: 's'.repeat(288), objs: [bath(0, 0), bath(9, 0), ...NEW.map((t, i) => ({ t, x: pos[i][0], y: pos[i][1], r, c: 0 }))] }); ok(g.S.objs.length === 12, 'ぜんぶ置ける ' + r);
