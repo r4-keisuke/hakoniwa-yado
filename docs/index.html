@@ -130,7 +130,7 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 .ph:not(.yoko) .line .acts .b span,.ph:not(.yoko) #gdone span{height:14px;line-height:14px;font-size:12px}
 .ph:not(.yoko) #panel.bare{height:0}
 .ph .step{width:170px;gap:1px}.ph .step .lb{width:32px}.ph .step .lb .ic{display:none}.ph .step button{width:46px}.ph .step b{width:34px;font-size:22px}.ph #gpanel{gap:4px;justify-content:space-evenly}
-@media(max-width:340px){.ph .step{width:152px}.ph .step button{width:44px}.ph .step b{width:26px;font-size:18px}.ph .step .lb{width:28px;font-size:14px}.ph #strip #tabs button{font-size:10px}}
+@media(max-width:340px){.ph .step{width:152px}.ph .step button{width:44px}.ph .step b{width:26px;font-size:18px}.ph .step .lb{width:28px;font-size:14px}.ph #strip #tabs button{font-size:10px;letter-spacing:-.6px}}
 /* 横: 高さが足りないので、置いた物の欄は1段にまとめる */
 .yoko .line{height:70px}.yoko #cards .b,.yoko .opts,.yoko .opts .b,.yoko .acts .b{height:64px}.yoko #dock::after{height:70px}
 .yoko #dock.one{display:flex}.yoko .one #strip{height:auto;flex:none;padding-right:8px}.yoko .one #info{padding:0 4px}.yoko .one .line{flex:1 1 0;padding-left:4px}
@@ -541,15 +541,88 @@ function kabeVox(c, cells, w = 1, dd = 1, hi = 0) {
   }
   return v;
 }
-const sized = o => o.t === 'bath' || o.t === 'room' || o.t === 'house';
+const sized = o => o.t === 'bath' || o.t === 'room' || o.t === 'house' || o.t === 'shi';
 const dimOf = o => sized(o) ? [o.w, o.d] : o.r % 2 ? [ITEMS[o.t].d, ITEMS[o.t].w] : [ITEMS[o.t].w, ITEMS[o.t].d];
-const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c, o.ya && !o.naka ? 1 : 0].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.who || 0, o.d2 || 0, ...doorsOf(o).map(s => doorAt(o, s))].join() : o.t === 'kabe' ? ['k', o.c, o.m || 0, o.hi ? 1 : 0].join() : [o.t, o.r, o.c].join();
+const keyOf = o => o.t === 'house' ? ['h', o.w, o.d, o.st, o.fl, o.roof, o.r, o.c].join() : o.t === 'bath' ? ['b', o.w, o.d, o.rim, o.round, o.r, o.c, o.ya && !o.naka ? 1 : 0].join() : o.t === 'room' ? ['r', o.w, o.d, o.wall, o.r, o.c, o.who || 0, o.d2 || 0, ...doorsOf(o).map(s => doorAt(o, s))].join() : o.t === 'kabe' ? ['k', o.c, o.m || 0, o.hi ? 1 : 0].join() : o.t === 'shi' ? ['s', o.k, o.w, o.d, o.r, o.whose || 0].join() : [o.t, o.r, o.c].join();
 const cache = new Map();
 // part: なし=ぜんぶ、-1=動かない所だけ、0から=動く所の何こま目
 function sprite(o, part) {
   const k = keyOf(o) + (part === undefined ? '' : '/' + part); let s = cache.get(k); if (s) return s; let v;
-  if (o.t === 'bath') v = bathVox(o); else if (o.t === 'room') v = roomVox(o); else if (o.t === 'house') v = houseVox(o); else if (o.t === 'kabe') v = o.m === 'L' ? o.c === TO ? kabeVox(TO, [[0, 0, '1100']]) : kabeVox(o.c, [[0, 0, '2000'], [1, 0, '2200'], [2, 0, '0220'], [2, 1, '0002']], 3, 2, 1) : kabeVox(o.c, [[0, 0, o.m || 0]], 1, 1, o.hi); else { const it = ITEMS[o.t]; v = new Vox(it.w, it.d, o.r, 56); if (!(part >= 0)) it.make(v, o.c); if (it.move && !(part < 0)) it.move.make(v, o.c, part || 0); }
+  if (o.t === 'bath') v = bathVox(o); else if (o.t === 'room') v = roomVox(o); else if (o.t === 'house') v = houseVox(o); else if (o.t === 'shi') v = shiVox(o); else if (o.t === 'kabe') v = o.m === 'L' ? o.c === TO ? kabeVox(TO, [[0, 0, '1100']]) : kabeVox(o.c, [[0, 0, '2000'], [1, 0, '2200'], [2, 0, '0220'], [2, 1, '0002']], 3, 2, 1) : kabeVox(o.c, [[0, 0, o.m || 0]], 1, 1, o.hi); else { const it = ITEMS[o.t]; v = new Vox(it.w, it.d, o.r, 56); if (!(part >= 0)) it.make(v, o.c); if (it.move && !(part < 0)) it.move.make(v, o.c, part || 0); }
   s = v.render(); if (o.t === 'kabe') s.flg.forEach((f, n) => { if (f & F.seam) s.col[n] = s.flg[n] = 0; }); if (cache.size > 400) cache.delete(cache.keys().next().value); cache.set(k, s); return s;
+}
+// ---- 部屋の中の設備: 種類と広さだけを決めると、中の物は広さに合わせてならぶ ----
+// 保存するのは { t: 'shi', k: 種類, x, y, w, d, r }。中のならび(plan)は、そのたびに shiPlan が同じ決まりで作る
+// 手前(j大)が正面。おくの列に高い物、遠い方の横の列にも高い物、まん中に低い物の列。人の通る道と、いちばん手前の1列は、いつもあける
+const SHIMIN = 2, SHIMAX = 10;
+// 1マスの部品。向き r で回してから、設備の形の中に置く
+function part1(v, x, y, r) {
+  const at = (i, j) => r === 0 ? [i, j] : r === 1 ? [j, 15 - i] : r === 2 ? [15 - i, 15 - j] : [15 - j, i], s = Object.create(Vox.prototype);
+  s.set = (i, j, k, c, f) => { const [a, b] = at(i, j); v.set(x * Q + a, y * Q + b, k, c, f); };
+  s.clear = (i0, j0, k0, w, d, h) => { for (let j = j0; j < j0 + d; j++) for (let i = i0; i < i0 + w; i++) { const [a, b] = at(i, j); v.clear(x * Q + a, y * Q + b, k0, 1, 1, h); } };
+  return s;
+}
+const WD = { a: '#c98a50', b: '#a86a40', c: '#8a5638', d: '#6d4230', e: '#4a2c28', l: '#e2b478' }, CLOTHS = ['#ffffff', '#ff7f9c', '#4fa3e6', '#8fd06a', '#ffd95e', '#b79cf0'], SHOES = ['#e8503a', '#3f7fd0', '#4a3a48', '#ffffff', '#ffb03a', '#8a5638', '#ff9cc4', '#4fae6d'];
+const grain = (a, b) => (i, j, k) => hash(i >> 2, j >> 2, k >> 1) > .84 ? b : a, plank = grain('#cd8f52', '#c08147'), darkw = grain('#8a5638', '#7a4a30');
+const plant1 = (v, i, j, k, h = 9) => { v.cyl(i, j, k, 2.6, 5, (a, b, c) => c === k + 4 ? '#5f8fc8' : '#4f7db8', 3.4); v.cyl(i, j, k + 5, .9, h - 3, '#7a4a30'); v.ball(i, j, k + 5 + h, 4.6, M.leaf('#3f9a52', '#6cc07c'), 4); v.ball(i + 3, j + 1, k + 2 + h, 3, M.leaf('#3f9a52', '#6cc07c'), 2.4); };
+const stool1 = (v, i, j, c = '#e8503a') => { for (const [a, b] of [[0, 0], [5, 0], [0, 4], [5, 4]]) v.box(i + a, j + b, 0, 1, 1, 4, WD.d); v.box(i, j, 4, 6, 5, 1, WD.b); v.box(i, j, 5, 6, 5, 1, c); };
+const PARTS = {
+  // くつ箱: 小さな棚に、くつが2つずつ
+  kutsu(v, n, low) { const h = low ? 13 : 25, R = low ? 2 : 4; v.box(0, 0, 0, 16, 11, h, plank); v.box(0, 0, h, 16, 11, 1, WD.l); for (let a = 0; a < 2; a++) for (let b = 0; b < R; b++) { const x = 1 + a * 8, k = 1 + b * 6, q = hash(n, a, b); v.clear(x, 4, k, 6, 7, 5); v.box(x, 3, k, 6, 1, 5, WD.e); if (q < .2) continue; const c = SHOES[q * 97 % 8 | 0]; for (const e of [0, 3]) { v.box(x + e, 6, k, 2, 4, 1, lighter(c, -.14)); v.box(x + e, 6, k + 1, 2, 2, 1, c); } } },
+  kasa1(v) { v.box(3, 3, 0, 10, 10, 1, WD.d); for (const k of [6, 11]) for (let q = 3; q < 13; q++) { v.set(q, 3, k, WD.b); v.set(q, 12, k, WD.b); v.set(3, q, k, WD.b); v.set(12, q, k, WD.b); } for (const [i, j] of [[3, 3], [12, 3], [3, 12], [12, 12]]) v.box(i, j, 0, 1, 1, 12, WD.d); [[5, 5, '#e8503a'], [9, 6, '#4f6fc0'], [6, 10, '#4fae6d'], [10, 10, '#ffb03a']].forEach(([i, j, c]) => { v.cyl(i, j, 1, .8, 14, c, 1.6); v.box(i, j, 15, 1, 1, 4, WD.d); }); },
+  // ロッカー: 番号ふだと、かぎのついた木の戸
+  rokka(v, n, low) { const h = low ? 13 : 27, R = low ? 1 : 2, H = low ? 11 : 12; v.box(0, 0, 0, 16, 11, h, darkw); v.box(0, 0, h, 16, 11, 1, WD.b); for (let a = 0; a < 2; a++) for (let b = 0; b < R; b++) { const x = 1 + a * 8, k = 1 + b * 13, q = hash(n, a + 3, b); if (q > .86) { v.clear(x, 4, k, 6, 7, H); v.box(x, 3, k, 6, 1, H, WD.e); v.box(x, 5, k, 6, 5, 3, CLOTHS[q * 991 % 6 | 0]); v.box(x + 1, 5, k + 3, 4, 4, 1, '#ffffff'); continue; } v.box(x, 10, k, 6, 1, H, (i, j, e) => i === x || i === x + 5 || e === k || e === k + H - 1 ? '#d9a566' : '#f0cd92'); v.box(x + 1, 11, k + H - 4, 3, 1, 2, '#ffffff'); v.set(x + 2, 11, k + H - 3, '#4a5876'); v.box(x + 4, 11, k + 4, 1, 1, 2, '#ffd23f'); if (q > .3) { v.set(x + 4, 11, k + 3, '#e8503a'); v.set(x + 4, 11, k + 2, '#e8503a'); } } },
+  isu(v) { for (const i of [1, 13]) v.box(i, 4, 0, 2, 7, 5, WD.d); v.box(0, 3, 5, 16, 9, 1, WD.b); v.box(0, 3, 6, 16, 9, 1, (i, j) => j === 3 || j === 11 ? '#d9b36a' : '#ecd08a'); },
+  hakari(v) { v.box(3, 4, 0, 10, 9, 3, '#5a6c96'); v.box(4, 5, 3, 8, 7, 1, '#4a5876'); v.box(7, 3, 3, 2, 2, 15, '#d5dbe6'); for (let k = -5; k <= 5; k++) for (let i = -5; i <= 5; i++) { const e = i * i + k * k; if (e <= 27) { v.box(8 + i, 3, 22 + k, 1, 2, 1, '#7d95b8'); v.set(8 + i, 5, 22 + k, e > 17 ? '#7d95b8' : '#ffffff'); } } v.box(8, 6, 22, 1, 1, 3, '#e8503a'); v.set(8, 6, 22, '#3b2447'); },
+  // ドライヤー: かがみと台、小さないす
+  kagami(v, n, low) { const h = low ? 7 : 15; v.box(0, 1, 0, 16, 9, 8, darkw); v.box(0, 0, 8, 16, 11, 1, '#fff6e4'); v.box(0, 1, 9, 16, 1, h + 2, WD.b); v.box(1, 2, 10, 14, 1, h, (i, j, k) => (i + k) % 13 < 2 ? '#ffffff' : (i + k) % 13 < 3 ? '#e6f6fd' : '#b4def2'); if (!low) v.box(1, 1, 27, 14, 2, 1, '#fff0b8', F.lit); if (n % 2) { v.box(2, 5, 9, 2, 2, 4, '#8fd0f5'); v.box(5, 5, 9, 2, 2, 3, '#ff9cc4'); v.box(2, 5, 13, 1, 1, 1, '#ffffff'); } else { v.cyl(4.5, 6, 9, 2, 2, '#ffffff'); v.box(4, 6, 11, 1, 1, 2, '#58ad4c'); } v.box(11, 5, 9, 4, 3, 1, '#ff7fa0'); v.box(12, 7, 9, 1, 3, 1, '#d8506f'); v.box(13, 5, 10, 2, 3, 1, '#ff9cb8'); stool1(v, 5, 11, ['#ff8f6a', '#7fd0c0'][n % 2]); },
+  sempu(v) { v.cyl(8, 8, 0, 5, 2, '#7a9ed0'); v.box(7, 7, 2, 2, 2, 14, '#d5dbe6'); for (let k = -7; k <= 7; k++) for (let i = -7; i <= 7; i++) { const e = Math.hypot(i, k); if (e <= 7.4) v.set(8 + i, 9, 21 + k, e > 6.2 ? '#4f7db8' : e < 1.6 ? '#ffd23f' : (Math.atan2(k, i) * 3 / Math.PI + 9) % 2 < 1 ? '#d9f0fa' : '#8fd0f0'); } v.box(7, 6, 20, 3, 3, 3, '#7a9ed0'); },
+  // フロント: 台の向こうに宿の人。台の上は、場所ごとにちがう
+  dai(v, n, low) { v.box(0, 5, 0, 16, 8, 11, (i, j, k) => j === 12 && (k === 2 || k === 8) ? WD.b : j === 12 && i % 8 === 0 ? WD.d : darkw(i, j, k)); v.box(0, 4, 11, 16, 11, 1, (i, j) => j === 14 ? WD.a : plank(i, j, 0)); const q = low ? n % 4 < 2 ? 0 : 2 : n % 4 < 2 ? 1 : 3; if (q === 0) { v.box(3, 7, 12, 8, 5, 1, '#ffffff'); v.box(6, 7, 12, 1, 5, 1, '#c9c2d8'); v.box(12, 8, 12, 1, 4, 1, '#3b2447'); } else if (q === 1) { v.cyl(8, 8, 12, 2, 5, '#5f8fc8', 1.6); v.ball(8, 8, 20, 3.6, (i, j, k) => hash(i, j, k) > .55 ? '#ff93bd' : hash(i, j, k) > .25 ? '#ffd95e' : '#58ad4c'); } else if (q === 2) { v.cyl(6, 9, 12, 2.6, 2, '#ffd23f', 1.4); v.set(6, 9, 14, '#c98a1f'); v.box(10, 7, 12, 4, 4, 2, '#e8503a'); v.box(11, 8, 14, 2, 2, 1, '#ffffff'); } else { v.box(5, 7, 12, 6, 5, 6, (i, j, k) => k === 12 || k === 17 ? WD.d : '#fff0b8', F.lit); } },
+  ura(v, n, low, tk) { if (low) { v.box(0, 2, 0, 16, 9, 9, darkw); v.box(0, 2, 9, 16, 9, 1, WD.a); return; } v.box(0, 1, 0, 16, 7, 9, darkw); v.box(0, 0, 9, 16, 9, 1, WD.a); v.box(0, 0, 10, 16, 2, 20, (i, j, k) => k > 27 || k < 12 || i === 0 || i === 15 ? WD.c : '#f6e8c8'); const q = tk ? 1 : n % 4 === 0 ? 0 : 2; if (q === 0) for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) { const x = 2 + a * 5, k = 14 + b * 7; v.set(x + 1, 2, k + 4, '#3b2447'); v.box(x, 2, k, 3, 1, 4, ['#e8503a', '#3f7fd0', '#ffb03a', '#4fae6d'][(a + b * 2 + n) % 4]); v.set(x + 1, 2, k + 1, '#ffffff'); } else if (q === 1) { for (let k = -5; k <= 5; k++) for (let i = -5; i <= 5; i++) { const e = i * i + k * k; if (e <= 28) v.set(8 + i, 2, 20 + k, e > 18 ? WD.d : '#ffffff'); } v.box(8, 3, 20, 1, 1, 4, '#3b2447'); v.box(8, 3, 20, 3, 1, 1, '#e8503a'); } else { for (const k of [13, 20]) v.box(1, 2, k, 14, 4, 1, WD.b); [[2, '#4f7db8'], [7, '#e8503a'], [11, '#4fae6d']].forEach(([i, c], e) => { v.cyl(i + 1, 4, 14, 1.6, 4, c, 1); v.box(i, 3, 21, 3, 2, 3 + e % 2, CLOTHS[(e + n) % 6]); }); } },
+  matsu1(v) { for (const [i, j] of [[3, 3], [11, 3], [3, 11], [11, 11]]) v.box(i, j, 0, 2, 2, 7, WD.d); v.box(2, 2, 7, 12, 12, 1, WD.b); v.box(3, 4, 8, 10, 8, 3, '#4f7db8'); v.box(4, 5, 11, 8, 6, 1, '#66ab4d'); v.cyl(8, 8, 11, 1.3, 8, '#7a4a30'); v.ball(5, 8, 18, 4, M.leaf('#2f7d57', '#4fa868'), 2.6); v.ball(11, 7, 21, 4, M.leaf('#2f7d57', '#4fa868'), 2.6); v.ball(8, 8, 25, 3.6, M.leaf('#3f9a65', '#6cc07c'), 2.4); },
+  endai(v) { for (const i of [2, 12]) v.box(i, 4, 0, 2, 8, 4, WD.d); v.box(0, 3, 4, 16, 10, 1, WD.b); v.box(0, 3, 5, 16, 10, 1, (i, j) => j > 3 && j < 12 ? '#d8412f' : '#f0683c'); },
+};
+// ゆか。(i, j) は設備の中の粒の位置、e は、はしからの遠さ
+const SHIFLOOR = {
+  uke: (i, j, e) => e < 1 ? '#8a2f2f' : e < 2 ? '#f0c04a' : (i + j) % 8 === 0 && (i - j + 800) % 8 === 0 ? '#e0634a' : '#c8433a',
+  kutsu: (i, j, e) => (i + (j >> 3) % 2 * 8) % 16 === 0 || j % 8 === 0 ? '#9a9ba6' : hash(i >> 4, j >> 3, 9) > .5 ? '#bcbdc4' : '#b2b3bc',
+  rokka: (i, j, e, who) => e < 2 ? ['#a8804a', '#3f6fc0', '#d8506f'][who || 0] : (i >> 1) % 3 === (j >> 1) % 3 ? '#d9b87a' : '#eccf96',
+  kami: (i, j, e, who) => e < 2 ? ['#a86a40', '#3f6fc0', '#d8506f'][who || 0] : j % 8 === 0 ? '#c98f58' : hash(i >> 3, j, 4) > .85 ? '#e0ac70' : '#ebbd84',
+};
+// 設備の種類。side 横の列の部品、mid まん中の列の部品(順に使う)、sumi かどの物、f 向く方(0 正面、2 おく)、z 体の高さ、j 立つ所
+// furo は、おふろ場の中にも置ける。pass は、来た時や帰る時によるだけの所。tana は着がえだなと同じはたらき
+const SHI = {
+  uke: { name: 'フロント', def: [5, 4], pass: 1, mood: 'note', say: ['おせわになります', 'こんにちは！', 'とまりに来たよ'], wait: 4 },
+  kutsu: { name: 'くつ箱', def: [4, 2], pass: 1, oku: 'kutsu', side: 'kutsu', mid: ['kutsu'], sumi: 'kasa1', mood: 'note', say: ['くつをぬごう', 'どこに入れよう'], wait: 2.6 },
+  rokka: { name: 'ロッカー', def: [4, 4], tana: 1, furo: 1, oku: 'rokka', side: 'rokka', mid: ['isu', 'rokka'], sumi: 'hakari', mood: 'shine', say: ['着がえよう', '何番にしようかな'], wait: 3.6 },
+  kami: { name: 'ドライヤー', def: [4, 3], yu: 1, furo: 1, oku: 'kagami', side: 'kagami', mid: ['kagami'], sumi: 'sempu', mood: 'shine', say: ['ぶおーん', 'さらさら〜'], wait: 9 },
+};
+// 部品ごとの、使う人のいる所 [i, j, 高さ, 向き, しぐさ]
+const USE = { kutsu: [8, 13, 0, 2, 'walk'], rokka: [8, 13, 0, 2, 'walk'], kagami: [8, 13, 6, 2, 'dry'], isu: [8, 8, 7, 0, 'sit'], endai: [8, 9, 6, 0, 'sit'] };
+const plans = new Map(), dim0 = o => o.r % 2 ? [o.d, o.w] : [o.w, o.d];     // dim0: 回す前の、はばとおくゆき
+function shiPlan(o) {
+  const [w, d] = dim0(o), key = [o.k, w, d, o.r].join(); let P = plans.get(key); if (P) return P;
+  const S0 = SHI[o.k], near = o.r > 1, mir = o.r === 1 || o.r === 2, X = x => mir ? w - 1 - x : x, sr = mir ? 3 : 1, pc = [], hito = [], seats = []; let n = 0;
+  const put = (name, x, y, r = 0, low = false, ex) => { pc.push({ name, x: X(x), y, r, low, ex, n: n++ }); const u = USE[name]; if (!u) return; const [i, j, z, f, pose] = u, c = r === 0 ? [i, j] : r === 1 ? [j, 15 - i] : r === 2 ? [15 - i, 15 - j] : [15 - j, i], g = [[0, 1], [1, 0], [0, -1], [-1, 0]][r]; seats.push({ i: X(x) * Q + c[0], j: y * Q + c[1], z, f: (f + r) % 4, pose, x: X(x) + g[0], y: y + g[1] }); };
+  if (o.k === 'uke') {                                // 台は横いっぱい。広いと、かべのたな、待つ所、はち植えがふえる
+    const c = d > 2 ? 1 : 0; for (let x = 0; x < w; x++) { if (c) put('ura', x, 0, 0, near, x === w >> 1); const man = w < 4 ? x === w >> 1 : x % 3 === 1; put('dai', x, c, 0, man); if (man) hito.push({ i: X(x) * Q + 8, j: c * Q + 2, f: 0 }); if (w < 4 || x % 3 !== 2) seats.push({ i: X(x) * Q + 8, j: c * Q + 23, z: 0, f: 2, pose: 'walk', x: X(x), y: c + 1 }); }
+    if (w > 3 && d > 4) { put('matsu1', 0, c + 2, sr); for (let y = c + 3; y < d - 1; y++) put('endai', 0, y, sr); for (let y = c + 4; y < d - 1; y += 3) for (let x = 2; x < w - 1; x++) put('endai', x, y); }
+  } else {
+    const side = w > 3 && d > 3; for (let x = side ? 1 : 0; x < w; x++) put(S0.oku, x, 0, 0, near); if (side) { put(S0.sumi, 0, 0, sr); for (let y = 1; y < d - 1; y++) put(S0.side, 0, y, sr); }
+    for (let y = 3, q = 0; y < d - 1; y += 3, q++) for (let x = side ? 2 : 0; x < Math.max(1, w - 1); x++) put(S0.mid[q % S0.mid.length], x, y, 0, true);
+  }
+  const blk = new Set(pc.map(p => p.x + ',' + p.y)); P = { pc, hito, seats: seats.filter(s => s.x >= 0 && s.y >= 0 && s.x < w && s.y < d && !blk.has(s.x + ',' + s.y)), blk: pc.map(p => [p.x, p.y]) };
+  if (plans.size > 200) plans.clear(); plans.set(key, P); return P;
+}
+// 回した後のマスと粒
+const shiAt = (o, x, y, n = 1) => { const [w, d] = dim0(o), W = w * n - 1, D = d * n - 1; return o.r === 0 ? [x, y] : o.r === 1 ? [y, W - x] : o.r === 2 ? [W - x, D - y] : [D - y, x]; };
+const shiBlk = o => shiPlan(o).blk.map(([x, y]) => { const q = shiAt(o, x, y); return [o.x + q[0], o.y + q[1]]; });
+const shiSeats = o => shiPlan(o).seats.map(s => { const [i, j] = shiAt(o, s.i, s.j, Q), c = shiAt(o, s.x, s.y); return { i, j, z: s.z, f: (s.f + o.r) % 4, pose: s.pose, cell: [o.x + c[0], o.y + c[1]] }; });
+const shiHito = o => shiPlan(o).hito.map(s => { const [i, j] = shiAt(o, s.i, s.j, Q); return { i, j, f: (s.f + o.r) % 4 }; });
+function shiVox(o) {
+  const [w, d] = dim0(o), v = new Vox(w, d, o.r, 40), W = w * Q, D = d * Q, P = shiPlan(o); v.box(0, 0, 0, W, D, 1, (i, j) => SHIFLOOR[o.k](i, j, Math.min(i, j, W - 1 - i, D - 1 - j), o.whose));
+  for (const p of P.pc) PARTS[p.name](part1(v, p.x, p.y, p.r), p.n, p.low, p.ex); return v;
 }
 // ---- お客さんの絵 ----
 // 体(服) + 髪 + ぼうし + 持ち物 + しぐさ を文字の絵で重ね、1点ずつの並びにして覚えておく
@@ -570,6 +643,7 @@ const BODY = {
   suso: [['..okkkkkko..', '.okkkkkkkko.', '.oookkkkooo.', '.osobbbboso.', '..okkkkkko..', '.okkkkkkkko.', '.okkkkkkkko.', 'okkkkkkkkkko'], 0, 's'],
   taoru: [['..osssssso..', '.osssssssso.', '.osokkkkoso.', '.osokkkkoso.', '..ookkkkoo..', '..obbbbbbo..', '..okkkkkko..', '..okkkkkko..'], 0, 's'],
   sebiro: [['..okkwwkko..', '.okkkwrkkko.', '.okokwrkoko.', '.osokkrkoso.', '..okkkkkko..', '..obbbbbbo..', '..obboobbo..', '..obboobbo..'], ['..okkkkkko..', '.okkkkkkkko.', '.okokkkkoko.', '.osokkkkoso.', '..okkkkkko..', '..obbbbbbo..', '..obboobbo..', '..obboobbo..'], 'b'],
+  happi: [['..okkwwkko..', '.okkkwwkkko.', '.okokwwkoko.', '.osokwwkoso.', '..okkwwkko..', '..obbbbbbo..', '..obboobbo..', '..obboobbo..'], ['..okkkkkko..', '.okkkkkkkko.', '.okokttkoko.', '.osokttkoso.', '..okkkkkko..', '..obbbbbbo..', '..obboobbo..', '..obboobbo..'], 'b'],
   ookii: [['..oookkwwkkooo..', '.okkkkkwkkkkkko.', 'okkkkkkkkkkkkkko', 'okkokkkkkkkkokko', 'okkokkkkkkkkokko', 'ossokkkkkkkkosso', '.ooobbbbbbbbooo.', '..okkkkkkkkkko..', '..okkkkkkkkkko..', '..okkkkkkkkkko..'], ['..oookkkkkkooo..', '.okkkkkkkkkkkko.', 'okkkkkkkkkkkkkko', 'okkokkkkkkkkokko', 'okkokkkkkkkkokko', 'ossokkkbbkkkosso', '.ooobbbbbbbbooo.', '..okkkkkkkkkko..', '..okkkkkkkkkko..', '..okkkkkkkkkko..'], 's'],
 };
 // 重ねる絵 [左のはし, 上からの段, 絵]。前, うしろ, 湯の中 の3つ。'_' は消す
@@ -614,6 +688,7 @@ const ACT = {
   shashin: [[noArm, [1, 11, ['_o', '_o', '_o']], [2, 4, ['oxxxxxxo', 'sxiuuixs', 'sxiuuixs', 'oxxxxxxo', 'k......k', 'ok....ko', '.k....k.']]], 0],
   sora: [[[1, 3, ['ohhsshssso', 'ohssessseo', 'oqsssssqo.', 'ohsssmsso.', '.ossssso..', '..ossso...']], noArm, [9, 10, ['kooss', 'kkkko', 'ooo..']]], 0],
   pon: [[noArm, [10, 7, ['....oo.', '...orro', '...orro', '..ogoo.', 'oos....', 'kko....']]], [noArm, [10, 9, ['.....oo.', '....orro', 'kkosgrro', 'ooo..oo.']]]],
+  dry: [[noArm, [10, 2, ['.oooo', 'orrrr', 'orrro', '.oro.', '.kso.', 'kko..', 'ko...']]], [noArm, [10, 1, ['.oooo', 'orrrr', 'orrro', '.oro.', '.kso.', '.ko..', 'kko..', 'ko...']]]],
   ocha: [[[4, 11, ['offo', 'offo', '.oo.']]], [[6, 7, ['.offo', '.offo', 'ssoo.']], eyes]],
 };
 const UPSHOT = [[9, 11, ['o_', 'o_', 'o_']], [1, 11, ['_o', '_o', '_o']], [9, -2, ['.so', '.so', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'ok.', 'k..']], [0, -2, ['os.', 'os.', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', '.ko', '..k']], [2, -4, ['oxxxxxxo', 'oxuuuuxo', 'oxuuuuxo', 'oxxxxxxo']]];
@@ -630,9 +705,11 @@ const KINDS = [
   { id: 'nagai', body: 'suso', hair: 'long', sp: .9, cols: [['#c23a5a', '#ffd95e', '#2f2a4f'], ['#4f6fc0', '#ffffff', '#8a5638']] },
   { id: 'futa', kid: 1, body: 'suso', hair: 'futa', item: 'ahiru', sp: 1.6, cols: [['#ff9cc4', '#ffffff', '#8a5638'], ['#b79cf0', '#ffffff', '#3a2a3a']] },
   { id: 'ami', kid: 1, body: 'hanzubon', hat: 'cap', item: 'ami', sp: 1.7, cols: [['#ffffff', '#58ad4c', '#4a3228', 0, 0, '#3f7fd0'], ['#ffb03a', '#4f6fc0', '#5a3a28', 0, 0, '#58ad4c']] },
+  { id: 'staff', body: 'happi', sp: 1, cols: [['#3f6fc0', '#434f70', '#3a2a3a'], ['#c2476a', '#5a4a66', '#4a3228'], ['#3f8a72', '#434f70', '#3a2a3a']], hairs: [0, 'bun', 'bun'] },   // 宿の人。お客さんとしては来ない
 ];
+const STAFF = KINDS.length - 1;
 // 男湯と女湯のどちらに入る人か。[1 男湯、2 女湯、0 どちらでも] を、種類ごとに見た目の番号のじゅんで持つ。画面には出さない。子どもは、どちらでもよい
-const WHOSE = { yukata: [1, 1, 2, 1, 2, 1, 1, 1, 2, 1, 2, 1], tsue: [1, 2], furoshiki: [2, 2], ryukku: [1, 2], mugi: [2, 2], kamera: [1, 2], ookii: [1, 1], sebiro: [1, 1], moko: [2, 1], nagai: [2, 2] }, whose = g => g.kid || KINDS[g.kind].kid ? 0 : WHOSE[KINDS[g.kind].id][g.v] || 0;
+const WHOSE = { yukata: [1, 1, 2, 1, 2, 1, 1, 1, 2, 1, 2, 1], tsue: [1, 2], furoshiki: [2, 2], ryukku: [1, 2], mugi: [2, 2], kamera: [1, 2], ookii: [1, 1], sebiro: [1, 1], moko: [2, 1], nagai: [2, 2], staff: [0, 0, 0] }, whose = g => g.kid || KINDS[g.kind].kid ? 0 : WHOSE[KINDS[g.kind].id][g.v] || 0;
 const INKS = 'ohseqmkbwgtrnpcayuxiHfz', INN = ['#d6e5fb', '#2f6fc4'], OBI = k => parseInt(k[1], 16) > 14 && parseInt(k[3], 16) > 14 ? 0 : k, TOWEL = ['#fffaf0', '#bfe3f5'];
 const colorsOf = (g, mode) => { const [k, b, h, n, p, c] = KINDS[g.kind].cols[g.v], w = mode === 'yu' ? [INN[0], OBI(k) || b] : mode === 'wash' ? TOWEL : [k, b]; return { o: '#3b2447', h, s: '#ffd9b5', e: '#4a2f3a', q: '#ff9d8f', m: '#d8604f', k: w[0], b: w[1], z: INN[1], w: mode === 'wash' ? '#ffd9b5' : '#ffffff', g: '#9c6236', t: '#ffffff', r: '#e8503a', n: n || '#ff8f5a', p: p || '#ffd95e', c: c || '#e8503a', a: '#f0cd7a', y: '#ffd23f', u: '#a9e6fb', x: '#33263f', i: '#7f8bb0', H: lighter(h, .22), f: '#4f9a5f' }; };
 const pals = new Map(), palOf = (g, mode, v) => { const k = g.kind * 4096 + g.v * 128 + ({ yu: 1, wash: 2 }[mode] || 0) * 16 + v + 1; let l = pals.get(k); if (!l) { const c = colorsOf(g, mode); l = Uint32Array.from([...INKS], q => v < 0 ? C32(c[q]) : shade(C32(c[q]), v)); pals.set(k, l); } return l; };
@@ -642,7 +719,7 @@ function person(g, mode, pose, frame = 0, up = false, extra = '') {
   const K = KINDS[g.kind], kid = K.kid || g.kid ? 1 : 0, hv = K.hairs ? K.hairs[g.v] : K.hair, key = [g.kind, K.hairs ? hv : '', kid, mode, pose, frame, up ? 1 : 0, extra].join(); let s = people.get(key); if (s) return s;
   const own = mode === 'own', gear = mode !== 'wash' && !(mode !== 'own' && pose === 'bath'), big = K.body === 'ookii', body = BODY[big ? 'ookii' : own ? K.body : mode === 'wash' && !['wash', 'washsit'].includes(pose) ? 'taoru' : 'yukata'], bath = pose === 'bath', side = bath ? 2 : up ? 1 : 0, grid = new Map(), OX = big ? 2 : 0;
   let rows; if (bath) rows = ART.bath; else {
-    const torso = (up && body[1] || body[0]).map((r, i) => mode === 'yu' ? r.replaceAll('w', 'z') : big && mode === 'wash' && !['wash', 'washsit'].includes(pose) ? [...r].map((c, x) => 'kw'.includes(c) && (i < 3 || i < 6 && (x < 4 || x > 11)) ? 's' : c).join('') : r), head = (up ? ART.back : ART.front).slice(0, 10).map(r => big ? '..' + r + '..' : r), sit = pose === 'sit' || pose === 'washsit', legCh = own || big ? body[2] : 's', pad = r => big ? '..' + r + '..' : r;
+    const torso = (up && body[1] || body[0]).map((r, i) => mode === 'yu' ? r.replaceAll('w', 'z') : big && mode === 'wash' && !['wash', 'washsit'].includes(pose) ? [...r].map((c, x) => 'kw'.includes(c) && (i < 3 || i < 6 && (x < 4 || x > 11)) ? 's' : c).join('') : r), head = (up ? ART.back : ART.front).slice(0, 10).map(r => big ? '..' + r + '..' : r), sit = pose === 'sit' || pose === 'washsit' || pose === 'dry', legCh = own || big ? body[2] : 's', pad = r => big ? '..' + r + '..' : r;
     rows = [...head, ...torso]; if (sit) rows = [...rows.slice(0, big ? 17 : 15), ...ART.sit.map(r => pad(legCh === 'b' ? r.replaceAll('k', 'b') : r))]; else if (pose === 'wash') rows = [...rows.slice(0, 15), '..okkkkkko..']; else rows = [...rows, ...ART.legs[pose === 'walk' ? frame : 0].map(r => pad(legCh === 'b' ? r.replaceAll('s', 'b') : r))];
     if (kid) rows = rows.filter((_, i) => i !== 11 && (sit || i !== 15 && i !== 16));
   }
@@ -759,7 +836,7 @@ const cv = $('cv'), ctx = cv.getContext('2d'); let W = 0, H = 0, dpr = 1, clock 
 // ---- 宿のデータ ----
 let S = { name: 'ぽかぽかの宿', toki: 'auto', wx: 'sun', floor: 'g'.repeat(GW * GD), objs: [] }, nextId = 1, past = [], future = [];
 let tool = null, sel = null, draft = null, coach = 0, garden = false, gdraft = null, watch = false, grid = true;
-let told = false; const last = {}, inside = (x, y) => x >= 0 && y >= 0 && x < GW && y < GD, isRoom = o => o.t === 'room', isHouse = o => o.t === 'house', bathy = o => o.t === 'bath' || !!ITEMS[o.t]?.bath;
+let told = false; const last = {}, inside = (x, y) => x >= 0 && y >= 0 && x < GW && y < GD, isRoom = o => o.t === 'room', isHouse = o => o.t === 'house', isShi = o => o.t === 'shi', bathy = o => o.t === 'bath' || !!ITEMS[o.t]?.bath;
 const rectOf = o => { const [w, d] = dimOf(o); return [o.x, o.y, o.x + w, o.y + d]; };
 const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], within = (a, b) => a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3];
 function fits(o, list) {                            // ほかの物と重ならず、部屋のかべもまたがないか
@@ -769,11 +846,12 @@ function fits(o, list) {                            // ほかの物と重なら�
 }
 const contents = r => S.objs.filter(o => !isRoom(o) && within(rectOf(o), rectOf(r)));
 const isKabe = o => o.t === 'kabe';
-const packObj = o => isHouse(o) ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, st: o.st, fl: o.fl, roof: o.roof } : o.t === 'bath' ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, rim: o.rim, round: o.round, ...(o.ya ? { ya: 1 } : {}) } : o.t === 'room' ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, wall: o.wall, f: o.f, ...(o.who ? { who: o.who } : {}), ...(o.d2 ? { d2: o.d2 } : {}), ...(o.p1 >= 0 ? { p1: o.p1 } : {}), ...(o.d2 && o.p2 >= 0 ? { p2: o.p2 } : {}) } : { t: o.t, x: o.x, y: o.y, r: o.r, c: o.c };
+const packObj = o => isShi(o) ? { t: o.t, k: o.k, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r } : isHouse(o) ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, st: o.st, fl: o.fl, roof: o.roof } : o.t === 'bath' ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, rim: o.rim, round: o.round, ...(o.ya ? { ya: 1 } : {}) } : o.t === 'room' ? { t: o.t, x: o.x, y: o.y, w: o.w, d: o.d, r: o.r, c: o.c, wall: o.wall, f: o.f, ...(o.who ? { who: o.who } : {}), ...(o.d2 ? { d2: o.d2 } : {}), ...(o.p1 >= 0 ? { p1: o.p1 } : {}), ...(o.d2 && o.p2 >= 0 ? { p2: o.p2 } : {}) } : { t: o.t, x: o.x, y: o.y, r: o.r, c: o.c };
 function clean(a) {                                 // 読みこんだ値をたしかめる
   const n = (v, lo, hi, d) => Number.isInteger(v) && v >= lo && v <= hi ? v : d; if (!a || typeof a !== 'object') return null; const o = { id: nextId++, t: a.t, x: n(a.x, 0, GW, 99), y: n(a.y, 0, GD, 99), r: n(a.r, 0, 3, 0) };
   if (a.t === 'bath') return Object.assign(o, { w: n(a.w, 2, 12, 3), d: n(a.d, 2, 12, 3), c: n(a.c, 0, WATERS.length - 1, 0), rim: Object.hasOwn(RIMS, a.rim) ? a.rim : 'hinoki', round: a.round ? 1 : 0 }, a.ya ? { ya: 1 } : {});
   if (a.t === 'room') return Object.assign(o, { w: n(a.w, 4, RMAX, 6), d: n(a.d, 4, RMAX, 6), c: n(a.c, 0, 3, 0), wall: n(a.wall, 0, 3, 0), f: Object.hasOwn(FLOORS, a.f) ? a.f : 't' }, n(a.who, 1, 2, 0) ? { who: a.who } : {}, n(a.d2, 1, 3, 0) ? { d2: a.d2 } : {}, ...['p1', 'p2'].map(k => n(a[k], 0, GMAX - 2, -1) < 0 ? {} : { [k]: a[k] }));
+  if (a.t === 'shi') return Object.hasOwn(SHI, a.k) ? Object.assign(o, { k: a.k, w: n(a.w, SHIMIN, SHIMAX, 3), d: n(a.d, SHIMIN, SHIMAX, 3) }) : null;
   if (a.t === 'house') return Object.assign(o, { w: n(a.w, 2, 8, 4), d: n(a.d, 2, 8, 3), c: n(a.c, 0, 4, 0), st: Object.hasOwn(HOUSES, a.st) ? a.st : 'kyaku', fl: n(a.fl, 1, 2, 1), roof: n(a.roof, 0, 5, 0) });
   return typeof a.t === 'string' && Object.hasOwn(ITEMS, a.t) ? Object.assign(o, { c: n(a.c, 0, ITEMS[a.t].cols - 1, 0) }) : null;
 }
@@ -847,15 +925,19 @@ function getNav() {
   if (nav) return nav; const n = GW * GD, blk = new Uint8Array(n), rm = new Int32Array(n), door = new Uint8Array(n), front = new Uint8Array(n), caps = new Map(), kabe = new Uint8Array(n); nav = { ins: indoors(), kabe, blk, rm, door, front, caps, want: 0, gate: null };
   const ins = nav.ins, has = (o, l) => l.some(([dx, dy]) => inside(o.x + dx, o.y + dy) && ins[(o.y + dy) * GW + o.x + dx] > 0);
   for (const o of S.objs) if (isHeya(o)) { const back = has(o, [[-1, 0], [0, -1], [-1, -1]]); o.in = back || has(o, [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 1]]); o.hi = o.in && !back && o.c !== TO; }   // 部屋がおくがわにあるかべは、低くして中を見せる
-  for (const o of S.objs) { const [a, b, c, d] = rectOf(o), room = isRoom(o); if (!room && (ITEMS[o.t]?.walk || isHeya(o) && o.c === TO)) continue; for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (room) rm[y * GW + x] = o.id; else { blk[y * GW + x] = 1; if (isKabe(o)) kabe[y * GW + x] = (o.hi ? KABE[o.c].up : KABE[o.c].h) + 5; } if (room) doorCells(o).forEach(([x, y, dx, dy], i) => { const m = 1 << DIR.findIndex(q => q[0] === dx && q[1] === dy); door[y * GW + x] |= m; if (o.d2 && i < 2) front[y * GW + x] |= m; }); }   // front は、出口が2つある部屋の表の入口。タオルすがたの人は通らない
+  for (const o of S.objs) { const [a, b, c, d] = rectOf(o), room = isRoom(o); if (!room && (ITEMS[o.t]?.walk || isHeya(o) && o.c === TO)) continue; if (isShi(o)) { for (const [x, y] of shiBlk(o)) blk[y * GW + x] = 1; continue; } for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (room) rm[y * GW + x] = o.id; else { blk[y * GW + x] = 1; if (isKabe(o)) kabe[y * GW + x] = (o.hi ? KABE[o.c].up : KABE[o.c].h) + 5; } if (room) doorCells(o).forEach(([x, y, dx, dy], i) => { const m = 1 << DIR.findIndex(q => q[0] === dx && q[1] === dy); door[y * GW + x] |= m; if (o.d2 && i < 2) front[y * GW + x] |= m; }); }   // front は、出口が2つある部屋の表の入口。タオルすがたの人は通らない
   const way = s => { const len = s ? GD : GW, l = [...Array(len).keys()].map(t => s ? [GW - 1, t] : [t, GD - 1]), free = ([x, y]) => !blk[y * GW + x], road = c => free(c) && S.floor[c[1] * GW + c[0]] !== 'g' && !rm[c[1] * GW + c[0]]; let best = [0, 0], run = 0; l.forEach((c, t) => { run = road(c) ? run + 1 : 0; if (run > best[1] - best[0]) best = [t + 1 - run, t + 1]; }); if (best[1]) return { s, a: best[0], b: Math.min(best[1], best[0] + 3), road: true }; const m = len >> 2, t = [m, m + 1, m - 1, ...l.keys()].find(t => l[t] && free(l[t])); return t === undefined ? null : { s, a: t, b: t + 1 }; };
   const w0 = way(0), w1 = way(1); nav.gate = w0?.road ? w0 : w1?.road ? w1 : w0 || w1;
   let core = 0, extra = 0, in1 = 0; for (const o of S.objs) { const c = capOf(o); if (!c) continue; caps.set(o, c); if (isHouse(o) || o.ya || roomIn(o.x, o.y)) in1 += bathy(o) || isHouse(o) ? c * .5 : c * .25; if (bathy(o) || isHouse(o)) core += c; else extra += c; }
   nav.want = core + extra ? Math.min(36, Math.round(n / 11), Math.max(1, Math.round(core * .5 + extra * .25))) : 0; nav.wantIn = Math.min(nav.want, Math.ceil(in1));
   // お客さんの道順に使う物: 本館、部屋ごとの着がえだな・洗い場・湯ぶね、外の湯ぶね
   nav.mains = S.objs.filter(o => isHouse(o) && o.st === 'main'); nav.rooms = new Map(); nav.out = []; nav.tana = [];
+  // 部屋のかべの中の着がえだなやロッカーは、同じ部屋から入れる、いちばん近いおふろ場のものになる。湯ぶねもある部屋なら、その部屋だけで1つのおふろ場
+  nav.tie = new Map(); const area = o => rm[o.y * GW + o.x] ? 0 : ins[o.y * GW + o.x], tubs = new Set(S.objs.filter(o => bathy(o) && !ITEMS[o.t]?.sit).map(area)), tanas = new Set(S.objs.filter(isTana).map(area)); for (const q of tubs) if (q > 0 && tanas.has(q)) nav.rooms.set(-q, { id: -q, dana: [], wash: [], tub: [], two: false, who: 0 });
+  const tie = o => { const q = area(o), [a, b, c, d] = rectOf(o); let m = 1e9, R = null; if (q > 0) for (const e of S.objs) if (isRoom(e)) for (const [x, y, dx, dy] of doorCells(e)) if (inside(x + dx, y + dy) && ins[(y + dy) * GW + x + dx] === q) { const l = Math.abs(x + dx + .5 - (a + c) / 2) + Math.abs(y + dy + .5 - (b + d) / 2); if (l < m) { m = l; R = nav.rooms.get(e.id); } } if (R) { R.dana.push(o); nav.tie.set(o, R); R.soto = true; } };
   for (const o of S.objs) if (isRoom(o)) nav.rooms.set(o.id, { id: o.id, dana: [], wash: [], tub: [], two: !!o.d2, who: o.who || 0 });
-  for (const o of S.objs) { if (isRoom(o) || isHouse(o)) continue; const R = nav.rooms.get(rm[o.y * GW + o.x]), tub = bathy(o) && !ITEMS[o.t]?.sit; if (o.t === 'dana') nav.tana.push(o); if (!R) { if (tub) nav.out.push(o); } else if (o.t === 'dana') R.dana.push(o); else if (WASH.has(o.t)) R.wash.push(o); else if (tub) R.tub.push(o); }
+  for (const o of S.objs) { if (isRoom(o) || isHouse(o)) continue; const R = nav.rooms.get(rm[o.y * GW + o.x]) || nav.rooms.get(-ins[o.y * GW + o.x]), tub = bathy(o) && !ITEMS[o.t]?.sit; if (isTana(o)) nav.tana.push(o); if (!R) { if (tub) nav.out.push(o); else if (isTana(o)) tie(o); } else if (isTana(o)) { R.dana.push(o); nav.tie.set(o, R); } else if (WASH.has(o.t)) R.wash.push(o); else if (tub) R.tub.push(o); }
+  for (const o of S.objs) if (isShi(o)) o.whose = nav.tie.get(o)?.who || 0; nav.pass = k => S.objs.filter(o => isShi(o) && o.k === k); nav.staff = S.objs.filter(isShi).flatMap(o => shiHito(o).map((q, i) => ({ kind: STAFF, v: (o.id + i) % KINDS[STAFF].cols.length, x: o.x + q.i / Q, y: o.y + q.j / Q, ox: 0, oy: 0, st: 'walk', path: [], step: 0, k: 0, look: o.id * 7 + i * 3, of: o, ...faceOf(q.f) })));
   const bs = [...nav.rooms.values()].filter(R => R.tub.length); nav.only = !nav.out.length && bs.length && bs.every(R => R.who && R.who === bs[0].who) ? bs[0].who : 0;   // 男湯か女湯の、かたほうしかない宿
   return nav;
 }
@@ -865,47 +947,55 @@ function flood(x, y, ura, over, who) {                     // who の人は、�
   for (let cur = q; cur.length || q1.length || q2.length; cur = q1, q1 = q2, q2 = [], d++) for (const [c, f] of cur) { if (cost[c] >= 0) continue; cost[c] = d; from[c] = f; const cx = c % GW, cy = c / GW | 0; for (let k = 0; k < 4; k++) { const nx = cx + DIR[k][0], ny = cy + DIR[k][1]; if (!inside(nx, ny)) continue; const n = ny * GW + nx; if (cost[n] >= 0 || blk[n] && !(over && kabe[n])) continue; if (rm[c] !== rm[n] && !((!rm[c] || door[c] >> k & 1) && (!rm[n] || door[n] >> (k ^ 1) & 1)) || ura && rm[c] !== rm[n] && (front[c] >> k & 1 || front[n] >> (k ^ 1) & 1) || rm[c] !== rm[n] && no(rm[n])) continue; (S.floor[n] === 'g' ? q2 : q1).push([n, c]); } }
   return { cost, to(cells) { let b = -1; for (const [x, y] of cells) { if (!inside(x, y)) continue; const n = y * GW + x; if (cost[n] >= 0 && (b < 0 || cost[n] < cost[b])) b = n; } if (b < 0) return null; const p = []; for (let k = b; k >= 0; k = from[k]) p.unshift([k % GW, k / GW | 0]); return p.slice(1); } };
 }
+const isTana = o => o.t === 'dana' || isShi(o) && !!SHI[o.k].tana, kt = o => isShi(o) ? o.k : o.t, tieOf = o => { const N = getNav(), e = o.y * GW + o.x; return N.tie.get(o) || N.rooms.get(N.rm[e]) || N.rooms.get(-N.ins[e]); };
+const faceOf = f => ({ up: f > 1, dir: f % 3 ? (f === 2 ? 1 : f === 1 ? 1 : -1) : f ? -1 : -1 });   // 向き: 0 左手前、1 右手前、2 右おく、3 左おく
 function spots(o) {                                 // 人が入れる場所 [粒i, 粒j, 高さ]
+  if (isShi(o)) return shiSeats(o).map(q => [q.i, q.j, q.z]);
   if (o.t === 'bath') { const t = RIMS[o.rim].t, l = []; for (let y = 0; y < o.d * 2 - 1; y++) for (let x = 0; x < o.w * 2 - 1; x++) { const i = x * 8 + 8, j = y * 8 + 8; if (edgeDist(i, j, o.w * Q, o.d * Q, o.round) > t + 4 && (x + y * 2) % 3 === 0) l.push([i, j, Math.max(2, RIMS[o.rim].h - 2)]); } return l.length ? l : [[o.w * 8, o.d * 8, 4]]; }
   const it = ITEMS[o.t]; if (!it?.spots) return null; const w = it.w * Q, d = it.d * Q; return it.spots.map(([i, j, k]) => [...(o.r === 0 ? [i, j] : o.r === 1 ? [j, w - 1 - i] : o.r === 2 ? [w - 1 - i, d - 1 - j] : [d - 1 - j, i]), k]);
 }
-const capOf = o => isRoom(o) ? 0 : isHouse(o) ? Math.max(1, Math.min(8, Math.round(o.w * o.d * o.fl / 6))) : o.t === 'bath' ? Math.max(1, Math.min(10, Math.round(o.w * o.d / 5), Math.floor(spots(o).length * .7))) : ITEMS[o.t].spots?.length || ITEMS[o.t].n || 0;
+const capOf = o => isRoom(o) ? 0 : isShi(o) ? Math.min(8, shiPlan(o).seats.length) : isHouse(o) ? Math.max(1, Math.min(8, Math.round(o.w * o.d * o.fl / 6))) : o.t === 'bath' ? Math.max(1, Math.min(10, Math.round(o.w * o.d / 5), Math.floor(spots(o).length * .7))) : ITEMS[o.t].spots?.length || ITEMS[o.t].n || 0;
 // 気分のしるし。ふきだしは、たまに2つまで
 const mood = (g, k) => { g.mood = k; g.moodT = clock + 2.4; }, talking = () => guests.filter(q => q.sayT > clock).length, busyHands = () => garden || !!sel || !!tool || !!draft || ptr.size > 0;
 const say = (g, t, force) => { if (busyHands() && !force || talking() >= 2) return false; g.say = t; g.sayT = clock + 2.6; g.moodT = 0; return true; };
-const feel = o => bathy(o) && WMOOD[o.c] && Math.random() < .7 ? WMOOD[o.c] : isHouse(o) ? { sauna: 'sweat', kyaku: 'sleep', meshi: 'food', main: 'note', miyage: 'shine' }[o.st] : o.t === 'neyu' ? 'sleep' : bathy(o) ? pick(['heart', 'note', 'heart']) : o.t === 'kasa' ? 'food' : o.t === 'pon' ? 'tama' : ITEMS[o.t]?.mood || (ITEMS[o.t]?.see || ITEMS[o.t]?.lamp ? 'shine' : 'note'), WMOOD = { [AWA]: 'awa', [MOYA]: 'moya' }, WSAY = { [AWA]: ['しゅわしゅわ！', 'あわがいっぱい！'], [MOYA]: ['ふわふわ〜', 'まっ白〜'], [KURO]: ['まっ黒だ！', 'こい色だね〜'] };
+const feel = o => bathy(o) && WMOOD[o.c] && Math.random() < .7 ? WMOOD[o.c] : isHouse(o) ? { sauna: 'sweat', kyaku: 'sleep', meshi: 'food', main: 'note', miyage: 'shine' }[o.st] : isShi(o) ? SHI[o.k].mood : o.t === 'neyu' ? 'sleep' : bathy(o) ? pick(['heart', 'note', 'heart']) : o.t === 'kasa' ? 'food' : o.t === 'pon' ? 'tama' : ITEMS[o.t]?.mood || (ITEMS[o.t]?.see || ITEMS[o.t]?.lamp ? 'shine' : 'note'), WMOOD = { [AWA]: 'awa', [MOYA]: 'moya' }, WSAY = { [AWA]: ['しゅわしゅわ！', 'あわがいっぱい！'], [MOYA]: ['ふわふわ〜', 'まっ白〜'], [KURO]: ['まっ黒だ！', 'こい色だね〜'] };
 // さわったときだけ話す。自分からは、ふきだしを出さない(小さな絵で気分を見せる)
-const wordsOf = g => { const o = g.at, it = o && ITEMS[o.t]; return !o || g.st !== 'stay' ? HELLO : isHouse(o) ? HOUSES[o.st].say : bathy(o) && !it?.sit ? [...HAPPY, ...(it?.say || []), ...(WSAY[o.c] || [])] : it?.say || HAPPY; };
+const wordsOf = g => { const o = g.at, it = o && ITEMS[o.t]; return !o || g.st !== 'stay' ? HELLO : isHouse(o) ? HOUSES[o.st].say : isShi(o) ? SHI[o.k].say : bathy(o) && !it?.sit ? [...HAPPY, ...(it?.say || []), ...(WSAY[o.c] || [])] : it?.say || HAPPY; };
 const doorSteps = o => doorCells(o).map(q => [q[0] + q[2], q[1] + q[3]]);
-function nearCells(o, all) { if (isHouse(o)) return doorSteps(o); const [a, b, c, d] = rectOf(o), rm = getNav().rm, id = rm[o.y * GW + o.x], l = []; for (let x = a; x < c; x++) l.push([x, b - 1], [x, d]); for (let y = b; y < d; y++) l.push([a - 1, y], [c, y]); const it = ITEMS[o.t], front = ([x, y]) => [y === d, x === c, y < b, x < a][o.r], ok = l.filter(([x, y]) => inside(x, y) && rm[y * GW + x] === id && (all || !guests.some(q => q.dest === y * GW + x))); if (it?.stand) return ok.filter(q => !front(q)); const f = it?.face ? ok.filter(front) : []; return f.length ? f : ok; }
+function nearCells(o, all) { if (isHouse(o)) return doorSteps(o); const [a, b, c, d] = rectOf(o), rm = getNav().rm, id = rm[o.y * GW + o.x], l = []; for (let x = a; x < c; x++) l.push([x, b - 1], [x, d]); for (let y = b; y < d; y++) l.push([a - 1, y], [c, y]); if (isShi(o)) return shiSeats(o).map(q => q.cell); const it = ITEMS[o.t], front = ([x, y]) => [y === d, x === c, y < b, x < a][o.r], ok = l.filter(([x, y]) => inside(x, y) && rm[y * GW + x] === id && (all || !guests.some(q => q.dest === y * GW + x))); if (it?.stand) return ok.filter(q => !front(q)); const f = it?.face ? ok.filter(front) : []; return f.length ? f : ok; }
 const dry = o => isHouse(o) || !!o.ya || o.t === 'kasa' && wxNow !== 'blizz' || roomIn(o.x, o.y);
-const YUAGARI = Object.keys(ITEMS).filter(t => ITEMS[t].yu);   // おふろのあとに行きたくなる物
+const YUAGARI = [...Object.keys(ITEMS).filter(t => ITEMS[t].yu), ...Object.keys(SHI).filter(k => SHI[k].yu)];   // おふろのあとに行きたくなる物
 // 道順: 本館でゆかたに着がえる → 着がえだな → 洗う → 内湯 → もう1つの出口から外の湯 → 着がえて遊ぶ → 本館で元の服 → 帰る。ない物、こんでいる物、行けない物は、とばす
 // g.tw はタオルすがた(着がえた部屋の番号)、g.yu はゆかた、g.leg はタオルで回る順番、g.task は着いた所ですること
 function dress(g) { const k = g.task; g.task = ''; if (k === 'yu') g.yu = true; else if (k === 'nugu') g.tw = g.room, g.leg = 0; else if (k === 'kiru') { g.tw = 0; g.yu = g.toured = true; } else if (k === 'moto') g.tw = 0, g.yu = false; }
 const kigae = (g, k) => { g.task = k; return act(g, 'kigae', 2); };       // 着がえる所がないとき、その場で
 function plan(g) {
-  if (!open(Math.floor(g.x), Math.floor(g.y))) { g.gone = true; return; } const N = getNav(), caps = N.caps; const who = whose(g); let f = flood(Math.floor(g.x), Math.floor(g.y), !!g.tw, false, who); g.dest = -1; g.goal = null; g.task = '';
+  if (!open(Math.floor(g.x), Math.floor(g.y))) { g.gone = true; return; } const N = getNav(), caps = N.caps; const who = whose(g); let f = flood(Math.floor(g.x), Math.floor(g.y), !!g.tw && !g.soto, false, who); g.dest = -1; g.goal = null; g.task = '';
   const use = new Map(); for (const q of guests) { const o = q.at || q.goal; if (q !== g && o) use.set(o, (use.get(o) || 0) + 1); }
-  const room = o => (use.get(o) || 0) < caps.get(o) + (o.t === 'dana' ? 2 : 0), fine = o => dry(o) || !storm() && !(ITEMS[o.t]?.fair && (rainy() || snowy())) && (wxNow !== 'rain' || !ITEMS[o.t]?.see && Math.random() < .5);
-  const go = (o, k = '') => { const p = f.to(nearCells(o)); if (!p) return false; g.goal = o; g.path = p; g.task = k; const e = p[p.length - 1] || [Math.floor(g.x), Math.floor(g.y)]; g.dest = isHouse(o) || ITEMS[o.t]?.spots || o.t === 'bath' ? -1 : e[1] * GW + e[0]; return true; };
-  const any = (l, k) => l.length > 0 && [...l].sort(() => Math.random() - .5).some(o => room(o) && fine(o) && go(o, k)), nugu = R => { g.room = R.id; return any(R.dana, 'nugu'); };
+  const room = o => (use.get(o) || 0) < caps.get(o) + (o.t === 'dana' ? 2 : 0), mine = o => { const w = isTana(o) && N.tie.get(o)?.who; return !(w && who && w !== who); }, fine = o => dry(o) || !storm() && !(ITEMS[o.t]?.fair && (rainy() || snowy())) && (wxNow !== 'rain' || !ITEMS[o.t]?.see && Math.random() < .5);
+  const go = (o, k = '') => {
+    if (isShi(o)) { const l = shiSeats(o), used = guests.filter(q => q !== g && (q.at === o || q.goal === o)).map(q => q.at === o ? q.spot : q.seat), i = [...l.keys()].filter(i => !used.includes(i) && !(k && l[i].pose === 'sit')).sort(() => Math.random() - .5).find(i => f.to([l[i].cell])); if (i === undefined) return false; Object.assign(g, { goal: o, seat: i, path: f.to([l[i].cell]), task: k, dest: -1 }); return true; }
+    const p = f.to(nearCells(o)); if (!p) return false; g.goal = o; g.path = p; g.task = k; const e = p[p.length - 1] || [Math.floor(g.x), Math.floor(g.y)]; g.dest = isHouse(o) || ITEMS[o.t]?.spots || o.t === 'bath' ? -1 : e[1] * GW + e[0]; return true; };
+  const any = (l, k) => l.length > 0 && [...l].sort(() => Math.random() - .5).some(o => room(o) && mine(o) && fine(o) && go(o, k)), nugu = R => { g.room = R.id; if (!any(R.dana, 'nugu')) return false; g.soto = R.soto && !N.rm[g.goal.y * GW + g.goal.x]; return true; };
   if (g.tw) {
     const R = N.rooms.get(g.tw); while (R && !g.rush && g.leg < 3) if (any([R.wash, R.tub, R.two ? N.out : []][g.leg++])) return;
     if (R && any(R.dana, 'kiru')) return; f = flood(Math.floor(g.x), Math.floor(g.y), false, false, who); if (R && any(R.dana, 'kiru')) return; if (R?.dana.length && !g.rush && (g.hold = (g.hold || 0) + 1) < 5) return act(g, 'matsu', 1.8); return kigae(g, 'kiru');
   }
+  if (g.left > 0 && !g.kutsu) { g.kutsu = 1; if (any(N.pass('kutsu'))) { g.kutsu = 2; return; } }   // 来たら、くつをぬいで、フロントへ
+  if (g.left > 0 && !g.uke) { g.uke = true; if (any(N.pass('uke'))) return; }
   if (!g.came) { g.came = true; if (g.left > 0 && any(N.mains, 'yu')) return; }
   if (!roomIn(g.x, g.y) && !g.looked && g.left > 0 && (wxNow === 'snow' || nightT > .6 && wxNow === 'sun') && Math.random() < .4) { g.looked = true; mood(g, wxNow === 'snow' ? 'flake' : 'shine'); return act(g, 'sora', 3.4); }
   if (g.left-- > 0) {
-    const R0 = g.prev && N.rooms.get(N.rm[g.prev.y * GW + g.prev.x]); if (R0?.two && !g.outb && !isHouse(g.prev) && (bathy(g.prev) || WASH.has(g.prev.t)) && Math.random() < .85 && (WASH.has(g.prev.t) && !R0.dana.length && any(R0.tub) || any(N.out))) return;   // 着がえだなのない部屋でも、外の湯へつづけて行く
-    const shelf = o => { const R = N.rooms.get(N.rm[o.y * GW + o.x]); return R && R.dana.length && (R.tub.includes(o) || R.wash.includes(o) && R.tub.length) ? R : null; }, late = [];   // 着がえだなに寄ってから入る物
-    const pre = g.bathed ? (g.fun = (g.fun || 0) + 1) < 4 && Math.random() < .6 ? YUAGARI : [] : !g.yu && !g.tried && Math.random() < .5 ? ['dana'] : !g.washed && Math.random() < .8 ? ['arai', 'kake'] : [], first = pre.length ? o => pre.includes(o.t) : () => false; g.tried = true;
-    const kind = g.bathed ? o => !bathy(o) || Math.random() < .5 : o => bathy(o) || Math.random() < .25, l = [...caps.keys()].filter(fine).filter(o => o !== g.prev && room(o) && !(o.t === 'dana' && N.rooms.get(N.rm[o.y * GW + o.x])?.tub.length) && !(g.toured && shelf(o))).sort(() => Math.random() - .5); l.sort((a, b) => (b.t === 'pon' && use.get(b) === 1) - (a.t === 'pon' && use.get(a) === 1)); if (wxNow === 'snow' && Math.random() < .6) l.sort((a, b) => (bathy(b) && !dry(b)) - (bathy(a) && !dry(a)));
+    if (g.bathed && !g.kawaki) { g.kawaki = true; if (Math.random() < .85 && any(N.pass('kami'))) return; }
+    const R0 = g.prev && tieOf(g.prev); if (R0?.two && !g.outb && !isHouse(g.prev) && (bathy(g.prev) || WASH.has(g.prev.t)) && Math.random() < .85 && (WASH.has(g.prev.t) && !R0.dana.length && any(R0.tub) || any(N.out))) return;   // 着がえだなのない部屋でも、外の湯へつづけて行く
+    const shelf = o => { const R = tieOf(o); return R && R.dana.length && (R.tub.includes(o) || R.wash.includes(o) && R.tub.length) ? R : null; }, late = [];   // 着がえだなに寄ってから入る物
+    const pre = g.bathed ? (g.fun = (g.fun || 0) + 1) < 4 && Math.random() < .6 ? YUAGARI : [] : !g.yu && !g.tried && Math.random() < .5 ? ['dana', 'rokka'] : !g.washed && Math.random() < .8 ? ['arai', 'kake'] : [], first = pre.length ? o => pre.includes(kt(o)) : () => false; g.tried = true;
+    const kind = g.bathed ? o => !bathy(o) || Math.random() < .5 : o => bathy(o) || Math.random() < .25, l = [...caps.keys()].filter(fine).filter(o => o !== g.prev && room(o) && !(isShi(o) && (SHI[o.k].pass || o.k === 'kami' && (!g.bathed || g.sara))) && !(isTana(o) && N.tie.get(o)?.tub.length) && !(g.toured && shelf(o))).sort(() => Math.random() - .5); l.sort((a, b) => (b.t === 'pon' && use.get(b) === 1) - (a.t === 'pon' && use.get(a) === 1)); if (wxNow === 'snow' && Math.random() < .6) l.sort((a, b) => (bathy(b) && !dry(b)) - (bathy(a) && !dry(a)));
     for (const o of [...l.filter(first), ...l.filter(kind), ...l]) {
-      if (!f.to(nearCells(o))) continue; if (first(o)) g.left++; const R = N.rooms.get(N.rm[o.y * GW + o.x]);
+      if (!f.to(nearCells(o))) continue; if (first(o)) g.left++; const R = tieOf(o);
       if (shelf(o) && f.to(R.dana.flatMap(o => nearCells(o, true)))) { if (nugu(R)) return; if (!late.includes(o)) late.push(o); continue; }                  // たながこんでいたら、ほかの所を先にする
       if (!R && !g.bathed && !g.washed && N.out.includes(o) && Math.random() < .8) { let busy = false; for (const Q2 of N.rooms.values()) { if (!Q2.two || g.toured || who && Q2.who && Q2.who !== who) continue; if (Q2.dana.length && Q2.tub.length ? nugu(Q2) : any(Q2.wash) || any(Q2.tub)) return; busy = busy || Q2.dana.length > 0; } if (busy) { late.push(o); continue; } }   // 外の湯の前に、中で洗う
-      if (go(o, o.t === 'dana' && !g.yu ? 'yu' : '')) return;
+      if (go(o, isTana(o) && !g.yu ? 'yu' : '')) return;
     }
     if (late.length) { g.late = (g.late || 0) + 1; g.left++; if (g.late > 6) g.toured = true; return act(g, pick(['nobi', 'uchiwa', 'matsu']), 2.4); }
     if (l.length) mood(g, 'ask'); else if (storm()) g.left = 0;
@@ -914,6 +1004,7 @@ function plan(g) {
     const x = Math.floor(g.x), y = Math.floor(g.y); if (!storm() && !g.bathed && !g.walked && S.objs.length) { g.walked = true; const near = Array.from({ length: 9 }, () => [x + (Math.random() * 13 | 0) - 6, y + (Math.random() * 13 | 0) - 6]).filter(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) > 3 && !(N.rm[q[1] * GW + q[0]] > 0)), p = near.length && f.to(near); if (p) { g.path = p; return act(g, pick(['nobi', 'uchiwa', 'sora']), 3.6); } }
     if (!g.back) { g.back = true; if (any(N.mains, 'moto') || any(N.tana, 'moto')) return; } return kigae(g, 'moto');
   }
+  if (g.kutsu === 2) { g.kutsu = 3; if (any(N.pass('kutsu'))) return; }                 // 帰る時は、くつをはく
   const gate = N.gate; let p = f.to([g.home]); if (!p && gate) { g.side = gate.s; g.home = gate.s ? [GW - 1, gate.a] : [gate.a, GD - 1]; p = f.to([g.home]); }
   if (!p) { p = flood(Math.floor(g.x), Math.floor(g.y), false, true).to([g.home]); g.over = !!p; }   // かべでかこまれて帰れない人は、かべをのりこえる
   g.path = p ? [...p, ...outside(g.home, g.side).reverse()] : []; g.bye = true;
@@ -932,15 +1023,15 @@ const WASH = new Set(['arai', 'kake']), ACTMOOD = { gyunyu: 'heart', uchiwa: 'sw
 const act = (g, k, d, now = false) => { g.act = { k, t: 0, d, now }; }, has = f => S.objs.some(f);
 function relax(g, o) {
   if (o.st === 'miyage' && isHouse(o)) g.bag = true; if (g.tw || storm() && !roomIn(g.x, g.y) || wetNow(g) || !open(Math.floor(g.x), Math.floor(g.y))) return; const r = Math.random();
-  const k = bathy(o) && !ITEMS[o.t]?.sit ? (r < .4 && has(q => q.t === 'dana' || q.t === 'gyu') ? 'gyunyu' : r < .75 ? 'uchiwa' : r < .9 ? 'nobi' : '') : isHouse(o) ? { sauna: r < .85 ? 'uchiwa' : '', kyaku: r < .7 ? 'nobi' : '', main: r < .4 ? 'nobi' : '' }[o.st] : ''; if (!k) return;
+  const k = bathy(o) && !ITEMS[o.t]?.sit ? (r < .4 && has(q => isTana(q) || q.t === 'gyu') ? 'gyunyu' : r < .75 ? 'uchiwa' : r < .9 ? 'nobi' : '') : isHouse(o) ? { sauna: r < .85 ? 'uchiwa' : '', kyaku: r < .7 ? 'nobi' : '', main: r < .4 ? 'nobi' : '' }[o.st] : ''; if (!k) return;
   const x = Math.floor(g.x), y = Math.floor(g.y), near = Array.from({ length: 5 }, () => [x + (Math.random() * 5 | 0) - 2, y + (Math.random() * 5 | 0) - 2]).filter(q => (q[0] !== x || q[1] !== y) && !guests.some(e => e !== g && Math.floor(e.x) === q[0] && Math.floor(e.y) === q[1])); g.path = (near.length && flood(x, y, false, false, whose(g)).to(near) || []).slice(0, 4); act(g, k, k === 'gyunyu' ? 5 : 3.6);
 }
 function stepGuest(g, dt) {
   if (g.at) {
     g.t += dt; const k = Math.min(1, g.t / .6);
-    if (g.st === 'in') { g.x = g.fx + (g.tx - g.fx) * k; g.y = g.fy + (g.ty - g.fy) * k; g.k = k; if (k === 1) { g.st = 'stay'; g.t = 0; g.wait = bathy(g.at) ? rnd(14, 24) : { arai: 10, kake: 6.4, dana: 3.6, pon: 16, momi: 11 }[g.at.t] || rnd(5, 9); g.next = rnd(.5, 3); g.shot = !!ITEMS[g.at.t]?.see && Math.random() < (KINDS[g.kind].id === 'kamera' ? 1 : .45); } }
+    if (g.st === 'in') { g.x = g.fx + (g.tx - g.fx) * k; g.y = g.fy + (g.ty - g.fy) * k; g.k = k; if (k === 1) { g.st = 'stay'; g.t = 0; g.wait = bathy(g.at) ? rnd(14, 24) : { arai: 10, kake: 6.4, dana: 3.6, pon: 16, momi: 11 }[g.at.t] || SHI[g.at.k]?.wait || rnd(5, 9); g.next = rnd(.5, 3); g.shot = !!ITEMS[g.at.t]?.see && Math.random() < (KINDS[g.kind].id === 'kamera' ? 1 : .45); } }
     else if (g.st === 'stay') { if ((storm() || ITEMS[g.at.t]?.fair && (rainy() || snowy())) && !dry(g.at)) g.wait = Math.min(g.wait, g.t + 2.5); if (g.task && (isHouse(g.at) || g.t > 1.8)) dress(g); if (g.t > g.next) { g.next = g.t + rnd(6, 11); mood(g, wxNow === 'snow' && bathy(g.at) && !dry(g.at) ? pick(['heart', 'flake', 'note']) : feel(g.at)); } if (g.t > g.wait) { g.st = 'out'; g.t = 0; } }
-    else { g.x = g.tx + (g.fx - g.tx) * k; g.y = g.ty + (g.fy - g.ty) * k; g.k = 1 - k; if (k === 1) { if (bathy(g.at)) { g.bathed = true; if (!roomIn(g.at.x, g.at.y)) g.outb = true; } if (WASH.has(g.at.t)) { g.washed = true; mood(g, 'shine'); } const o = g.at; g.prev = o; g.at = g.goal = null; g.dest = -1; g.st = 'walk'; g.wait = .3; g.shot = false; relax(g, o); } }
+    else { g.x = g.tx + (g.fx - g.tx) * k; g.y = g.ty + (g.fy - g.ty) * k; g.k = 1 - k; if (k === 1) { if (bathy(g.at)) { g.bathed = true; if (!roomIn(g.at.x, g.at.y)) g.outb = true; } if (g.at.k === 'kami') g.sara = true; if (WASH.has(g.at.t)) { g.washed = true; mood(g, 'shine'); } const o = g.at; g.prev = o; g.at = g.goal = null; g.dest = -1; g.st = 'walk'; g.wait = .3; g.shot = false; relax(g, o); } }
     return;
   }
   if (g.act?.now) { if ((g.act.t += dt) > g.act.d) g.act = null; return; }
@@ -950,11 +1041,11 @@ function stepGuest(g, dt) {
   if (g.act?.k === 'kigae' && g.act.t > .9 && g.task) dress(g);
   if (g.act) { if (!g.act.t && ACTMOOD[g.act.k]) mood(g, ACTMOOD[g.act.k]); if ((g.act.t += dt) > g.act.d) g.act = null; return; }
   if (g.goal && ITEMS[g.goal.t]?.fair && (rainy() || snowy()) && !dry(g.goal)) g.goal = null;   // 歩いている間に、雨がふってきた
-  if (g.goal) { const o = g.goal, sp = spots(o), used = guests.filter(q => q !== g && q.at === o).map(q => q.spot); Object.assign(g, { at: o, st: 'in', t: 0, k: 0, fx: g.x, fy: g.y, tx: g.x, ty: g.y, z: 0 }); if (sp) { const free = [...sp.keys()].filter(i => !used.includes(i) && !guests.some(q => q !== g && q.at === o && Math.hypot(q.tx - o.x - sp[i][0] / Q, q.ty - o.y - sp[i][1] / Q) < .8)); if (!free.length) { g.at = g.goal = null; g.st = 'walk'; return; } g.spot = pick(free); const q = sp[g.spot]; g.tx = o.x + q[0] / Q; g.ty = o.y + q[1] / Q; g.z = q[2]; if (o.t === 'arai') { g.up = o.r < 2; g.dir = o.r === 1 || o.r === 2 ? -1 : 1; } else if (ITEMS[o.t]?.play) { const q = (o.r + (g.spot ? 2 : 0)) % 4; g.up = q > 0 && q < 3; g.dir = q === 0 || q === 1 ? 1 : -1; } else if (ITEMS[o.t]?.flat) { g.up = false; g.dir = o.r % 2 ? 1 : -1; } else if (ITEMS[o.t]?.seat) { g.up = o.r > 1; g.dir = o.r % 3 ? 1 : -1; } } else if (isHouse(o)) { const q = doorCells(o).find(q => q[0] + q[2] === Math.floor(g.x) && q[1] + q[3] === Math.floor(g.y)) || doorCells(o)[0]; g.tx = q[0] + .5; g.ty = q[1] + .5; g.dir = q[2] - q[3] < 0 ? 1 : -1; g.up = q[2] + q[3] > 0; } else { const r = rectOf(o), cx = (r[0] + r[2]) / 2 - g.x, cy = (r[1] + r[3]) / 2 - g.y; g.dir = cx > cy ? 1 : -1; g.up = cx + cy < 0; } return; }
+  if (g.goal) { const o = g.goal, sp = spots(o), used = guests.filter(q => q !== g && q.at === o).map(q => q.spot); Object.assign(g, { at: o, st: 'in', t: 0, k: 0, fx: g.x, fy: g.y, tx: g.x, ty: g.y, z: 0 }); if (isShi(o)) { const q = shiSeats(o)[g.seat]; if (!q || used.includes(g.seat)) { g.at = g.goal = null; g.st = 'walk'; return; } g.spot = g.seat; g.tx = o.x + q.i / Q; g.ty = o.y + q.j / Q; g.z = q.z; Object.assign(g, faceOf(q.f)); } else if (sp) { const free = [...sp.keys()].filter(i => !used.includes(i) && !guests.some(q => q !== g && q.at === o && Math.hypot(q.tx - o.x - sp[i][0] / Q, q.ty - o.y - sp[i][1] / Q) < .8)); if (!free.length) { g.at = g.goal = null; g.st = 'walk'; return; } g.spot = pick(free); const q = sp[g.spot]; g.tx = o.x + q[0] / Q; g.ty = o.y + q[1] / Q; g.z = q[2]; if (o.t === 'arai') { g.up = o.r < 2; g.dir = o.r === 1 || o.r === 2 ? -1 : 1; } else if (ITEMS[o.t]?.play) { const q = (o.r + (g.spot ? 2 : 0)) % 4; g.up = q > 0 && q < 3; g.dir = q === 0 || q === 1 ? 1 : -1; } else if (ITEMS[o.t]?.flat) { g.up = false; g.dir = o.r % 2 ? 1 : -1; } else if (ITEMS[o.t]?.seat) { g.up = o.r > 1; g.dir = o.r % 3 ? 1 : -1; } } else if (isHouse(o)) { const q = doorCells(o).find(q => q[0] + q[2] === Math.floor(g.x) && q[1] + q[3] === Math.floor(g.y)) || doorCells(o)[0]; g.tx = q[0] + .5; g.ty = q[1] + .5; g.dir = q[2] - q[3] < 0 ? 1 : -1; g.up = q[2] + q[3] > 0; } else { const r = rectOf(o), cx = (r[0] + r[2]) / 2 - g.x, cy = (r[1] + r[3]) / 2 - g.y; g.dir = cx > cy ? 1 : -1; g.up = cx + cy < 0; } return; }
   if (g.bye) { g.gone = true; return; } if ((g.wait -= dt) <= 0) plan(g);
 }
 // 今いる人と、なるべくちがう人が来る。ゆかたの人だけは3人分の数で数える
-function newcomer() { const many = KINDS.map(() => 0); for (const g of guests) many[g.kind] += KINDS[g.kind].id === 'yukata' ? .34 : 1; const only = Math.random() < .85 ? getNav().only : 0, may = (i, v) => !only || [0, only].includes(whose({ kind: i, v })), can = KINDS.map((K, i) => K.cols.some((_, v) => may(i, v))), least = Math.min(...many.filter((_, i) => can[i])) + .5, kind = pick(KINDS.map((_, i) => i).filter(i => can[i] && many[i] <= least)), K = KINDS[kind], cols = K.cols.map((_, i) => i).filter(v => may(kind, v)), free = cols.filter(v => !guests.some(g => g.kind === kind && g.v === v)), kid = !!K.kid || !!K.kidToo && Math.random() < .28; return { kind, v: pick(free.length ? free : cols), kid, sp: (K.kidToo && kid ? 1.4 : K.sp) * rnd(.92, 1.08) }; }
+function newcomer() { const many = KINDS.map(() => 0); for (const g of guests) many[g.kind] += KINDS[g.kind].id === 'yukata' ? .34 : 1; const only = Math.random() < .85 ? getNav().only : 0, may = (i, v) => !only || [0, only].includes(whose({ kind: i, v })), can = KINDS.map((K, i) => i !== STAFF && K.cols.some((_, v) => may(i, v))), least = Math.min(...many.filter((_, i) => can[i])) + .5, kind = pick(KINDS.map((_, i) => i).filter(i => can[i] && many[i] <= least)), K = KINDS[kind], cols = K.cols.map((_, i) => i).filter(v => may(kind, v)), free = cols.filter(v => !guests.some(g => g.kind === kind && g.v === v)), kid = !!K.kid || !!K.kidToo && Math.random() < .28; return { kind, v: pick(free.length ? free : cols), kid, sp: (K.kidToo && kid ? 1.4 : K.sp) * rnd(.92, 1.08) }; }
 const FAR = 4, outside = ([x, y], s) => Array.from({ length: FAR }, (_, i) => s ? [x + FAR - i, y] : [x, y + FAR - i]);   // 庭の外の道
 function step(dt) {
   stepWx(dt); clock += dt; stepSun(dt);
@@ -990,7 +1081,7 @@ function joints() {
   const at = new Map(), rm = new Int32Array(GW * GD), door = new Set(); for (const o of S.objs) { const [a, b, c, d] = rectOf(o); for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (isRoom(o)) rm[y * GW + x] = o.id; else at.set(y * GW + x, o); if (isRoom(o)) for (const [x, y, dx, dy] of doorCells(o)) door.add([x, y, x + dx, y + dy].join()).add([x + dx, y + dy, x, y].join()); }
   const ins = getNav().ins;
   for (const o of S.objs) if (o.ya) o.naka = !!rm[o.y * GW + o.x] || ins[o.y * GW + o.x] > 0;                    // おふろ場の中では、屋根をかかない
-  for (const o of S.objs) if (isKabe(o)) o.m = DIR.map(([dx, dy]) => { const x = o.x + dx, y = o.y + dy; if (!inside(x, y)) return 0; const q = at.get(y * GW + x); if (rm[y * GW + x] !== rm[o.y * GW + o.x]) return door.has([o.x, o.y, x, y].join()) ? 0 : 1; if (!q) return 0; return isKabe(q) ? q.c === o.c && !q.hi === !o.hi ? 2 : 1 : isHouse(q) || ITEMS[q.t]?.thin && q.r % 2 === (dy ? 1 : 0) ? 1 : 0; }).join('');
+  for (const o of S.objs) if (isKabe(o)) o.m = DIR.map(([dx, dy]) => { const x = o.x + dx, y = o.y + dy; if (!inside(x, y)) return 0; const q = at.get(y * GW + x); if (rm[y * GW + x] !== rm[o.y * GW + o.x]) return door.has([o.x, o.y, x, y].join()) || isHeya(o) && [1, -1].every(s => { const e = inside(o.x + dy * s, o.y + dx * s) && at.get((o.y + dx * s) * GW + o.x + dy * s); return e && isKabe(e); }) ? 0 : 1; if (!q) return 0; return isKabe(q) ? q.c === o.c && !q.hi === !o.hi ? 2 : 1 : isHouse(q) || ITEMS[q.t]?.thin && q.r % 2 === (dy ? 1 : 0) ? 1 : 0; }).join('');
 }
 function compose() {
   joints(); const ins = getNav().ins, bld = o => isRoom(o) || o.in, wallAt = new Uint8Array(GW * GD); for (const o of S.objs) if (o.in && isHeya(o)) wallAt[o.y * GW + o.x] = 1;
@@ -1064,6 +1155,7 @@ function drawGuest(g) {
   if (on && o.t === 'arai') { const x = g.st === 'stay' && g.t < 6 ? Math.floor(clock * 5 + ph) % 2 : 0; return g.up ? show('wash', 0, true, x) : show('washsit', 0, false, x, 4, 4); }
   if (on && it?.play) { const p = (beat(o) + (g.spot ? .5 : 0)) % 1, hit = players(o).length > 1 ? p < .1 || p > .93 : p * 2 % 1 < .16 || p * 2 % 1 > .9; return show('pon', g.st === 'stay' && hit ? 1 : 0, false, 0, 0, 0, g.bathed && g.yu ? 't' : ''); }
   if (on && it?.stand) return show('walk', 0, g.up, g.up ? 0 : o.r ? 5 : -5, (g.kid || KINDS[g.kind].kid ? -3 : 0) - (g.up ? 0 : 2), g.up ? 0 : -8);
+  if (on && isShi(o)) { const p = shiSeats(o)[g.spot]?.pose; if (p === 'sit') return show('sit', 0, g.up, 0, 4, g.up ? -14 : 4, g.bathed && g.yu ? 't' : ''); if (p === 'dry') return show('dry', Math.floor(clock * 4 + ph) % 2, g.up, 0, 4, 2); return show('walk', 0, g.up); }
   const own = (g.bag && !on ? 'b' : '') + (g.bathed && g.yu ? 't' : '');
   if (on && it?.sit) { const back = !!it.seat && g.up, tea = o.t === 'kasa' && !g.up; if (o.t === 'momi' && g.st === 'stay') return show('sit', 0, back, Math.floor(clock * 9 + ph) % 2, 4 - (Math.floor(clock * 2.2 + ph) % 2), back ? -14 : 4, g.bathed && g.yu ? 't' : ''); return show('sit', tea && (clock + ph) % 5 < 1.5 ? 1 : 0, back, 0, 4, back ? -14 : 4, own + (tea ? 'o' : '')); }
   if (g.act && (g.act.now || !g.path.length)) { const c = g.act; return show(c.k, Math.floor(c.t * (SLOW[c.k] || 3)) % 2, false, 0, c.k === 'nobi' && c.t * 3 % 2 >= 1 ? -1 : 0, 0, own); }
@@ -1107,7 +1199,9 @@ function effects(g) {
     if (c > 1.2 && c < 2.3) { fall(sx > X ? -1 : -5, sx > X ? 5 : 1, T - 1, Y); splash(X, Y + 1, 1.4); }
     pail(Math.round(bx + (sx - bx) * q), Math.round(by - 4 + (T - 7 - by + 4) * q - Math.sin(q * Math.PI) * 5), c > 1.2 && c < 2.3);
     if (t > 1.6) for (let e = 0; e < 3; e++) { const p = (clock * .5 + e / 3) % 1; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (a * a + b * b < 6 && bay(X + a + e * 5, Y + b) < Math.sin(p * Math.PI) * .6) fx(X + a + (e - 1) * 7, Y - 6 - p * 20 + b, '#ffffff'); }
-  } else if (o.t === 'dana') {                      // もくもくの中で、ゆかたに着がえる
+  } else if (o.k === 'kami') {                      // 温かい風と、さらさらのかみ
+    const s = g.up ? 1 : -1; for (let q = 0; q < 5; q++) { const p = (clock * 1.6 + q / 5) % 1, x = X + (g.dir * s > 0 ? 7 : -7) - (g.dir * s > 0 ? 1 : -1) * p * 13, y = Y - 15 - q % 3 * 3 + Math.sin(p * 9 + q) * 1.2; for (let e = 0; e < 3; e++) fx(x + e, y, q % 2 ? '#ffffff' : '#ffd0a0'); } if (t > 6.5) for (const [a, b, q] of [[-8, -14, 0], [7, -18, .35], [0, -24, .7]]) star(X + a, Y + b, t - 6.5 - q);
+  } else if (isTana(o)) {                      // もくもくの中で、ゆかたに着がえる
     smoke();
   } else if (o.t === 'shishi') {                    // カッコーンと鳴って、水がはねる
     const [x, y] = spotOf(o, 15, 21, 10), [wx, wy] = spotOf(o, 15, 18, 6), c = t % 2.4; for (const e of [0, .4]) if (c > e && c < e + 1.1) ring(wx, wy, 1 + (c - e) * 5); if (c < .6) for (const [a, b] of [[-6, -3], [6, -3], [0, -8], [-5, -7], [5, -7]]) for (let q = 0; q < 3; q++) { const m = 1 + q * .28 + c * .5; fx(x + a * m, y + b * m, '#ffe14d'); fx(x + a * m + 1, y + b * m, '#e88a1f'); }
@@ -1138,7 +1232,8 @@ function paintFrame(all) {
   const seen = o => { const [w, d] = dimOf(o), X = (o.x - o.y) * Q + CX, Y = (o.x + o.y) * Q / 2 + CY; return X + w * Q > sight[0] - 20 && X - d * Q < sight[2] + 20 && Y + (w + d) * Q / 2 > sight[1] - 20 && Y < sight[3] + 90; };
   const back = [];                                  // 物の動く所。人との前後が合うように、奥行きも少しの間だけ書きかえる
   for (const o of S.objs) { const m = ITEMS[o.t]?.move; if (o === sel && draft || !seen(o)) continue; if (o.t === 'koi') carp(o, tone); if (m) stamp(sprite(o, Math.floor(clock * m.rate * (o.t === 'rin' && wxNow === 'blizz' ? 2 : 1) + hash(o.id) * m.n) % m.n), o.x, o.y, (n, c, d) => { if (out[n] && d >= dep[n]) { back.push(n, dep[n]); dep[n] = d; out[n] = tone(n, c); } }); }
-  for (const g of [...guests].sort((a, b) => a.x + a.y - b.x - b.y)) { drawGuest(g); effects(g); }
+  for (const g of [...guests, ...getNav().staff].sort((a, b) => a.x + a.y - b.x - b.y)) {
+    if (g.of) g.act = guests.some(q => q.at === g.of && Math.hypot(q.x - g.x, q.y - g.y) < 2.2) ? { k: 'teofuru', t: clock, d: 9, now: true } : null; drawGuest(g); effects(g); }
   for (const o of S.objs) if (o.t === 'pon' && !(o === sel && draft)) rally(o, tone);
   for (let q = back.length - 2; q >= 0; q -= 2) dep[back[q]] = back[q + 1];
   for (const o of S.objs) {                         // 湯気と花びら
@@ -1287,7 +1382,7 @@ function render() {
   const o = draft?.o || sel;
   if (o) {
     const [a, b, c, d] = rectOf(o), poly = [[a, b], [c, b], [c, d], [a, d]].map(q => P(...q)); for (const [col, w] of [['#3b2447', 7], [draft && !draft.ok ? '#ff5a45' : '#ffe14d', 3]]) { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'miter'; g.beginPath(); poly.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.stroke(); }
-    if (ITEMS[o.t]?.cat === 'set' || isRoom(o) || isHouse(o)) { const at = isRoom(o) ? doorAt(o, o.r) + 1 : 0, mx = at && !(o.r % 2) ? a + at : (a + c) / 2, my = at && o.r % 2 ? b + at : (b + d) / 2, [dx, dy] = [[0, 1], [1, 0], [0, -1], [-1, 0]][o.r], hx = (c - a) / 2, hy = (d - b) / 2, q = (f, s) => P(mx + dx * (hx + f) + dy * s, my + dy * (hy + f) + dx * s); g.beginPath(); [[.95, 0], [.3, .6], [.3, -.6]].forEach((v, i) => i ? g.lineTo(...q(...v)) : g.moveTo(...q(...v))); g.closePath(); g.fillStyle = '#ff7a2f'; g.strokeStyle = '#3b2447'; g.lineWidth = 3; g.fill(); g.stroke(); }
+    if (ITEMS[o.t]?.cat === 'set' || isRoom(o) || isHouse(o) || isShi(o)) { const at = isRoom(o) ? doorAt(o, o.r) + 1 : 0, mx = at && !(o.r % 2) ? a + at : (a + c) / 2, my = at && o.r % 2 ? b + at : (b + d) / 2, [dx, dy] = [[0, 1], [1, 0], [0, -1], [-1, 0]][o.r], hx = (c - a) / 2, hy = (d - b) / 2, q = (f, s) => P(mx + dx * (hx + f) + dy * s, my + dy * (hy + f) + dx * s); g.beginPath(); [[.95, 0], [.3, .6], [.3, -.6]].forEach((v, i) => i ? g.lineTo(...q(...v)) : g.moveTo(...q(...v))); g.closePath(); g.fillStyle = '#ff7a2f'; g.strokeStyle = '#3b2447'; g.lineWidth = 3; g.fill(); g.stroke(); }
     if (sized(o)) sizes([a, b, c, d], o.t === 'bath' ? 0 : o.r);
   }
   if (garden) { const [w, d] = gdraft || [GW, GD], poly = [[0, 0], [w, 0], [w, d], [0, d]].map(q => P(...q)); for (const [col, lw] of [['#3b2447', 7], ['#ffe14d', 3]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); poly.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.stroke(); } sizes([0, 0, w, d], 0); }
@@ -1296,7 +1391,7 @@ function render() {
   if (bad) { const t = clock - bad.t; if (t > 1.1) bad = null; else { const c = icon('cross'), [x, y] = P(bad.x, bad.y, 8), z = (t < .12 ? 2 + t * 25 : 5 - Math.min(1, (t - .12) * 6)) | 0, e = t < .5 ? Math.round(Math.sin(t * 38) * 4) : 0; g.drawImage(c, Math.round(x - c.width * z / 2) + e, Math.round(y - c.height * z / 2), c.width * z, c.height * z); } }
   if (!draft) for (const q of guests) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) && !ITEMS[q.at.t]?.sit ? 14 : hatH(q) + 3 - (q.at && ITEMS[q.at.t]?.sit ? 5 : 0)); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } }
   if (!busyHands()) for (const q of guests) if (q.sayT > clock) { const p = P(q.x, q.y, hidden(q) ? 26 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : 24)); label(q.say, p[0], p[1] - 34); }
-  sparkle(g); holdMark(g); lens(g);
+  sparkle(g); awayCard(g); holdMark(g); lens(g);
 }
 
 // ---- 見る位置 ----
@@ -1324,29 +1419,33 @@ function hitObj(px, py) { const x = Math.floor((px - view.x) / view.k), y = Math
 const hitGuest = (px, py) => guests.find(g => { if (hidden(g)) return false; const [x, y] = P(g.x, g.y, g.at ? g.z || 0 : 0), h = g.at && bathy(g.at) ? 13 : 21; return Math.abs(px - x) < 9 * view.k && py < y + 4 * view.k && py > y - h * view.k; });
 
 // ---- 置く・大きさを決める・動かす・回す ----
-const setDraft = (o, extra) => { draft = { o, ok: fits(o, S.objs.filter(q => q !== extra?.skip)), ...extra }; };
-const MIN = { bath: 2, room: 4, house: 2 }, MAX = { bath: 12, room: RMAX, house: 8 };
+// 設備は、部屋のかべの中にだけ置ける(ロッカーとドライヤーは、おふろ場の中にも置ける)。もう置いてある物は、あとでかべを消しても、そのまま残る
+const naka = o => { if (!isShi(o)) return true; const N = getNav(), [a, b, c, d] = rectOf(o), k = N.rm[b * GW + a] || -N.ins[b * GW + a]; if (!k || k > 0 && !SHI[o.k].furo) return false; for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (!inside(x, y) || (N.rm[y * GW + x] || -N.ins[y * GW + x]) !== k) return false; return true; }, sits = (o, l) => fits(o, l) && naka(o);
+const setDraft = (o, extra) => { draft = { o, ok: sits(o, S.objs.filter(q => q !== extra?.skip)), ...extra }; };
+const MIN = { bath: 2, room: 4, house: 2, shi: SHIMIN }, MAX = { bath: 12, room: RMAX, house: 8, shi: SHIMAX };
 function span(a, b, t, N) { const lo = MIN[t], hi = Math.min(N, MAX[t]); let x = Math.min(a, b), n = Math.abs(a - b) + 1; if (n < lo) { if (b < a) x = a - lo + 1; n = lo; } if (n > hi) { if (b < a) x = a - hi + 1; n = hi; } if (x < 0) x = 0; if (x + n > N) x = N - n; return [x, n]; }
-function fresh(q) { const l = last[q.k + (q.ya ? 'ya' : (q.c || '') + (q.rim || q.st || q.t || ''))] || {}; return q.k === 'house' ? { id: 0, t: 'house', r: l.r || 0, c: l.c ?? { main: 0, kyaku: 1, meshi: 1, miyage: 0, sauna: 4 }[q.st], st: q.st, fl: l.fl || HOUSES[q.st].def[2], roof: l.roof ?? { main: 0, kyaku: 2, meshi: 1, miyage: 4, sauna: 5 }[q.st] } : q.k === 'bath' ? { id: 0, t: 'bath', r: 0, c: q.c || l.c || 0, rim: l.rim || q.rim, round: l.round ?? (q.rim === 'rock' && !q.ya || q.c ? 1 : 0), ...(q.ya ? { ya: 1 } : {}) } : q.k === 'room' ? { id: 0, t: 'room', r: 0, c: l.c || 0, wall: q.wall, f: l.f || ['t', 't', 't', 's'][q.wall] } : { id: 0, t: q.t, r: l.r || 0, c: l.c || 0 }; }
+function fresh(q) { const l = last[q.k + (q.ya ? 'ya' : (q.c || '') + (q.rim || q.st || q.t || ''))] || {}; return q.k === 'house' ? { id: 0, t: 'house', r: l.r || 0, c: l.c ?? { main: 0, kyaku: 1, meshi: 1, miyage: 0, sauna: 4 }[q.st], st: q.st, fl: l.fl || HOUSES[q.st].def[2], roof: l.roof ?? { main: 0, kyaku: 2, meshi: 1, miyage: 4, sauna: 5 }[q.st] } : q.k === 'bath' ? { id: 0, t: 'bath', r: 0, c: q.c || l.c || 0, rim: l.rim || q.rim, round: l.round ?? (q.rim === 'rock' && !q.ya || q.c ? 1 : 0), ...(q.ya ? { ya: 1 } : {}) } : q.k === 'shi' ? { id: 0, t: 'shi', k: q.s, r: 0 } : q.k === 'room' ? { id: 0, t: 'room', r: 0, c: l.c || 0, wall: q.wall, f: l.f || ['t', 't', 't', 's'][q.wall] } : { id: 0, t: q.t, r: l.r || 0, c: l.c || 0 }; }
 function centred(o, px, py) { const [cx, cy] = cellF(px, py), [w, d] = dimOf(o); return { ...o, x: Math.max(0, Math.min(GW - w, Math.round(cx - w / 2))), y: Math.max(0, Math.min(GD - d, Math.round(cy - d / 2))) }; }
-function nearest(o) { const [w, d] = dimOf(o); let m = 1e9, b = o; for (let y = 0; y <= GD - d; y++) for (let x = 0; x <= GW - w; x++) { const q = { ...o, x, y }, e = Math.hypot(x - o.x, y - o.y); if (e < m && fits(q, S.objs)) { m = e; b = q; } } return b; }
+// 設備を置く所のよしあし。せなかが、かべについている所がよく、戸の前をふさぐ所はよくない
+function cramped(o) { const { blk, rm } = getNav(), P = shiPlan(o), [w] = dim0(o); let n = 0, e = rm[o.y * GW + o.x] ? 14 : 0; for (let x = 0; x < w; x++) { const [a, b] = shiAt(o, x, 0), [c, d] = shiAt(o, x, 1), X = o.x + 2 * a - c, Y = o.y + 2 * b - d, i = o.y * GW + o.x; if (!inside(X, Y) || blk[Y * GW + X] || rm[Y * GW + X] !== rm[i]) n++; } const own = new Set(P.blk.map(([x, y]) => shiAt(o, x, y)).map(([x, y]) => o.x + x + ',' + (o.y + y))); for (const q of S.objs) { if (isHeya(q) && q.c === TO && DIR.some(([x, y]) => own.has(q.x + x + ',' + (q.y + y)))) e += 9; if (isRoom(q)) for (const [x, y, dx, dy] of doorCells(q)) if (own.has(x + dx + ',' + (y + dy)) || own.has(x + ',' + y)) e += 9; } return e + (1 - n / w) * 5; }
+function nearest(o) { const [w, d] = dimOf(o); let m = 1e9, b = o; for (let y = 0; y <= GD - d; y++) for (let x = 0; x <= GW - w; x++) { const q = { ...o, x, y }, e = Math.hypot(x - o.x, y - o.y) + (isShi(o) && sits(q, S.objs) ? cramped(q) : 0); if (e < m && sits(q, S.objs)) { m = e; b = q; } } return b; }
 let bad = null; const nope = (x, y) => { bad = { x, y, t: clock }; beep('no'); }, hint = id => { const e = $(id); e.classList.remove('hint'); void e.offsetWidth; e.classList.add('hint'); };
-const noRoom = o => { o = o || sel; const [w, d] = dimOf(o); nope(o.x + w / 2, o.y + d / 2); };   // 置けない所には、赤い×を出す
+const noRoom = o => { o = o || sel; if (isShi(o) && !naka(o)) return outdoors(o.k, o); const [w, d] = dimOf(o); nope(o.x + w / 2, o.y + d / 2); };   // 置けない所には、赤い×を出す
 // 選んだものは、画面のまん中に近いあいた場所へすぐ出す。大きすぎて入らなければ小さくして出す
-function place(o) { if (!fits(o, S.objs)) { toast('置く場所がありません。庭を広げよう'); hint('gsize2'); beep('no'); return false; } const q = { ...o, id: nextId++ }; change(() => S.objs.push(q)); sel = q; remember(q); beep('pon'); show(q); if (sized(q) && !told) { told = true; coach = clock; } refresh(); return true; }
+function place(o) { if (isShi(o) && !sits(o, S.objs)) { outdoors(o.k); return false; } if (!fits(o, S.objs)) { toast('置く場所がありません。庭を広げよう'); hint('gsize2'); beep('no'); return false; } const q = { ...o, id: nextId++ }; change(() => S.objs.push(q)); sel = q; remember(q); beep('pon'); show(q); if (sized(q) && !told) { told = true; coach = clock; } refresh(); return true; }
 function add(q) {
-  garden = false;   const [a, b] = free(), z = { bath: [4, 3], room: [6, 5], house: HOUSES[q.st]?.def }[q.k]; let o = fresh(q); if (!z) return place(nearest(centred(o, W / 2, (a + b) / 2)));
-  for (let k = 0; k < 5; k++) { const w = Math.max(MIN[q.k], z[0] - k), d = Math.max(MIN[q.k], z[1] - k); o = nearest(centred({ ...fresh(q), w, d }, W / 2, (a + b) / 2)); if (fits(o, S.objs)) break; } return place(o);
+  garden = false;   const [a, b] = free(), z = { bath: [4, 3], room: [6, 5], house: HOUSES[q.st]?.def, shi: SHI[q.s]?.def }[q.k]; let o = fresh(q); if (!z) return place(nearest(centred(o, W / 2, (a + b) / 2)));
+  for (let k = 0; k < 5; k++) { const w = Math.max(MIN[q.k], z[0] - k), d = Math.max(MIN[q.k], z[1] - k); o = nearest(centred({ ...fresh(q), w, d }, W / 2, (a + b) / 2)); if (sits(o, S.objs)) break; } return place(o);
 }
 const more = () => { if (sel) { const [w] = dimOf(sel); place(nearest({ ...sel, id: 0, x: Math.min(GW - w, sel.x + w) })); } };
 function show(o) { if (ph && view.k < 1) { const [w, d] = dimOf(o); zoom(1, ...P(o.x + w / 2, o.y + d / 2)); } const [t, b] = free(), [w, d] = dimOf(o), p = P(o.x + w / 2, o.y + d / 2), x = Math.max(80, Math.min(W - 90, p[0])), y = Math.max(t + 50, Math.min(b - 50, p[1])); if (x !== p[0] || y !== p[1]) { view.x += x - p[0]; view.y += y - p[1]; moved = true; } }
 const WCARD = { [AWA]: 'tile', [MOYA]: 'granite', [KURO]: 'hinoki' };   // お湯の種類から選ぶカードの、はじめのふち
-const remember = o => { last[isHouse(o) ? 'house' + o.st : o.t === 'bath' ? 'bath' + (o.ya ? 'ya' : o.c >= AWA ? o.c + WCARD[o.c] : o.rim) : o.t === 'room' ? 'room' : 'item' + o.t] = { rim: o.rim, r: ITEMS[o.t]?.cat === 'niwa' ? 0 : o.r, c: o.c, round: o.round, f: o.f, fl: o.fl, roof: o.roof }; };
+const remember = o => { if (!isShi(o)) last[isHouse(o) ? 'house' + o.st : o.t === 'bath' ? 'bath' + (o.ya ? 'ya' : o.c >= AWA ? o.c + WCARD[o.c] : o.rim) : o.t === 'room' ? 'room' : 'item' + o.t] = { rim: o.rim, r: ITEMS[o.t]?.cat === 'niwa' ? 0 : o.r, c: o.c, round: o.round, f: o.f, fl: o.fl, roof: o.roof }; };
 function edit(fn, soft) { const o = sel, q = { ...o }; fn(q); if (!fits(q, S.objs)) { if (!soft) noRoom(); return false; } change(() => Object.assign(o, q)); sel = o; remember(o); refresh(); return true; }
-function rotated(o, cw) { const q = { ...o }, [w, d] = dimOf(o); if (o.t === 'bath') { q.r = (o.r + (cw ? 1 : 3)) % 4; q.w = o.d; q.d = o.w; } else { q.r = (o.r + (cw ? 3 : 1)) % 4; if (isRoom(o)) q.p1 = q.p2 = undefined; } if (!isRoom(o) && !isHouse(o)) { const [w2, d2] = dimOf(q); q.x = Math.max(0, Math.min(GW - w2, o.x + Math.floor((w - w2) / 2))); q.y = Math.max(0, Math.min(GD - d2, o.y + Math.floor((d - d2) / 2))); } return q; }
+function rotated(o, cw) { const q = { ...o }, [w, d] = dimOf(o); if (isShi(o)) { q.w = d; q.d = w; } if (o.t === 'bath') { q.r = (o.r + (cw ? 1 : 3)) % 4; q.w = o.d; q.d = o.w; } else { q.r = (o.r + (cw ? 3 : 1)) % 4; if (isRoom(o)) q.p1 = q.p2 = undefined; } if (!isRoom(o) && !isHouse(o)) { const [w2, d2] = dimOf(q); q.x = Math.max(0, Math.min(GW - w2, o.x + Math.floor((w - w2) / 2))); q.y = Math.max(0, Math.min(GD - d2, o.y + Math.floor((d - d2) / 2))); } return q; }
 function turn(cw) {
   if (!sel) return; const o = sel;
-  let q = rotated(o, cw); if (!fits(q, S.objs)) { let m = 4.5, b = null; const [w, d] = dimOf(q); for (let y = Math.max(0, q.y - 3); y <= Math.min(GD - d, q.y + 3); y++) for (let x = Math.max(0, q.x - 3); x <= Math.min(GW - w, q.x + 3); x++) { const e = Math.hypot(x - q.x, y - q.y), z = { ...q, x, y }; if (e < m && fits(z, S.objs)) { m = e; b = z; } } if (!b) return noRoom(o); q = b; }
+  let q = rotated(o, cw); if (isShi(o) && !naka(o) && !naka(q)) return outdoors(o.k); if (!sits(q, S.objs)) { let m = 4.5, b = null; const [w, d] = dimOf(q); for (let y = Math.max(0, q.y - 3); y <= Math.min(GD - d, q.y + 3); y++) for (let x = Math.max(0, q.x - 3); x <= Math.min(GW - w, q.x + 3); x++) { const e = Math.hypot(x - q.x, y - q.y), z = { ...q, x, y }; if (e < m && sits(z, S.objs)) { m = e; b = z; } } if (!b) return noRoom(o); q = b; }
   change(() => Object.assign(o, q)); sel = o; remember(o); beep('tick'); refresh();
 }
 // ---- かべ: なぞった所に続けて置く。指が少しゆれてもまっすぐで、横へ1マスまがると、そこが角になる ----
@@ -1371,6 +1470,17 @@ function made(was) {
 function sparkle(g) {
   if (!glad) return; const T = clock - glad.t; if (T > 2) { glad = null; return; } const z = Math.max(1, Math.round(view.k));
   for (const [x, y, d] of glad.l) { const t = (T - d) / .8; if (t <= 0 || t >= 1) continue; const [a, b] = P(x, y, 4 + t * 12), s = Math.max(1, Math.round(Math.sin(t * Math.PI) * 3)); for (const [c, e] of [['#ff9d2f', 1], ['#fff7c8', 0]]) { g.fillStyle = c; for (const [w, h] of [[s * 2 + 1, 1], [1, s * 2 + 1]]) g.fillRect(Math.round(a - (w * z) / 2) - e * z / 2, Math.round(b - (h * z) / 2) - e * z / 2, w * z + e * z, h * z + e * z); } }
+}
+// 部屋の外には置けないことを、2まいの絵で見せる: 庭の上は×、部屋のかべの中は○
+let away = null; const awayPics = new Map();
+function outdoors(k, o) {
+  let l = awayPics.get(k); if (!l) { const was = sel; l = [0, 1].map(on => { const c = document.createElement('canvas'), objs = [{ t: 'shi', k, x: 3, y: 2, w: 4, d: 3, r: 0 }]; c.width = 280; c.height = 180; if (on) for (let y = 1; y < 7; y++) for (let x = 2; x < 8; x++) if (x === 2 || x === 7 || y === 1 || y === 6) objs.push({ t: 'kabe', x, y, r: 0, c: x === 4 && y === 6 ? TO : HEYA }); innPic(c, { name: 'x', gw: 9, gd: 8, floor: 'g'.repeat(72), objs }); return c; }); awayPics.set(k, l); sel = was; refresh(); }
+  const [w, d] = o ? dimOf(o) : [0, 0], f = free(); away = { t: clock, l, p: o ? P(o.x + w / 2, o.y + d / 2, 30) : [W / 2, (f[0] + f[1]) / 2 + 60] }; beep('no'); const b = $('tabs').querySelector('[data-cat="kabe"]'); if (b) { b.classList.remove('hint'); void b.offsetWidth; b.classList.add('hint'); }
+}
+function awayCard(g) {
+  if (!away) return; const t = clock - away.t; if (t > 4.5 || ptr.size && t > .5) { away = null; return; } const z = ph ? .5 : .72, w = 280 * z, h = 180 * z, W0 = w * 2 + 36, H0 = h + 24, f = free(), x = Math.round(Math.max(8, Math.min(W - W0 - 8, away.p[0] - W0 / 2))), y = Math.round(Math.max(f[0] + 6, Math.min(f[1] - H0 - 6, away.p[1] - H0)));
+  g.fillStyle = '#3b2447'; g.fillRect(x - 3, y, W0 + 6, H0); g.fillRect(x, y - 3, W0, H0 + 6); g.fillStyle = '#ffffff'; g.fillRect(x, y, W0, H0); g.imageSmoothingEnabled = true;
+  away.l.forEach((c, i) => { const a = x + 12 + i * (w + 12); g.drawImage(c, a, y + 12, w, h); const m = icon(i ? 'saved' : 'cross'), s = (ph ? 2 : 3) + i, u = i && t % 1 < .5 ? 3 : 0; g.imageSmoothingEnabled = false; g.drawImage(m, a + w - m.width * s - 2, y + h - m.height * s + 10 - u, m.width * s, m.height * s); g.imageSmoothingEnabled = true; }); g.imageSmoothingEnabled = false;
 }
 // ---- 庭の大きさ ----
 const need = () => S.objs.reduce(([w, d], o) => { const r = rectOf(o); return [Math.max(w, r[2]), Math.max(d, r[3])]; }, [GMIN, GMIN]);
@@ -1463,7 +1573,7 @@ const icons = root => { for (const e of root.querySelectorAll('[data-ic]')) e.re
 
 // ---- ボタン ----
 // 下の欄: 上の段が種類のタブ、下の段が品物。置いた物を選ぶと、上の段が名前と大きさ、下の段が変えられる所になる
-const BATHS = Object.keys(ITEMS).filter(t => ITEMS[t].bath), CATS = [['bath', '湯ぶね'], ['room', 'おふろ場'], ['house', '建物'], ['kabe', 'かべ'], ['set', '休む・遊ぶ'], ['kaza', 'かざり'], ['niwa', '庭'], ['floor', 'ゆか']]; let cat = 'bath', pop = '';
+const BATHS = Object.keys(ITEMS).filter(t => ITEMS[t].bath), CATS = [['bath', '湯ぶね'], ['room', 'おふろ場'], ['house', '建物'], ['kabe', 'かべ'], ['naka', '部屋'], ['set', '休む・遊ぶ'], ['kaza', 'かざり'], ['niwa', '庭'], ['floor', 'ゆか']]; let cat = 'bath', pop = '';
 function toCanvas(s) { const c = document.createElement('canvas'); c.width = s.w; c.height = s.h; const g = c.getContext('2d'), d = g.createImageData(s.w, s.h); const a = new Uint32Array(d.data.buffer); a.set(s.col); if (s.flg) for (let n = 0; n < a.length; n++) if (s.flg[n] & 48 && s.flg[n] & 1) a[n] = liquid(a[n], s.flg[n], n % s.w, n / s.w | 0, 2.3, WHITE, C32('#6fa9d8'), mixC); g.putImageData(d, 0, 0); return c; }
 function thumb(c, o, who, dx = 0) { const g = c.getContext('2d'), s = who ? withGuest(o, who) : sprite(o); let x0 = 9e9, y0 = 9e9, x1 = 0, y1 = 0; for (let n = 0; n < s.col.length; n++) if (s.col[n]) { const x = n % s.w, y = n / s.w | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const w = x1 - x0 + 1, h = y1 - y0 + 1, f = Math.min(c.width / w, c.height / h), k = f < 1 ? f : Math.floor(f * 2) / 2; g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = k < 1; g.drawImage(toCanvas(s), x0, y0, w, h, ((c.width - w * k) >> 1) + dx, (c.height - h * k) >> 1, w * k, h * k); }
 function tex(c, fn) { const g = c.getContext('2d'), k = 4; for (let y = 0; y < c.height / k; y++) for (let x = 0; x < c.width / k; x++) { const v = fn(x, y); g.fillStyle = v || '#c9effa'; g.fillRect(x * k, y * k, k, k); } }
@@ -1483,11 +1593,11 @@ function cardPic(c, q) { if (q.k === 'floor') tex(c, FLOORS[q.f].f); else if (q.
 const SHELF = { room: ['dana', 'arai', 'kake'], set: ['kasa', 'bench', 'momi', 'fan', 'gyu', 'mizu', 'jihan', 'pon'], kaza: ['toro', 'cho', 'rin', 'tanu', 'kao'], niwa: ['sakura', 'momiji', 'matsu', 'take', 'shiba', 'iwa', 'koi', 'shishi', 'toroniwa'], kabe: ['mon', 'take2'] };
 const groupOf = t => Object.keys(SHELF).find(k => SHELF[k].includes(t)) || ITEMS[t].cat;
 const itemCard = t => ({ k: 'item', t, name: ITEMS[t].name, o: { t, r: 0, c: 0 } });
-const cardsOf = () => cat === 'house' ? Object.keys(HOUSES).map((st, i) => ({ k: 'house', st, name: HOUSES[st].name, o: { t: 'house', w: 3, d: 2, r: 0, c: [0, 1, 1, 0, 4][i], st, fl: 1, roof: [0, 2, 1, 4, 5][i] } })) : cat === 'bath' ? [...Object.keys(RIMS).map(k => ({ k: 'bath', rim: k, name: RIMS[k].name, o: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: k, round: k === 'rock' ? 1 : 0 } })), { k: 'bath', ya: 1, rim: 'rock', name: '屋根つきの湯', o: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: 'rock', round: 0, ya: 1 } }, ...[AWA, MOYA, KURO].map(c => ({ k: 'bath', c, rim: WCARD[c], name: WNAME[c], o: { t: 'bath', w: 3, d: 2, r: 0, c, rim: WCARD[c], round: 1 } })), ...BATHS.map(itemCard)] : cat === 'room' ? [...ROOMS.map((name, wall) => ({ k: 'room', wall, name, o: { t: 'room', w: 5, d: 4, r: 0, c: wall, wall, f: 't' } })), ...SHELF.room.map(itemCard)] : cat === 'floor' ? Object.keys(FLOORS).map(f => ({ k: 'floor', f, name: FLOORS[f].name })) : cat === 'kabe' ? [...KABE.map((q, c) => ({ k: 'kabe', c, name: q.name, o: { t: 'kabe', c, m: 'L' } })), itemCard('mon'), { k: 'kabe', c: -1, name: 'かべを消す' }] : SHELF[cat].map(itemCard);
+const cardsOf = () => cat === 'house' ? Object.keys(HOUSES).map((st, i) => ({ k: 'house', st, name: HOUSES[st].name, o: { t: 'house', w: 3, d: 2, r: 0, c: [0, 1, 1, 0, 4][i], st, fl: 1, roof: [0, 2, 1, 4, 5][i] } })) : cat === 'bath' ? [...Object.keys(RIMS).map(k => ({ k: 'bath', rim: k, name: RIMS[k].name, o: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: k, round: k === 'rock' ? 1 : 0 } })), { k: 'bath', ya: 1, rim: 'rock', name: '屋根つきの湯', o: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: 'rock', round: 0, ya: 1 } }, ...[AWA, MOYA, KURO].map(c => ({ k: 'bath', c, rim: WCARD[c], name: WNAME[c], o: { t: 'bath', w: 3, d: 2, r: 0, c, rim: WCARD[c], round: 1 } })), ...BATHS.map(itemCard)] : cat === 'room' ? [...ROOMS.map((name, wall) => ({ k: 'room', wall, name, o: { t: 'room', w: 5, d: 4, r: 0, c: wall, wall, f: 't' } })), ...SHELF.room.map(itemCard)] : cat === 'floor' ? Object.keys(FLOORS).map(f => ({ k: 'floor', f, name: FLOORS[f].name })) : cat === 'naka' ? Object.keys(SHI).map(k => ({ k: 'shi', s: k, name: SHI[k].name, o: { t: 'shi', k, w: 3, d: 2, r: 0 } })) : cat === 'kabe' ? [...KABE.map((q, c) => ({ k: 'kabe', c, name: q.name, o: { t: 'kabe', c, m: 'L' } })), itemCard('mon'), { k: 'kabe', c: -1, name: 'かべを消す' }] : SHELF[cat].map(itemCard);
 let shownCards = [], told2 = {}, coachFloor = 0;
 const btn = (attr, art, label, cls = '', show = label) => `<button class="b ${cls}" aria-label="${label}" ${attr}>${art}<span>${show}</span></button>`, CV = (w = 184, h = 92, cls = '') => `<canvas width="${w}" height="${h}" class="${cls}"></canvas>`, ic = (n, x) => `<i data-ic="${n}"${x ? ` data-x="${x}"` : ''}></i>`;
-const TABPIC = { bath: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: 'rock', round: 1 }, room: { t: 'room', w: 4, d: 4, r: 0, c: 1, wall: 1, f: 't' }, house: { t: 'house', w: 3, d: 2, r: 0, c: 0, st: 'main', fl: 1, roof: 0 }, kabe: { t: 'kabe', c: 0, m: 'L' }, set: { t: 'kasa', r: 0, c: 0 }, kaza: { t: 'tanu', r: 0, c: 0 }, niwa: { t: 'sakura', r: 0, c: 0 } };
-const catOf = o => isHouse(o) ? 'house' : isRoom(o) ? 'room' : bathy(o) ? 'bath' : groupOf(o.t);
+const TABPIC = { bath: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: 'rock', round: 1 }, room: { t: 'room', w: 4, d: 4, r: 0, c: 1, wall: 1, f: 't' }, house: { t: 'house', w: 3, d: 2, r: 0, c: 0, st: 'main', fl: 1, roof: 0 }, kabe: { t: 'kabe', c: 0, m: 'L' }, naka: { t: 'shi', k: 'uke', w: 3, d: 2, r: 0 }, set: { t: 'kasa', r: 0, c: 0 }, kaza: { t: 'tanu', r: 0, c: 0 }, niwa: { t: 'sakura', r: 0, c: 0 } };
+const catOf = o => isShi(o) ? 'naka' : isHouse(o) ? 'house' : isRoom(o) ? 'room' : bathy(o) ? 'bath' : groupOf(o.t);
 // タブのはばは、名前の長さに合わせて分ける
 const tabs = () => { $('tabs').innerHTML = CATS.map(([k, n]) => `<button data-cat="${k}" aria-label="${n}" style="--n:${n.length}">${k === 'floor' ? ic('floor') : '<canvas width="116" height="72"></canvas>'}<span>${n}</span></button>`).join(''); icons($('tabs')); for (const b of $('tabs').children) if (TABPIC[b.dataset.cat]) thumb(b.children[0], TABPIC[b.dataset.cat]); openCat(cat); };
 function openCat(k) {
@@ -1506,6 +1616,7 @@ function parts(o) {
   if (isHouse(o)) return [{ k: 'fl', n: '階', opts: [{ v: 1, n: '1階だて', pic: 'fl1' }, { v: 2, n: '2階だて', pic: 'fl2' }] }, col('roof', '屋根', [ROOFS, ['青', '赤', '緑', 'むらさき', '黄色', '黒']]), noren(CLOTH)];
   if (o.t === 'bath') return [{ k: 'round', n: '形', opts: [{ v: 0, n: '四角', pic: 'square' }, { v: 1, n: '丸', pic: 'circle' }] }, { k: 'rim', n: 'ふち', opts: Object.keys(RIMS).map(k => T(k, RIMS[k].name, (x, y) => (RIMS[k].f || M.rock(x >> 3))(x, y, k === 'tile' ? 0 : 3))) }, col('c', 'お湯', [WATERS, WNAME]), ...(roomIn(o.x, o.y) ? [] : [{ k: 'ya', n: '屋根', opts: [{ v: 0, n: 'なし' }, { v: 1, n: 'あり' }] }])];
   if (isRoom(o)) return [{ k: 'wall', n: 'かべ', opts: WALLS.map((n, i) => { const f = wallFn(i, 24); return T(i, n, (x, y) => f(x, 33 - y)); }) }, { k: 'f', n: 'ゆか', opts: Object.keys(FLOORS).filter(k => k !== 'g' && k !== 'o').map(k => T(k, FLOORS[k].name, FLOORS[k].f)) }, noren(NOREN), { k: 'who', n: '男・女', opts: [{ v: 0, n: 'ゆ' }, { v: 1, n: '男' }, { v: 2, n: '女' }] }, { k: 'd2', n: '出口', opts: [[0, 'なし'], [3, '左'], [2, 'おく'], [1, '右']].map(([v, n]) => ({ v, n })) }];
+  if (isShi(o)) return [];
   if (isKabe(o)) return [{ k: 'c', n: '種類', opts: KABE.map((q, i) => ({ v: i, n: q.name, c: q.col })) }];
   return it.cols > 1 ? [col('c', it.bath ? 'お湯' : it.mat ? '材料' : '色', it.bath ? [WATERS, WNAME] : COLS[o.t] || [CLOTH, CNAME])] : [];
 }
@@ -1514,8 +1625,8 @@ const acts = n => ph ? n * 48 + 66 : W > 760 ? n * 66 + 100 : n * 49 + 60;
 function norenPic(c, who, col) { const g = c.getContext('2d'), z = 4, X = (c.width - 23 * z) >> 1, Y = (c.height - 17 * z) >> 1, R = NORENJI[who], x0 = who ? 5 : 7, y0 = 4 + ((12 - R.length) >> 1), box = (q, x, y, w, h) => { g.fillStyle = q; g.fillRect(X + x * z, Y + y * z, w * z, h * z); }; box('#33263f', 0, 0, 23, 17); box('#8a5638', 0, 0, 23, 2); box(col, 1, 2, 21, 14); box('#33263f', 3, 10, 1, 6); box('#33263f', 19, 10, 1, 6); R.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '#') box('#ffffff', x0 + x, y0 + y - 1, 1, 1); }); }
 const partPic = (o, q, cur) => q.k === 'who' ? CV(136, 88, 'pv') : q.k === 'd2' ? ic('deguchi', NOREN[o.c]) : q.k === 'fl' ? ic(cur.pic) : q.k === 'roof' || q.k === 'ya' ? ic('roof', cur.c || '#a4775a') : q.n === 'のれん' ? ic('noren', cur.c) : q.n === 'お湯' ? ic('drop', cur.c) : cur.c ? ic('brush', cur.c) : q.k === 'round' ? CV(136, 88, 'pv') : CV(116, 80, 'tx');
 // 絵に使う小さめの写し。大きい物も、同じ色と形のまま絵の中におさめる
-const small1 = o => o.t === 'bath' ? { ...o, w: 3, d: 2 } : isRoom(o) ? { ...o, w: 5, d: 4, p1: undefined, p2: undefined } : isHouse(o) ? { ...o, w: 3, d: 2 } : isKabe(o) ? { ...o, m: 'L' } : o;
-const KIND = o => isHouse(o) ? ['建物', HOUSES[o.st].name] : isRoom(o) ? ['おふろ場', ['内湯', '男湯', '女湯'][o.who || 0]] : o.t === 'bath' ? ['湯ぶね', o.ya && !roomIn(o.x, o.y) ? '屋根つきの湯' : o.c >= AWA ? WNAME[o.c] : RIMS[o.rim].name + 'の湯ぶね'] : [ITEMS[o.t].bath ? '湯ぶね' : CATS.find(q => q[0] === groupOf(o.t))[1], ITEMS[o.t].name];
+const small1 = o => isShi(o) ? { ...o, r: 0, w: 3, d: 2 } : o.t === 'bath' ? { ...o, w: 3, d: 2 } : isRoom(o) ? { ...o, w: 5, d: 4, p1: undefined, p2: undefined } : isHouse(o) ? { ...o, w: 3, d: 2 } : isKabe(o) ? { ...o, m: 'L' } : o;
+const KIND = o => isShi(o) ? ['部屋', SHI[o.k].name] : isHouse(o) ? ['建物', HOUSES[o.st].name] : isRoom(o) ? ['おふろ場', ['内湯', '男湯', '女湯'][o.who || 0]] : o.t === 'bath' ? ['湯ぶね', o.ya && !roomIn(o.x, o.y) ? '屋根つきの湯' : o.c >= AWA ? WNAME[o.c] : RIMS[o.rim].name + 'の湯ぶね'] : [ITEMS[o.t].bath ? '湯ぶね' : CATS.find(q => q[0] === groupOf(o.t))[1], ITEMS[o.t].name];
 let wxShown = '';
 let tokiShown = '';
 function tokiMark() { const now = TOKI.find(q => q[0] === tokiNow()), k = S.toki + now[0]; if (k === tokiShown) return; tokiShown = k; for (const id of ['night', 'night2']) { const e = $(id); e.textContent = ''; const n = document.createElement('span'); n.textContent = now[1]; e.append(icon(now[2]), n); if (S.toki === 'auto') { const d = icon('dice', '', 1); d.classList.add('mk'); e.append(d); } e.setAttribute('aria-label', '時間: ' + (S.toki === 'auto' ? 'おまかせ、' : '') + now[1]); } for (const b of $('tokipop').children) b.setAttribute('aria-pressed', b.dataset.toki === S.toki); }
