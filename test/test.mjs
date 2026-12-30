@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { extname } from 'node:path';
 import vm from 'node:vm';
 import { build } from '../tools/build.mjs';
+import { tameshi } from '../tools/tameshi.mjs';
 import { start, wait } from './play.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('ok', m); };
@@ -411,7 +412,7 @@ for (const [w, h] of [[375, 553], [390, 664], [430, 932], [320, 460], [667, 331]
 for (const [w, h] of [[1180, 600], [820, 1000], [390, 700], [667, 331]]) {
   const q = start({ w, h }), R = Math.random, seen = l => [...l].filter(e => !e.closest('[hidden]')); 
   for (let i = 0; i < 300; i++) { const z = R(), one = l => l.length && l[R() * l.length | 0].click(); if (z < .15) one(seen(q.win.document.querySelectorAll('#tabs button,#gsize2,#night,#wxpop button,#tokipop button'))); else if (z < .4) one(seen(q.$('cards').children)); else if (z < .5) q.hold([R() * w, R() * h]); else if (z < .7) q.drag([R() * w, R() * h], [R() * w, R() * h], 4); else if (z < .75) q.click('#undo'); else if (z < .95) one(seen(q.$('panel').querySelectorAll('button'))); else { q.run(1); if (q.$('gpanel').hidden === false) q.click('#gdone'); } if (i % 30 === 0) q.game.render(); for (const o of q.game.S.objs) assert.ok(q.game.fits(o, q.game.S.objs)); }
-  ok(!q.errors.length, `でたらめに300回 ${w}×${h} ` + q.errors.slice(0, 1));
+  ok(!q.errors.length, `でたらめに300回 ${w}×${h} ` + q.errors.slice(0, 1)); ok(!q.leaks().length, '決めていない名前を使っていない ' + q.leaks());
 }
 ok(![a, b, c, old].some(q => q.errors.length), 'まちがいが出ていない');
 
@@ -431,6 +432,7 @@ const man = JSON.parse(readFileSync(doc('manifest.webmanifest'), 'utf8')), at = 
 ok(at(man.start_url) === base && at(man.scope) === base && man.icons.every(i => at(i.src).startsWith(base)), '入口もアイコンも、この階層の中');
 ok(man.id === undefined || new URL(man.id, new URL(base).origin).href.startsWith(base), 'アプリの見分けが、となりのサイトとぶつからない');
 ok(![...html.matchAll(/(?:src|href)="(\/[^"]*)"/g)].length, '上の階層から始まる行き先がない');
+{ const s = tameshi(html, 'x'), f = existsSync(doc('tameshi/index.html')) ? readFileSync(doc('tameshi/index.html'), 'utf8') : s; ok([s, f].every(q => !q.includes('onsen-yado.v2') && !q.includes('serviceWorker') && !q.includes('"./') && q.includes('noindex')), 'ためしの画面は、本物の宿のセーブにさわらない'); ok(await get('./tameshi/', 'navigate') === undefined, 'ためしの画面には、取っておいた画面を出さない'); }
 ok(await get('/other-site/', 'navigate') === undefined && await get('/other-site/a.png') === undefined, 'となりのサイトの読みこみは、そのまま通す');
 { const q = start({ other: { 'other-site': 'x' } }); q.card('岩'); ok(q.win.localStorage.getItem('other-site') === 'x' && Object.keys(q.win.localStorage).every(k => k === 'other-site' || k.startsWith('onsen-yado.')), 'ほぞんの名前は、このゲームだけのもの'); }
 server.close(); server.closeAllConnections(); ok(await body() === next, '電波がなくても開く'); ok((await (await get('./fonts/DotGothic16-Regular.woff2')).arrayBuffer()).byteLength > 3e5, '電波がなくても文字が出る');
