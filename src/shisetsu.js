@@ -3,10 +3,10 @@
 // 手前(j大)が正面。おくの列に高い物、遠い方の横の列にも高い物、まん中に低い物の列。人の通る道と、いちばん手前の1列は、いつもあける
 const SHIMIN = 2, SHIMAX = 10;
 // 1マスの部品。向き r で回してから、設備の形の中に置く
-function part1(v, x, y, r) {
+function part1(v, x, y, r, di = 0, dj = 0, only = 0) {            // di, dj はかべによせる分。only は、横にのばした分だけをかく時の、がわ
   const at = (i, j) => r === 0 ? [i, j] : r === 1 ? [j, 15 - i] : r === 2 ? [15 - i, 15 - j] : [15 - j, i], s = Object.create(Vox.prototype);
-  s.set = (i, j, k, c, f) => { const [a, b] = at(i, j); v.set(x * Q + a, y * Q + b, k, c, f); };
-  s.clear = (i0, j0, k0, w, d, h) => { for (let j = j0; j < j0 + d; j++) for (let i = i0; i < i0 + w; i++) { const [a, b] = at(i, j); v.clear(x * Q + a, y * Q + b, k0, 1, 1, h); } };
+  s.set = (i, j, k, c, f) => { const [a, b] = at(i, j); if (only && (only < 0 ? a + di >= 0 : a + di < Q)) return; v.set(x * Q + a + di, y * Q + b + dj, k, c, f); };
+  s.clear = (i0, j0, k0, w, d, h) => { for (let j = j0; j < j0 + d; j++) for (let i = i0; i < i0 + w; i++) { const [a, b] = at(i, j); if (only && (only < 0 ? a + di >= 0 : a + di < Q)) continue; v.clear(x * Q + a + di, y * Q + b + dj, k0, 1, 1, h); } };
   return s;
 }
 const WD = { a: '#c98a50', b: '#a86a40', c: '#8a5638', d: '#6d4230', e: '#4a2c28', l: '#e2b478' }, CLOTHS = ['#ffffff', '#ff7f9c', '#4fa3e6', '#8fd06a', '#ffd95e', '#b79cf0'], SHOES = ['#e8503a', '#3f7fd0', '#4a3a48', '#ffffff', '#ffb03a', '#8a5638', '#ff9cc4', '#4fae6d'];
@@ -97,7 +97,7 @@ const LAY = {
   },
   yasumi(w, d, near, put) {
     if (d < 3) { for (let x = 0; x < w; x++) put(x % 3 === 2 ? 'chadai' : 'sofa', x, 0); return; }
-    const y0 = d % 3 ? 1 : 0; if (y0) for (let x = 0; x < w; x++) put('moufu', x, 0, 0, near); for (let y = y0; y + 2 < d; y += 3) for (let x = 0; x < (y > y0 ? Math.max(1, w - 1) : w); x++) put(x % 3 === 2 ? 'chadai' : 'nekoro', x, y);
+    const y0 = d % 3 ? 1 : 0; if (y0) for (let x = 0; x < w; x++) put('moufu', x, 0); for (let y = y0; y + 2 < d; y += 3) for (let x = 0; x < (y > y0 ? Math.max(1, w - 1) : w); x++) put(x % 3 === 2 ? 'chadai' : 'nekoro', x, y);
   },
   manga(w, d, near, put, man, sr) {
     const side = w > 3 && d > 3; if (side) { put('yama', 0, 0); for (let y = 1; y < d - 1; y++) put('hon', 0, y, sr); } for (let x = side ? 1 : 0; x < w; x++) put('hon', x, 0, 0, near);
@@ -113,10 +113,17 @@ const LAY = {
   },
 };
 const plans = new Map(), dim0 = o => o.r % 2 ? [o.d, o.w] : [o.w, o.d];     // dim0: 回す前の、はばとおくゆき
+// かべの線はマスのまん中にあるので、となりの設備からは5粒はなれている。o.soi は、かべにそっている辺(game.js の soi)。その辺では、ゆかをかべまでのばし、かべぎわの物をかべによせる
+// soi は、今の向きでの右・左・手前・おくの辺。半マスごとに1か0
+const SUKI = 5, soiAt = (o, s, p) => +(o.soi?.split('/')[s][p >> 3] === '1');
+// 設備の中のマス (x, y) から、回す前の向き (dx, dy) のとなりが、はしからはしまでかべか
+const soiCell = (o, x, y, dx, dy) => { const a = shiAt(o, x, y), b = shiAt(o, x + dx, y + dy), u = b[0] - a[0], v = b[1] - a[1], p = (u ? a[1] : a[0]) * Q, s = u > 0 ? 0 : u < 0 ? 1 : v > 0 ? 2 : 3; return a[0] + u < 0 || a[1] + v < 0 || a[0] + u >= o.w || a[1] + v >= o.d ? soiAt(o, s, p) && soiAt(o, s, p + 8) : 0; };
+const HITO = new Set(['dai', 'haizen', 'reji']), NARABU = new Set(['kutsu', 'rokka', 'kagami', 'ura', 'kyabi', 'tsuri', 'hina', 'moufu', 'hon', 'miya', 'dai', 'haizen']);   // HITO は、うしろに宿の人が立つ台。NARABU は、横につながる物(はしは、かべまでのばす)
 function shiPlan(o) {
-  const [w, d] = dim0(o), key = [o.k, w, d, o.r, muki].join(); let P = plans.get(key); if (P) return P;
+  const [w, d] = dim0(o), key = [o.k, w, d, o.r, muki, o.soi || 0].join(); let P = plans.get(key); if (P) return P;
   const S0 = SHI[o.k], near = o.r > 1, r0 = (o.r + 4 - muki) % 4, mir = r0 === 1 || r0 === 2, yoko = mir !== (o.r === 1 || o.r === 2), X = x => mir ? w - 1 - x : x, sr = mir ? 3 : 1, pc = [], hito = [], seats = []; let n = 0;
-  const put = (name, x, y, r = 0, low = false, ex) => { pc.push({ name, x: X(x), y, r, low: low || r === sr && yoko, ex, n: n++ }); const u = USE[name]; if (!u) return; const [i, j, z, f, pose] = u, c = r === 0 ? [i, j] : r === 1 ? [j, 15 - i] : r === 2 ? [15 - i, 15 - j] : [15 - j, i], g = [[0, 1], [1, 0], [0, -1], [-1, 0]][r]; const m = OPEN[name] ? 0 : LONG[name] ? 2 : 1; seats.push({ i: X(x) * Q + c[0], j: y * Q + c[1], z, f: (f + r) % 4, pose, x: X(x) + g[0] * m, y: y + g[1] * m }); }, man = (x, y) => hito.push({ i: X(x) * Q + 8, j: y * Q + 2, f: 0 });
+  const yose = (name, x, y, r) => { const L = x === 0 && soiCell(o, x, y, -1, 0), R = x === w - 1 && soiCell(o, x, y, 1, 0), B = y === 0 && !HITO.has(name) && soiCell(o, x, y, 0, -1), line = NARABU.has(name) && !r; return { di: line ? 0 : L ? -SUKI : R ? SUKI : 0, dj: B ? -SUKI : 0, nobi: line ? L ? -1 : R ? 1 : 0 : 0, both: line && L && R }; };
+  const put = (name, x, y, r = 0, low = false, ex) => { const e = yose(name, X(x), y, r); pc.push({ name, x: X(x), y, r, low: low || r === sr && yoko, kiru: !!MOTO[name] && (r === sr && yoko || near && low && !r && !y), ex, n: n++, ...e }); const u = USE[name]; if (!u) return; const [i, j, z, f, pose] = u, c = r === 0 ? [i, j] : r === 1 ? [j, 15 - i] : r === 2 ? [15 - i, 15 - j] : [15 - j, i], g = [[0, 1], [1, 0], [0, -1], [-1, 0]][r]; const m = OPEN[name] ? 0 : LONG[name] ? 2 : 1; seats.push({ i: X(x) * Q + c[0] + e.di, j: y * Q + c[1] + e.dj, z, f: (f + r) % 4, pose, x: X(x) + g[0] * m, y: y + g[1] * m }); }, man = (x, y) => hito.push({ i: X(x) * Q + 8, j: y * Q + 2, f: 0 });
   if (o.k === 'uke') {                                // 台は横いっぱい。広いと、かべのたな、待つ所、はち植えがふえる
     const c = d > 2 ? 1 : 0; for (let x = 0; x < w; x++) { if (c) put('ura', x, 0, 0, near, x === w >> 1); const man = w < 4 ? x === w >> 1 : x % 3 === 1; put('dai', x, c, 0, man); if (man) hito.push({ i: X(x) * Q + 8, j: c * Q + 2, f: 0 }); if (w < 4 || x % 3 !== 2) seats.push({ i: X(x) * Q + 8, j: c * Q + 23, z: 0, f: 2, pose: 'walk', x: X(x), y: c + 1 }); }
     if (w > 3 && d > 4) { put('matsu1', 0, c + 2, sr); for (let y = c + 3; y < d - 1; y++) put('endai', 0, y, sr); for (let y = c + 4; y < d - 1; y += 3) for (let x = 2; x < w - 1; x++) put('endai', x, y); }
@@ -132,7 +139,19 @@ const shiAt = (o, x, y, n = 1) => { const [w, d] = dim0(o), W = w * n - 1, D = d
 const shiBlk = o => shiPlan(o).blk.map(([x, y]) => { const q = shiAt(o, x, y); return [o.x + q[0], o.y + q[1]]; });
 const shiSeats = o => shiPlan(o).seats.map(s => { const [i, j] = shiAt(o, s.i, s.j, Q), c = shiAt(o, s.x, s.y); return { i, j, z: s.z, f: (s.f + o.r) % 4, pose: s.pose, cell: [o.x + c[0], o.y + c[1]] }; });
 const shiHito = o => shiPlan(o).hito.map(s => { const [i, j] = shiAt(o, s.i, s.j, Q); return { i, j, f: (s.f + o.r) % 4 }; });
+const shiMono = (v, l) => { for (const p of l) { for (const e of p.both ? [-1, 1] : p.nobi ? [p.nobi] : []) PARTS[p.name](part1(v, p.x, p.y, 0, e * SUKI, p.dj, e), p.n, p.low, p.ex); PARTS[p.name](part1(v, p.x, p.y, p.r, p.di, p.dj), p.n, p.low, p.ex); } };
+// せなかが手前に来て低くした物(kiru)の、元の高さと、おくゆき。低くした分は、切ってあるかべと同じように、箱の形だけをすかしてかく
+const MOTO = { kutsu: [26, 11], rokka: [28, 11], kagami: [28, 11], ura: [30, 9], kyabi: [29, 14], tsuri: [28, 14], hina: [18, 15], hon: [29, 11], miya: [25, 13] };
+function shiSuke(o) {
+  const [w, d] = dim0(o), l = shiPlan(o).pc.filter(p => p.kiru), v = new Vox(w, d, o.r, 40), u = new Vox(w, d, o.r, 40), A = v.SX * v.SY; shiMono(u, l);
+  for (const p of l) { const [h, t] = MOTO[p.name]; for (const [e, r, di] of [...(p.both ? [-1, 1] : p.nobi ? [p.nobi] : []).map(e => [e, 0, e * SUKI]), [0, p.r, p.di]]) part1(v, p.x, p.y, r, di, p.dj, e).box(0, 0, 0, 16, t, h, WD.l); }
+  for (let n = 0; n < A; n++) { let k = 39; while (k >= 0 && !u.c[k * A + n]) k--; for (; k >= 0; k--) v.c[k * A + n] = undefined; } return v;
+}
 function shiVox(o) {
-  const [w, d] = dim0(o), v = new Vox(w, d, o.r, 40), W = w * Q, D = d * Q, P = shiPlan(o); v.box(0, 0, 0, W, D, 1, (i, j) => SHIFLOOR[o.k](i, j, Math.min(i, j, W - 1 - i, D - 1 - j), o.whose));
-  for (const p of P.pc) PARTS[p.name](part1(v, p.x, p.y, p.r), p.n, p.low, p.ex); return v;
+  const [w, d] = dim0(o), v = new Vox(w, d, o.r, 40), W = w * Q, D = d * Q, P = shiPlan(o), VW = o.w * Q, VD = o.d * Q;
+  for (let b = -SUKI; b < VD + SUKI; b++) for (let a = -SUKI; a < VW + SUKI; a++) {
+    const p = Math.max(0, Math.min(VW - 1, a)), q = Math.max(0, Math.min(VD - 1, b)), s = [soiAt(o, 0, q), soiAt(o, 1, q), soiAt(o, 2, p), soiAt(o, 3, p)]; if (a >= VW && !s[0] || a < 0 && !s[1] || b >= VD && !s[2] || b < 0 && !s[3]) continue;
+    const [i, j] = o.r === 0 ? [a, b] : o.r === 1 ? [W - 1 - b, a] : o.r === 2 ? [W - 1 - a, D - 1 - b] : [b, D - 1 - a], out = i < 0 || j < 0 ? 7360 : 0; v.set(i, j, 0, SHIFLOOR[o.k](i + out, j + out, Math.min(VW - 1 - a + s[0] * SUKI, a + s[1] * SUKI, VD - 1 - b + s[2] * SUKI, b + s[3] * SUKI), o.whose));   // 7360 は、もようが同じにもどる数(0より小さい所の、あまりの計算のため)
+  }
+  shiMono(v, P.pc); return v;
 }

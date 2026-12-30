@@ -446,6 +446,24 @@ for (const [w, h] of [[375, 553], [390, 664], [430, 932], [320, 460], [667, 331]
 }
 // 置けない所で「置く」をおした後も、色をえらべる
 { const e = start(), h = e.game; h.loadInn({ name: 'o', gw: 12, gd: 10, floor: 'g'.repeat(120), objs: JSON.stringify([{ t: 'bath', x: 4, y: 3, w: 4, d: 4, r: 0, c: 0, rim: 'tile', round: 0 }]) }); e.choose('岩'); e.tap(e.at(6, 5)); ok(!h.ghost.ok, '重なる所'); e.click('[data-part="c"]'); e.click('[data-act="oku"]'); ok(!e.$('panel').querySelector('[data-v]') && h.sel, 'ことわられたら、色の一らんはとじる'); e.click('[data-part="c"]'); e.click('[data-v="2"]'); ok(h.sel.c && !e.errors.length, 'もう一度開いて、色をえらべる ' + e.errors); }
+// 設備のゆかは、4つの辺のどこでも、すきまなくかべにつく。かべが折れて部屋がつづく所や、かべのない所には、のびない
+{
+  const q = start(), g = q.game, K = (x, y, c = 5) => ({ t: 'kabe', x, y, r: 0, c }), ring = (x0, y0, x1, y1, d) => { const l = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || y === y0 || y === y1) l.push(K(x, y, d === x + ',' + y ? 6 : 5)); return l; }, inn = (objs, wx = 'sun') => { g.loadInn({ gw: 16, gd: 16, wx, floor: 's'.repeat(256), objs }); q.run(3); g.render(); };
+  for (const k of ['kutsu', 'yasumi', 'baiten']) for (let r = 0; r < 4; r++) {
+    inn([...ring(2, 2, 11, 9, '6,9'), { t: 'shi', k, x: 3, y: 3, w: 8, d: 6, r }]); for (let m = 0; m < 4; m++) { const o = g.S.objs.find(e => e.t === 'shi'), [a, b, c, d] = g.rectOf(o), at = (x, y) => g.ten(x, y).o; ok(o.soi === [d - b, d - b, c - a, c - a].map(n => '11'.repeat(n)).join('/'), `まわりがぜんぶかべ ${k}${r}${m}`); const s = [...Array((c - a) * 4 - 1)].every((_, i) => at(a + i / 4 + .1, b - .12) === o) && [...Array((d - b) * 4 - 1)].every((_, i) => at(a - .12, b + i / 4 + .1) === o); ok(s, `おくのかべとの間に、部屋のゆかが見えない ${k}${r}${m}`); g.mawasu(); q.run(.1); g.render(); }
+  }
+  const L = [...ring(2, 2, 11, 9, '6,9'), K(6, 6), K(7, 6), K(8, 6), K(8, 7), K(8, 8)]; inn([...L, { t: 'shi', k: 'kutsu', x: 4, y: 4, w: 4, d: 2, r: 0 }, { t: 'bench', x: 4, y: 7, r: 0, c: 0 }]); const o = g.S.objs.find(e => e.t === 'shi'); ok(o.soi === '0000/0000/00001111/00000000', 'かべのはしまでだけ、のびる ' + o.soi); ok(!/soi/.test(q.saved()), 'セーブには書かない');
+  g.pick(o); const p0 = [o.x, o.y]; q.drag(q.at(5.5, 5), q.at(4.5, 4)); g.render(); ok(o.x === p0[0] - 1 && o.y === p0[1] - 1 && o.soi === '0000/1111/00000000/11111111', '動かすと、つく辺もかわる ' + o.soi);
+  // 切ってあるかべの上には、雪がつもらない。高いかべと、庭のかべにはつもる
+  const white = c => (c & 255) > 200 && (c >> 16 & 255) > (c & 255), top = (x, y, k) => [...Array(12)].filter((_, i) => white(g.ten(x + i / 12, y + .5, k).c)).length;
+  inn([...ring(2, 2, 11, 9, '6,9'), ...[3, 4, 5].map(x => K(x, 13, 0))], 'blizz'); ok(!top(8, 9, 11) && top(8, 2, 32) > 9 && top(4, 13, 23) > 9, '雪のつもる所 ' + [top(8, 9, 11), top(8, 2, 32), top(4, 13, 23)]);
+  // せなかが手前に来て低くなる物は、元の高さまでを、うすくすかしてかく。どの種類も、大きさがかわって見えない
+  for (const k of ['kutsu', 'rokka', 'kami', 'uke', 'geemu', 'manga', 'baiten']) { const l = [0, 1, 2, 3].map(r => g.shiPlan({ t: 'shi', k, x: 0, y: 0, w: 5, d: 5, r }).pc.filter(p => p.kiru)); ok(!l[0].length && l[2].length > 2 && l.flat().every(p => p.low), `すかす物 ${k} ` + l.map(e => e.length)); }
+  { const kazu = objs => { inn(objs); const a = g.gazo, [m, l] = g.SUKE; g.SUKE[0] = g.SUKE[1] = 0; g.changed(); g.render(); const b = g.gazo; g.SUKE[0] = m; g.SUKE[1] = l; g.changed(); g.render(); return a.reduce((n, c, i) => n + (c !== b[i]), 0); };   // すけて見えている画素の数
+    const kutsu = r => ({ t: 'shi', k: 'kutsu', x: 5, y: 5, w: 6, d: 4, r }), n = [0, 2].map(r => kazu([kutsu(r)])), mori = ring(2, 2, 11, 9, '6,9');
+    ok(!n[0] && n[1] > 200, '低くしたくつ箱の上が、すけて見える ' + n); ok(kazu(mori) > 500 && !kazu([3, 4, 5].map(x => K(x, 13, 0))), '切ってあるかべの上が、すけて見える'); }
+  ok(!q.errors.length && !q.leaks().length, 'かべのまちがいなし ' + q.errors.slice(0, 1) + q.leaks());
+}
 // でたらめに遊んでも、物が重なったり止まったりしない
 for (const [w, h] of [[1180, 600], [820, 1000], [390, 700], [667, 331]]) {
   const q = start({ w, h }), R = Math.random, seen = l => [...l].filter(e => !e.closest('[hidden]')); 
