@@ -1,5 +1,5 @@
 // 電波がなくても遊べるように、必要なファイルをこの機器に取っておく
-const VERSION = '229690c1e73c';
+const VERSION = 'fef1a668bf1a';
 const CACHE = 'hakoniwa-yado-' + VERSION;
 const FILES = ['./', './manifest.webmanifest', './fonts/DotGothic16-Regular.woff2', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

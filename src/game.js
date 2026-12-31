@@ -86,11 +86,11 @@ function loadInn(d) {
   muki = 0; const gs = v => Number.isInteger(v) && v >= GMIN && v <= GMAX ? v : 16; setDims(gs(d.gw), gs(d.gd));
   S = { name: typeof d.name === 'string' && d.name ? d.name.slice(0, 14) : 'ぽかぽかの宿', toki: tokiOf(d), wx: WXS.some(q => q[0] === d.wx) ? d.wx : 'sun', floor: typeof d.floor === 'string' && d.floor.length === GW * GD ? [...d.floor].map(c => Object.hasOwn(FLOORS, c) ? c : 'g').join('') : 'g'.repeat(GW * GD), objs: [] };
   const all = (Array.isArray(l) ? l : []).map(a => clean(a)).filter(Boolean); for (const o of [...all.filter(isRoom), ...all.filter(o => !isRoom(o))]) if (fits(o, S.objs)) S.objs.push(o); kata();
-  past = []; future = []; tool = sel = draft = null; guests = []; bu = newBu(); nav = null; dirty = true; if (S.wx === 'auto') { autoWx = 'sun'; autoT = 75; } lightN = [...sunNow()]; setWx(true); setSun(); refresh();
+  past = []; future = []; tool = sel = draft = null; guests = []; bu = newBu(); nav = null; dirty = true; if (S.wx === 'auto') { autoWx = 'sun'; autoT = 75; } lightN = [...sunNow()]; setWx(true); setSun(); oshiiT = 0; hintT = -99; oshiiK = packKey(oshii()); refresh();
 }
 const snap = () => JSON.stringify([floor0(), S.objs.map(packOf), ...size0()]);
 function restore(j) { const [f, l, w, h] = JSON.parse(j), old = S.objs, was = new Map(old.map(o => [JSON.stringify(packOf(o)), o])), [w0, h0] = size0(), resized = w !== w0 || h !== h0; if (resized) setDims(...(muki & 1 ? [h, w] : [w, h])); S.floor = turnFloor(f, muki, w, h); S.objs = l.map(a => { const o = was.get(JSON.stringify(a)); if (o && !resized) return o; const q = turned(clean(a, w, h), muki, w, h); return o ? Object.assign(o, { x: q.x, y: q.y }) : q; }); sel = draft = null; after(); if (resized) fit(); }
-function after() { kata(); dirty = true; nav = null; evict(); refresh(); touch(); }
+function after() { kata(); dirty = true; nav = null; oshiiSoon(); evict(); refresh(); touch(); }
 function change(fn) { const b = snap(); fn(); if (snap() === b) return false; past.push(b); if (past.length > 80) past.shift(); future = []; after(); return true; }
 const undo = () => { if (kari()) return yame(); if (past.length) { future.push(snap()); restore(past.pop()); beep('tick'); } }, redo = () => { if (kari()) return yame(); if (future.length) { past.push(snap()); restore(future.pop()); beep('tick'); } };
 // はじめて開いた時と「見本から」の宿: 男湯と女湯があり、外の湯をかべで分けてある
@@ -266,6 +266,7 @@ function stepGuest(g, dt) {
 function newcomer() { const many = KINDS.map(() => 0); for (const g of guests) many[g.kind] += KINDS[g.kind].id === 'yukata' ? .34 : 1; const only = Math.random() < .85 ? getNav().only : 0, may = (i, v) => !only || [0, only].includes(whose({ kind: i, v })), can = KINDS.map((K, i) => i < STAFF && K.cols.some((_, v) => may(i, v))), least = Math.min(...many.filter((_, i) => can[i])) + .5, kind = pick(KINDS.map((_, i) => i).filter(i => can[i] && many[i] <= least)), K = KINDS[kind], cols = K.cols.map((_, i) => i).filter(v => may(kind, v)), free = cols.filter(v => !guests.some(g => g.kind === kind && g.v === v)), kid = !!K.kid || !!K.kidToo && Math.random() < .28; return { kind, v: pick(free.length ? free : cols), kid, sp: (K.kidToo && kid ? 1.4 : K.sp) * rnd(.92, 1.08) }; }
 const FAR = 4, SOTO = [[0, 1], [1, 0], [0, -1], [-1, 0]], outside = ([x, y], s) => Array.from({ length: FAR }, (_, i) => [x + SOTO[s][0] * (FAR - i), y + SOTO[s][1] * (FAR - i)]);   // 庭の外の道
 function step(dt) {
+  stepOshii();
   stepWx(dt); clock += dt; stepSun(dt);
   const want = storm() ? getNav().wantIn : getNav().want; spawnT -= dt;
   if (spawnT < 0) {
@@ -687,9 +688,9 @@ function demoFloor(g) {
 }
 // カードをえらんだあと: 置ける所を光らせて、庭をおす手を見せる
 function demoOku(g) {
-  if (!coachFloor || tool?.k !== 'oku' || sel || ptr.size || watch || !okCells || okCells.length !== GW * GD) return; const t = clock - coachFloor; if (t > 7) { coachFloor = 0; return; }
+  if (!coachFloor && !shiOku() || tool?.k !== 'oku' || sel || ptr.size || watch || !okCells || okCells.length !== GW * GD) return; const t = clock - coachFloor; if (t > 7 && !shiOku()) { coachFloor = 0; return; }
   const f = free(), M = [W / 2, (f[0] + f[1]) / 2]; let m = 1e9, e = null; g.beginPath(); okCells.forEach((v, i) => { if (!v) return; const x = i % GW, y = i / GW | 0; [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].forEach((q, n) => { const p = P(...q); n ? g.lineTo(...p) : g.moveTo(...p); }); g.closePath(); const c = P(x + .5, y + .5), l = Math.hypot(c[0] - M[0], c[1] - M[1]); if (l < m) { m = l; e = c; } });
-  g.fillStyle = `rgba(255,244,130,${(.3 + Math.sin(t * 4) * .14) * Math.min(1, (7 - t) * 2)})`; g.fill(); if (!e || e[0] < 0 || e[0] > W || e[1] < f[0] || e[1] > f[1]) return; const u = t % 1.5; if (u > .55 && u < 1.1) ring(g, e[0], e[1], 1, 14 + (u - .55) * 40, 4); handAt(g, e[0], e[1] + (u < .5 ? 22 * (1 - u * 2) : u > 1 ? (u - 1) * 44 : 0));
+  g.fillStyle = `rgba(255,244,130,${(.3 + Math.sin(t * 4) * .14) * (shiOku() ? 1 : Math.min(1, (7 - t) * 2))})`; g.fill(); if (t > 7 || !e || e[0] < 0 || e[0] > W || e[1] < f[0] || e[1] > f[1]) return; const u = t % 1.5; if (u > .55 && u < 1.1) ring(g, e[0], e[1], 1, 14 + (u - .55) * 40, 4); handAt(g, e[0], e[1] + (u < .5 ? 22 * (1 - u * 2) : u > 1 ? (u - 1) * 44 : 0));
 }
 function demo(g) {                                 // 角を引っぱると大きさが変わることを、はじめの1回だけ見せる
   if (!coach || !sel || !sized(sel) || draft || ptr.size || watch) return; const t = clock - coach; if (t > 7) { coach = 0; return; }
@@ -711,7 +712,7 @@ function render() {
   if (!draft) for (const q of guests) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) && !ITEMS[q.at.t]?.sit ? 14 : hatH(q) + 3 - (q.at && ITEMS[q.at.t]?.sit ? 5 : 0)); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } }
   for (const q of guests) if (q.sayT > clock && (isBu(q) ? !(garden || sel || draft || ptr.size) : !busyHands())) { const own = !q.yu && !q.tw, p = P(q.x, q.y, hidden(q) ? 26 : isBu(q) && !q.at ? person(q, own ? 'own' : 'yu', own && q.uma ? 'uma' : 'walk', 0, false).H + (q.uma ? 7 : 0) : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : 24)); label(q.say, p[0], p[1] - (isBu(q) ? 20 : 34), '#fff', '#3b2447', isBu(q) ? view.k < 1 ? 12 : 15 : 18); }
   if (G && !G.ok && !away) { const [a, b, c, d] = rectOf(G.o), p = P((a + c) / 2, (b + d) / 2, isHouse(G.o) ? 60 : 34); label(why(G.o), p[0], Math.max(free()[0] + 6, p[1] - 40), '#ffe9e4', '#a3271a'); }
-  sparkle(g); awayCard(g); holdMark(g); lens(g);
+  oshiiMark(g); sparkle(g); awayCard(g); holdMark(g); lens(g);
 }
 
 // ---- 見る向きを、90度まわす ----
@@ -723,7 +724,7 @@ function mawasu() {
     for (const [a, b] of [['x', 'y'], ['fx', 'fy'], ['tx', 'ty']]) if (g[a] !== undefined) [g[a], g[b]] = at([g[a], g[b]]); [g.ox, g.oy] = [g.oy, -g.ox];
     g.path = g.path.map(cel); g.home = cel(g.home); g.side = (g.side + 1) % 4; if (g.dest >= 0) { const [x, y] = cel([g.dest % w, g.dest / w | 0]); g.dest = y * d + x; } Object.assign(g, faceOf(((g.up ? g.dir > 0 ? 2 : 3 : g.dir > 0 ? 1 : 0) + 1) % 4));
   }
-  if (bad) [bad.x, bad.y] = at([bad.x, bad.y]); if (glad) for (const q of glad.l) [q[0], q[1]] = at(q); away = null;
+  if (bad) [bad.x, bad.y] = at([bad.x, bad.y]); if (glad) for (const q of [...glad.l, ...glad.all]) [q[0], q[1]] = at(q); away = null;
   muki = (muki + 1) % 4; setDims(d, w); nav = null; dirty = true; if (tsuzuki()) tool.like = turned(tool.like, 1, w, d); if (tool?.k === 'oku') okCells = tool.like ? cellsOf(tool.like) : cellsFor(tool.q);
   if (moved) { const p = P(...at(c)); view.x += M[0] - p[0]; view.y += M[1] - p[1]; clampView(); } else fit(); refresh(); return true;
 }
@@ -785,8 +786,8 @@ function ready(q) { sel = draft = null; garden = false; okCells = cellsFor(q); i
 // 「置く」は1つだけ。カードをえらんだのは終わりにして、置いた物をえらんだままにするので、すぐに色や形をかえられる。
 // 「つづけて置く」(go)は、それから先、庭をおすたびに、同じ色、広さ、向きの物をすぐ置く。「やめる」で終わる
 function oku(go) { if (!kari()) return; if (!okKari(sel)) return noRoom(sel); const q = { ...sel, id: nextId++ }; delete q.kz; away = null; pop = ''; sel = null; change(() => S.objs.push(q)); remember(q); if (go === true) { tool = { k: 'oku', like: { ...q, id: 0 } }; okCells = cellsOf(tool.like); coachFloor = clock; } else { tool = null; sel = q; } beep('pon'); refresh(); }
-const tsuzuki = () => tool?.like;
-function mata(px, py) { const [x, y] = cell(px, py), c = centred(tool.like, px, py), q = inside(x, y) && !objAt(x, y, 0) && near(c, isShi(c) ? 2.3 : 1.5); if (!q) { okCells = cellsOf(tool.like); coachFloor = clock; if (inside(x, y)) nope(x + .5, y + .5); return; } change(() => S.objs.push({ ...q, id: nextId++ })); beep('pon'); }
+const tsuzuki = () => tool?.like, shiOku = () => tool?.k === 'oku' && (tool.like ? isShi(tool.like) : tool.q.k === 'shi');   // 設備をえらんでいる間は、置ける部屋の中だけを、ずっと明るくしておく
+function mata(px, py) { const [x, y] = cell(px, py), c = centred(tool.like, px, py), q = inside(x, y) && !objAt(x, y, 0) && near(c, isShi(c) ? 2.3 : 1.5); if (!q) { okCells = cellsOf(tool.like); coachFloor = clock; if (inside(x, y)) nope(x + .5, y + .5); return; } change(() => S.objs.push({ ...q, id: nextId++ })); if (isShi(q)) okCells = cellsOf(tool.like); beep('pon'); }
 function yame() { sel = draft = tool = null; pop = ''; beep('no'); refresh(); }
 const more = () => { if (!sel) return; const [w] = dimOf(sel), o = { ...sel, id: 0, x: Math.min(GW - w, sel.x + w) }; delete o.h; delete o.ban; if (sized(o)) o.kz = [o.w, o.d]; tool = null; sel = nearest(o, okKari); pop = ''; beep('hi'); show(sel); refresh(); };
 function show(o) { if (ph && view.k < 1) { const [w, d] = dimOf(o); zoom(1, ...P(o.x + w / 2, o.y + d / 2)); } const [t, b] = free(), [w, d] = dimOf(o), p = P(o.x + w / 2, o.y + d / 2), x = Math.max(80, Math.min(W - 90, p[0])), y = Math.max(t + 50, Math.min(b - 50, p[1])); if (x !== p[0] || y !== p[1]) { view.x += x - p[0]; view.y += y - p[1]; moved = true; } }
@@ -824,13 +825,49 @@ function lay(p) {
 }
 // かべがつながって部屋ができたら、中がきらきら光る。戸がなければ、つけるように言う
 let glad = null;
+// あと少しで部屋になる所をさがす。返すのは [{ cells: あいているマスか、部屋のかべではないマス, kabe: かべの種類ちがいか }]。
+// 部屋にならないわけは3つ: かべが1〜3マスあいている、庭のはしをかべのかわりにしている、部屋のかべではないかべがまざっている。
+// 庭のしきりにまちがえないように、まわりの6わり以上が部屋のかべの所だけにする
+function oshii() {
+  const N = getNav(); if (N.oshii) return N.oshii; const n = GW * GD, bar = new Uint8Array(n), out = N.oshii = []; if (!S.objs.some(isHeya)) return out;
+  for (const o of S.objs) { const v = isHeya(o) ? 2 : isKabe(o) ? 4 : isRoom(o) ? 3 : isHouse(o) ? 1 : 0; if (!v) continue; const [a, b, c, d] = rectOf(o); for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (v !== 3 || !bar[y * GW + x]) bar[y * GW + x] = v; }
+  const done = new Uint8Array(n), edge = e => { const x = e % GW, y = e / GW | 0; return !x || !y || x === GW - 1 || y === GD - 1; }, around = e => AROUND.map(([dx, dy]) => [e % GW + dx, (e / GW | 0) + dy]).filter(q => inside(...q)).map(([x, y]) => y * GW + x);
+  // s から広がれる所。ut は、しきりとみなすマス。soto なら、庭のはしに着いたらやめる
+  const spread = (s, mi, soto) => { const seen = new Uint8Array(n), l = [s], got = []; seen[s] = 1; while (l.length) { const c = l.pop(), cx = c % GW, cy = c / GW | 0; if (soto && edge(c)) return null; got.push(c); for (const [dx, dy] of AROUND) { const x = cx + dx, y = cy + dy, e = y * GW + x; if (!inside(x, y) || seen[e] || bar[e] || mi.has(e) || dx && dy && Math.min(bar[cy * GW + x], bar[y * GW + cx]) === 2 && Math.max(bar[cy * GW + x], bar[y * GW + cx]) === 3) continue; seen[e] = 1; l.push(e); } } return got; };
+  const good = (got, mi) => { if (got.length < 4 || got.some(e => N.ins[e] > 0 || done[e])) return false; const w = new Set(got.flatMap(around)); let h = 0, k = 0; for (const e of w) { if (bar[e] === 2) h++; if (bar[e] === 4 || mi.has(e) && !bar[e]) k++; } return h > 3 && h >= (h + k) * .6; };
+  const add = (got, cells, kabe) => { for (const e of got) done[e] = 1; out.push({ cells: cells.map(e => [e % GW, e / GW | 0]), kabe }); }, none = new Set();
+  // 種類のちがうかべ
+  const mita = new Uint8Array(n); for (let e = 0; e < n; e++) if (!bar[e] && !mita[e]) { const got = spread(e, none, true); for (const q of got || []) mita[q] = 1; if (!got) continue; if (good(got, none)) { const c = [...new Set(got.flatMap(around))].filter(q => bar[q] === 4); if (c.length) add(got, c, true); } }
+  // 1〜3マスのすき間と、角のぬけ
+  const segs = []; for (const [dx, dy] of [[1, 0], [0, 1]]) for (let y = 0; y < GD; y++) for (let x = 0; x < GW; x++) { if (!bar[y * GW + x]) continue; for (let t = 1, l = []; t <= 4; t++) { const a = x + dx * t, b = y + dy * t, e = b * GW + a; if (!inside(a, b)) break; if (bar[e]) { if (l.length && (bar[e] === 2 || bar[y * GW + x] === 2)) segs.push(l); break; } l.push(e); } }
+  for (let y = 0; y < GD - 1; y++) for (let x = 0; x < GW - 1; x++) { const q = [y * GW + x, y * GW + x + 1, (y + 1) * GW + x, (y + 1) * GW + x + 1]; for (const [a, b, c, d] of [[0, 3, 1, 2], [1, 2, 0, 3]]) if (bar[q[a]] === 2 && bar[q[b]] === 2 && !bar[q[c]] && !bar[q[d]]) segs.push([q[c]], [q[d]]); }
+  let best = []; for (const l of segs) { const mi = new Set(l), seen = new Set(); for (const s of new Set(l.flatMap(around))) { if (bar[s] || mi.has(s) || seen.has(s)) continue; const got = spread(s, mi, true); if (!got) continue; got.forEach(e => seen.add(e)); if (good(got, mi)) best.push([l, got]); } }
+  best.sort((a, b) => a[0].length - b[0].length || b[1].length - a[1].length); for (const [l, got] of best) if (!got.some(e => done[e])) add(got, l, false);
+  // 庭のはし
+  mita.fill(0); for (let e = 0; e < n; e++) if (!bar[e] && !mita[e]) { const got = spread(e, none, false); for (const q of got) mita[q] = 1; const c = got.filter(edge), w = new Set(got.flatMap(around)); if (c.length && got.length <= n * .5 && !got.some(q => N.ins[q] > 0 || done[q]) && got.length > 3 && [...w].filter(q => bar[q] === 2).length >= Math.max(4, c.length)) add(got, c, false); }
+  return out;
+}
+// 部屋になりそうでならない所を、光らせて教える。かべを引いている間は出さず、手を止めて少したってから。かべか部屋の段を開いている間は、ずっと出しておく
+let oshiiT = 0, oshiiK = '';
+function oshiiSoon() { oshiiT = clock + 1.6; }
+function stepOshii() {
+  if (watch || garden || ptr.size) { if (oshiiT) oshiiT = Math.max(oshiiT, clock + 1); return; } if (!oshiiT || clock < oshiiT) return; oshiiT = 0; const l = oshii(), k = packKey(l); if (k && k !== oshiiK) { toast(l[0].kabe ? '光っているかべを、部屋のかべにかえよう' : 'あいている所をふさぐと、部屋になるよ'); hintT = clock; } oshiiK = k;
+}
+let hintT = -99; const packKey = l => l.map(q => q.cells.map(c => turnXY(...c, (4 - muki) % 4, GW - 1, GD - 1).join()).sort().join(' ')).sort().join('/');
+function oshiiMark(g) {
+  if (watch || garden || ptr.size || sel || draft || oshiiT || !(clock - hintT < 8 || ['kabe', 'naka'].includes(cat) && !$('cards').hidden) || !oshii().length) return; const z = Math.max(2, Math.round(view.k * 1.5)), a = .5 + Math.sin(clock * 3.2) * .22;
+  for (const { cells } of oshii()) { g.beginPath(); for (const [x, y] of cells) { [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].forEach((q, i) => { const p = P(...q); i ? g.lineTo(...p) : g.moveTo(...p); }); g.closePath(); } g.fillStyle = `rgba(255,140,40,${a})`; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = z; g.stroke();
+    const l = cells.length > 6 ? [cells[cells.length >> 1]] : [cells[cells.length >> 1]]; for (const [x, y] of l) { const [X, Y] = P(x + .5, y + .5, 6), t = Math.round(Math.abs(Math.sin(clock * 3.2)) * 3) * z; YA.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') { g.fillStyle = r[i] === 'o' ? '#3b2447' : '#ff8c28'; g.fillRect(Math.round(X) + (i - 4) * z, Math.round(Y) + (j - 13) * z - t, z, z); } }); } }
+}
+const YA = ['..ooooo..', '..orrro..', '..orrro..', '..orrro..', '..orrro..', 'ooorrrooo', 'orrrrrrro', '.orrrrro.', '..orrro..', '...oro...', '....o....'];
 function made(was) {
   const ins = getNav().ins, l = [], ids = new Set(), wall = new Map(S.objs.filter(isHeya).map(o => [o.y * GW + o.x, o])); for (let e = 0; e < ins.length; e++) if (ins[e] > 0 && !(was[e] > 0) && !wall.has(e)) { l.push([e % GW + .5, (e / GW | 0) + .5]); ids.add(ins[e]); } if (!l.length) return;
-  const cx = l.reduce((a, q) => a + q[0], 0) / l.length, cy = l.reduce((a, q) => a + q[1], 0) / l.length; glad = { t: clock, l: l.filter((q, i) => l.length < 60 || hash(i, 5) < 60 / l.length).map(([x, y]) => [x, y, Math.hypot(x - cx, y - cy) * .07]) }; beep('hi');
-  const to = [...wall.values()].some(o => o.c === TO && DIR.some(([dx, dy]) => inside(o.x + dx, o.y + dy) && ids.has(ins[(o.y + dy) * GW + o.x + dx]))); toast(to ? '部屋ができました' : '部屋ができました。戸もつけよう');
+  const cx = l.reduce((a, q) => a + q[0], 0) / l.length, cy = l.reduce((a, q) => a + q[1], 0) / l.length; glad = { t: clock, all: l.map(q => [...q]), l: l.filter((q, i) => l.length < 60 || hash(i, 5) < 60 / l.length).map(([x, y]) => [x, y, Math.hypot(x - cx, y - cy) * .07]) }; beep('hi');
+  const to = [...wall.values()].some(o => o.c === TO && DIR.some(([dx, dy]) => inside(o.x + dx, o.y + dy) && ids.has(ins[(o.y + dy) * GW + o.x + dx]))); toast(to ? '部屋ができた！' : '部屋ができた！ 戸もつけよう');
 }
 function sparkle(g) {
   if (!glad) return; const T = clock - glad.t; if (T > 2) { glad = null; return; } const z = Math.max(1, Math.round(view.k));
+  if (T < 1.6) { g.beginPath(); for (const [x, y] of glad.all) [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]].forEach(([a, b], i) => { const p = P(x + a, y + b); i ? g.lineTo(...p) : g.moveTo(...p); }); g.fillStyle = `rgba(255,250,205,${Math.min(1, T * 5) * .85 * Math.min(1, (1.6 - T) / 1.1)})`; g.fill(); }   // できた部屋のゆかだけが、1回明るく光る
   for (const [x, y, d] of glad.l) { const t = (T - d) / .8; if (t <= 0 || t >= 1) continue; const [a, b] = P(x, y, 4 + t * 12), s = Math.max(1, Math.round(Math.sin(t * Math.PI) * 3)); for (const [c, e] of [['#ff9d2f', 1], ['#fff7c8', 0]]) { g.fillStyle = c; for (const [w, h] of [[s * 2 + 1, 1], [1, s * 2 + 1]]) g.fillRect(Math.round(a - (w * z) / 2) - e * z / 2, Math.round(b - (h * z) / 2) - e * z / 2, w * z + e * z, h * z + e * z); } }
 }
 // 部屋の外には置けないことを、2まいの絵で見せる: 庭の上は×、部屋のかべの中は○
