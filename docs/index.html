@@ -154,7 +154,8 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 /* 来た人ちょう */
 .na2{display:flex;align-items:center;gap:4px}#bookB{display:flex;align-items:center;gap:5px;height:44px;padding:0 9px 0 7px;font-size:16px}#bookB b,#book b{font-weight:400}
 #book{width:min(760px,94vw);padding-top:0;overflow-x:hidden}.bkh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin:0 -15px;padding:10px 15px 8px;background:var(--paper);box-shadow:inset 0 3px var(--ink)}.bkh .b{width:52px;height:44px}.bkh .close{margin-left:auto}#bkHead{display:flex;align-items:baseline;gap:12px;font-size:21px}#bkHead em{font-style:normal;font-size:18px}#book rt{font-size:10px;line-height:1.1}
-#kita s{text-decoration:none}.enr{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:14px;font-size:18px}.enr canvas{width:138px;height:69px;image-rendering:pixelated}.enr .kg{filter:brightness(0) opacity(.45)}
+#kita s{text-decoration:none}#bkHead .tab{display:flex;align-items:baseline;gap:6px;height:48px;padding:12px 12px 0;border:0;background:#efe6d4;color:var(--ink);font:inherit;box-shadow:inset 0 -3px var(--ink);opacity:.75}#bkHead .tab[aria-pressed=true]{background:#ffe27a;opacity:1;box-shadow:inset 0 0 0 3px var(--ink)}#bkHead .tab em{font-size:15px}.fu .nani{display:block;max-width:330px;line-height:1.5}
+.enr{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:14px;font-size:18px}.enr canvas{width:138px;height:69px;image-rendering:pixelated}.enr .kg{filter:brightness(0) opacity(.45)}
 #bkList{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:8px;padding:2px}
 .hc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;margin:0;padding:8px 4px 6px;min-height:184px}.hc>*{pointer-events:none}.hc>canvas{width:72px;height:87px}.hc .ho,.fu .ho{font-style:normal;color:#e08a1c;font-size:15px;line-height:1}.hc .ho{position:absolute;left:7px;top:7px}.hc .na{font-size:17px;line-height:1.2;min-height:34px;display:flex;align-items:flex-end}.hc.go{background:var(--sun)}.hc.ima{background:#ffe3ea}.hc u{position:absolute;right:0;top:0;background:var(--red);color:#fff;text-decoration:none;font-size:13px;padding:2px 6px}
 .tes{display:flex;justify-content:center;flex-wrap:wrap;gap:4px}.te{display:flex;align-items:center;gap:3px;height:32px;padding:0 4px;background:#f3ecdd;font-size:14px}.te.ok{background:#7fcf5c}.te em{font-style:normal}.te .jo{width:39px;height:27px}.te .ic{max-height:24px;width:auto}
@@ -975,7 +976,7 @@ const STAFF = KINDS.length - 1;   // このあとに、戦国武将がつづく(
 // 見た目とそろえる: 2 の人は、かみをまとめるか(bun)、長くするか(long)、花をつける(mokohana)。1 の人には、そのかみを使わない
 const WHOSE = { yukata: [1, 2, 2, 1, 2, 1, 1, 1, 2, 1, 2, 1], tsue: [1, 1], furoshiki: [2, 2], ryukku: [1, 2], mugi: [2, 2], kamera: [1, 2], ookii: [1, 1], sebiro: [1, 1], moko: [2, 1], nagai: [2, 2], staff: [0, 0, 0] }, whose = g => g.kid || KINDS[g.kind].kid ? 0 : WHOSE[KINDS[g.kind].id][g.v] || 0;
 const INKS = 'ohseqmkbwgtrnpcayuxiHfz', INN = ['#d6e5fb', '#2f6fc4'], OBI = k => parseInt(k[1], 16) > 14 && parseInt(k[3], 16) > 14 ? 0 : k, TOWEL = ['#fffaf0', '#bfe3f5'];
-const colorsOf = (g, mode) => { const [k, b, h, n, p, c] = KINDS[g.kind].cols[g.v], bu = KINDS[g.kind].bu, w = mode === 'yu' ? bu ? bu.yu : [INN[0], OBI(k) || b] : mode === 'wash' ? TOWEL : [k, b]; return { o: '#3b2447', h, s: '#ffd9b5', e: '#4a2f3a', q: '#ff9d8f', m: '#d8604f', k: w[0], b: w[1], z: INN[1], w: mode === 'wash' ? '#ffd9b5' : '#ffffff', g: '#9c6236', t: '#ffffff', r: '#e8503a', n: n || '#ff8f5a', p: p || '#ffd95e', c: c || '#e8503a', a: '#f0cd7a', y: '#ffd23f', u: '#a9e6fb', x: '#33263f', i: '#7f8bb0', H: lighter(h, .22), f: '#4f9a5f' }; };
+const colorsOf = (g, mode) => { const [k, b, h, n, p, c] = KINDS[g.kind].cols[g.v], bu = KINDS[g.kind].bu || KINDS[g.kind].ij, w = mode === 'yu' ? bu ? bu.yu : [INN[0], OBI(k) || b] : mode === 'wash' ? TOWEL : [k, b]; return { o: '#3b2447', h, s: '#ffd9b5', e: '#4a2f3a', q: '#ff9d8f', m: '#d8604f', k: w[0], b: w[1], z: INN[1], w: mode === 'wash' ? '#ffd9b5' : '#ffffff', g: '#9c6236', t: '#ffffff', r: '#e8503a', n: n || '#ff8f5a', p: p || '#ffd95e', c: c || '#e8503a', a: '#f0cd7a', y: '#ffd23f', u: '#a9e6fb', x: '#33263f', i: '#7f8bb0', H: lighter(h, .22), f: '#4f9a5f' }; };
 const pals = new Map(), palOf = (g, mode, v) => { const k = g.kind * 4096 + g.v * 128 + ({ yu: 1, wash: 2 }[mode] || 0) * 16 + v + 1; let l = pals.get(k); if (!l) { const c = colorsOf(g, mode); l = Uint32Array.from([...INKS], q => v < 0 ? C32(c[q]) : shade(C32(c[q]), v)); pals.set(k, l); } return l; };
 const people = new Map();
 // pose: 立つ・歩く 0〜2、'sit'、'wash'、'bath'、しぐさの名前。up はうしろ向き
@@ -991,14 +992,14 @@ function person(g, mode, pose, frame = 0, up = false, extra = '') {
   const H = lie ? pose === 'ne' ? 10 : 11 : rows.length, put = (x, y, art) => art.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = r[i]; if (c === '.') continue; const k = (y + j + 40) * 64 + x + i + 20; if (c === '_') grid.delete(k); else grid.set(k, c); } }), all = l => { for (const [x, y, art] of l || []) put(x, y < -4 && !bath ? H + y : y, art); };
   const flat = lie && lying(pose, up, frame, kid, big), lay = () => { for (const [k, c] of flat) { const x = ((k % 100) + 150) % 100 - 50, y = (k - x) / 100; grid.set((H - 1 + y + 40) * 64 + x + 26, c); } }; if (lie && (pose === 'ne') === up) lay();
   const face = l => l && (l[side] || l[0]) || [], it = lie ? null : gear && !['sit', 'wash', 'washsit', 'bath'].includes(pose) ? ITEM[K.item] : gear && pose === 'sit' && ['ryukku', 'kamera', 'furoshiki'].includes(K.item) ? ITEM[K.item] : null, food = pose === 'walk' && /P(\d\d\d)/.exec(extra), act = ACT[pose] || food && [foodAct(food[1])], bag = extra.includes('b') ? ITEM.omiyage : null, tw = !lie && extra.includes('t') ? ITEM.taoru : null;
-  const handy = act && ['kaban', 'shorui', 'tsue', 'ahiru', 'ami'].includes(K.item) ? null : it;    // 手を使うしぐさの間は、手の物をしまう
-  if (handy) all(up ? handy[2] : handy[0]); put(-OX, 0, rows); if (tw) all(up ? tw[3] : tw[1]); if (!(bu && own && !bath)) all(HAIR[hv] && face(HAIR[hv])); if (bu && !(up && !bath) && !(lie && pose !== 'ne')) all(KAO[K.kao]); if (bu && own && !bath && !lie) for (const q of KABUTO[bu.kabuto][up ? 1 : 0]) put(...q); if (bu && own && !bath && !lie && bu.sou) for (const q of SOU[bu.sou][up ? 1 : 0]) put(...q); if (bu && mode === 'yu' && up && !lie && !bath) all([[3, 11, MON5[bu.mon]]]); if (gear && !bath && pose !== 'wash') all(HAT[K.hat] && face(HAT[K.hat]));
+  const handy = act && ['kaban', 'shorui', 'tsue', 'ahiru', 'ami', 'shaku'].includes(K.item) ? null : it;    // 手を使うしぐさの間は、手の物をしまう
+  if (handy) all(up ? handy[2] : handy[0]); put(-OX, 0, rows); if (tw) all(up ? tw[3] : tw[1]); if (!(bu && own && !bath)) all(HAIR[hv] && face(HAIR[hv])); if ((bu || K.ij) && !(up && !bath) && !(lie && pose !== 'ne')) all(KAO[K.kao]); if (bu && own && !bath && !lie) for (const q of KABUTO[bu.kabuto][up ? 1 : 0]) put(...q); if (bu && own && !bath && !lie && bu.sou) for (const q of SOU[bu.sou][up ? 1 : 0]) put(...q); if (bu && mode === 'yu' && up && !lie && !bath) all([[3, 11, MON5[bu.mon]]]); if (gear && !bath && pose !== 'wash') all(HAT[K.hat] && face(HAT[K.hat]));
   if (lie) { if ((pose === 'ne') !== up) lay(); if (pose === 'ne' && !up) all([eyes]); if (pose === 'neyomu' && !up) all([[1, 8, ACT.yomu[0][2][2]]]); }
   if (act) all((up && pose === 'shashin' ? UPSHOT : up && UPACT[pose] || act[frame] || act[0]).map(([x, y, a]) => big && a[0].includes('_') ? x > 5 ? [11, 12, ['ko_', 'o__', 'o__', 'o__']] : [-2, 12, ['_ok', '__o', '__o', '__o']] : [big && a[0].length < 5 ? x > 8 ? x + 1 : x < 2 ? x - 1 : x : big && x > 8 ? x + 2 : x, kid && y > 10 ? y - 1 : y, a])); if (handy) all(up ? handy[3] || handy[1] : handy[1]); if (bag && !act) all(bag[1]);
   if (pose === 'sit' && extra.includes('o')) all(ACT.ocha[frame]);
   const l = [...grid.entries()], n = l.length; s = { n, H, dx: new Int8Array(n), dy: new Int8Array(n), c: new Uint8Array(n) }; l.forEach(([k, c], i) => { s.dx[i] = (k & 63) - 26; s.dy[i] = H - 1 - ((k >> 6) - 40); s.c[i] = INKS.indexOf(c); }); people.set(key, s); return s;
 }
-const headH = g => { const K = KINDS[g.kind]; return (K.kid || g.kid ? 17 : K.body === 'ookii' ? 22 : 20) + 1; }, hatH = g => { const K = KINDS[g.kind]; if (K.bu) return g.uma ? 43 : g.yu || g.tw ? 25 : 33; const hv = K.hairs ? K.hairs[g.v] : K.hair; return headH(g) + (hv === 'bun' || hv === 'moko' || K.hat === 'mugi' ? 4 : 1); };
+const headH = g => { const K = KINDS[g.kind]; return (K.kid || g.kid ? 17 : K.body === 'ookii' ? 22 : 20) + 1; }, hatH = g => { const K = KINDS[g.kind]; if (K.bu) return g.uma ? 43 : g.yu || g.tw ? 25 : 33; const hv = K.hairs ? K.hairs[g.v] : K.hair; return headH(g) + (K.ij ? 6 : hv === 'bun' || hv === 'moko' || K.hat === 'mugi' ? 4 : 1); };
 // ---- 戦国武将 ----
 // たまに馬で来る、とくべつなお客さん。ふやす時は BUSHO に1人たすだけでよい。
 // star はめずらしさ。いちばん広く治めた時の石高(おおよそ)で決める: ★ 60万石より下、★★ 60万石から、★★★ 200万石から。kome はその石高(万石、ちょうには「およそ」と出す)
@@ -1099,7 +1100,7 @@ function monPic(c, k, col, bg) { const g = c.getContext('2d'), n = 24, z = c.wid
 BODY.yoroi = [['..onkkkkno..', '.nnokyykonn.', 'onnokkkkonno', 'onnonnnnonno', '.osobbbboso.', '..okokkoko..', '..onnnnnno..', '..obboobbo..'], ['..onkkkkno..', '.nnokkkkonn.', 'onnokrrkonno', 'onnonnnnonno', '.osobbbboso.', '..okokkoko..', '..onnnnnno..', '..obboobbo..'], 'b'];
 const BU0 = KINDS.length;
 KINDS.push(...BUSHO.map(b => ({ id: b.id, bu: b, body: 'yoroi', hair: b.mage, kao: b.kao, cols: [b.cols], sp: .82 }))); for (const b of BUSHO) WHOSE[b.id] = [1];
-const isBu = g => g.kind >= BU0;
+const isBu = g => !!KINDS[g.kind].bu;
 // 馬。b 体、d 体のかげ、m たてがみ、c くらの布
 const UMA_T = ['......................oo.oo...', '.....................ombbbo...', '....................omdbbbbo..', '...................ommbbbebbo.', '..................ommbbbbbbbbo', '..................ommbbbbrrbqo', '.................ommbbbbo.ooo.', '...............ooommbbbbo.....', '...ooo.oooooooobmmmbbbbbo.....', '..omm.obbbccccccbmmbbbbo......', '.ommmobbbbccccccbbbbbbbo......', '.ommobbbbbcyccycbbbbbbbo......', '.ommobbbbbbbbbbbbbbbbbo.......', '.ommobbbbbbbbbbbbbbbbbo.......', '.omo.obbbbddddddddbbbo........'];
 const UMA_A = [['.oo..obbbodooooooobbdo........', '.....obbo.odo...obbo.odo......', '.....obbo.odo...obbo.odo......', '.....obo..odo....obo.odo......', '.....obo..odo....obo.odo......', '.....oxo..oxo....oxo.oxo......'], ['.oo..obbbodoooooooobbdo.......', '....obbo...odo..obbo..odo.....', '...obbo....odo.obbo....odo....', '...obo....odo..obo.....odo....', '..obo.....odo..oxo....odo.....', '..oxo.....oxo..........oxo....'], ['.oo..obbbodooooooobbdo........', '.....oobbodo.....obbdoo.......', '......obbdo......oobbdo.......', '......odobbo......odobbo......', '.....odo..obo....odo..obo.....', '.....oxo..oxo....oxo..oxo.....']];
@@ -1145,6 +1146,100 @@ function hanaMasu(c, x, y, muki, W, D, dan, put) {
 }
 // ちょうちょ。2まいの羽を開いたり、とじたり
 const CHOU = [['ll...ll', 'lllklll', '.llkll.', '.l.k.l.', 'll...ll'], ['..l.l..', '..lkl..', '..lkl..', '...k...', '..l.l..']], CHOUIRO = ['#ffffff', '#ffe25a', '#8fd0ff', '#ffb05a'];
+// ---- 偉人 ----
+// 武将とは別の、とくべつなお客さん。歩いて来て、ふつうの人と同じように湯に入る。ふやす時は IJIN に1人たすだけでよい。
+// ★も、お客さんの人数の決まりもない。来やすくなる条件(jo)と、来た回数の数え方は、武将と同じ
+// nani は、何をした人か。すがたがつたわっていない人は、その事も書く。waza は、その人だけのしぐさ { k しぐさ、say その時の言葉、fx まわりの人 }。aruku は、歩数を数えて歩く
+// せりふは、このゲームのために新しく書いたもの。本人が言ったとつたわる言葉ではない(松尾芭蕉の俳句だけは、本人の作品)
+const yukaN = c => () => [...S.floor].filter(f => f === c).length;
+const IJIN = [
+  { id: 'himiko', jo: { toki: 'asa' }, na: '卑弥呼', yomi: 'ひみこ', mon: 'ijhi', body: 'suso', hair: 'sage', hat: 'himiko', sei: 2, cols: ['#fff6e6', '#d8392f', '#2b2433', '#4fae6d', '#ffd23f', '#d8392f'], yu: ['#e85a4a', '#ffffff'], nani: ['1800年ほど前の女王。中国の古い本に出てくる', 'すがたは分からないので、絵はそうぞう'], waza: { k: 'kagami', say: '朝の光よ、かがみに集まれ', fx: 'shine' }, say: ['わたしは、ひみこ', '朝日が、気持ちよいな', 'かがみを、みがいておこう', '湯気が、雲のようじゃ', 'この国は、へいわじゃな'] },
+  { id: 'taishi', jo: { n: 5, pic: { t: 'bench', r: 0, c: 0 }, f: o => o.t === 'bench' }, na: '聖徳太子', yomi: 'しょうとくたいし', mon: 'ijhito', body: 'hou', hat: 'kanmuri', kao: 'hosohige', item: 'shaku', cols: ['#d0623a', '#7a4fb0', '#2b2433', '#ffffff'], yu: ['#a86ad0', '#ffffff'], nani: ['1400年ほど前に、国の決まりを作った人', '10人の話を一度に聞いたという話が、つたわっている'], waza: { k: 'kiku', say: 'みんなの話、ぜんぶ聞こえたよ', fx: 'hanasu' }, say: ['しょうとくたいしです', 'なかよくするのが、一番です', 'さあ、だれから話しますか', 'いすが多くて、助かります', '話し合って、決めましょう'] },
+  { id: 'murasaki', jo: { n: 1, pic: { t: 'shi', k: 'manga', w: 3, d: 3, r: 0 }, f: o => o.k === 'manga' }, na: '紫式部', yomi: 'むらさきしきぶ', mon: 'ijfude', body: 'juni', hair: 'sage', kao: 'maro', sei: 2, cols: ['#9a5fc0', '#c2486a', '#2b2433', '#ffb0cf', '#8fc46a'], yu: ['#a77fc4', '#ffe08a'], nani: ['1000年ほど前に、「<ruby>源氏<rt>げんじ</rt></ruby>物語」という長い物語を書いた人'], waza: { k: 'kaku', say: '続きを、思いつきました', fx: 'note' }, say: ['むらさきしきぶと、申します', '本の多い宿は、よいですね', '月を見ると、書きたくなります', 'この湯の話も、書きましょう', 'つぎは、どんなお話かしら'] },
+  { id: 'basho', jo: { n: 1, pic: { t: 'koi', r: 0, c: 0 }, f: o => o.t === 'koi' }, na: '松尾芭蕉', yomi: 'まつお ばしょう', mon: 'ijkaeru', body: 'haori', hair: 'bozu', hat: 'zukin2', kao: 'maroshiro', item: 'tsue', cols: ['#8a7a5a', '#c9b78a', '#d8d4da', '#6a5a4a', '#ffd95e', '#4a4048'], yu: ['#7a8f6a', '#f0e2c4'], nani: ['350年ほど前に、<ruby>俳句<rt>はいく</rt></ruby>を作った人。旅をして「おくのほそ道」を書いた'], waza: { k: 'tanzaku', say: '古池や かわず飛びこむ 水の音', fx: 'note' }, say: ['ばしょうと、申します', '旅のつかれが、とれますな', '一つ、できそうです', '水の音が、いいですな', 'さて、つぎはどこへ行こう'] },
+  { id: 'hokusai', jo: { n: 1, pic: { t: 'taki', r: 0, c: 0 }, f: o => o.t === 'taki' }, na: '葛飾北斎', yomi: 'かつしか ほくさい', mon: 'ijyama', body: 'haori', hair: 'bozu', kao: 'maroshiro', cols: ['#3a5a8a', '#8fb4d8', '#e6e1ea', '#2f4a74'], yu: ['#2f6fc4', '#ffffff'], nani: ['200年ほど前の絵かき。<ruby>富士山<rt>ふじさん</rt></ruby>や、たきの絵が有名'], waza: { k: 'egaku', say: 'たきも湯気も、絵になるぞ！', fx: 'shine' }, say: ['おれは、ほくさい。絵かきだ', 'まだまだ、うまくなるぞ', 'ふじの山は、見えるかい？', '年をとっても、絵が大すきだ', '波の形は、おもしろいな'] },
+  { id: 'tadataka', jo: { n: 60, pic: { yuka: 's' }, g: yukaN('s') }, na: '伊能忠敬', yomi: 'いのう ただたか', mon: 'ijashi', body: 'haori', hat: 'jin', kao: 'mayushiro', item: 'sokuryo', cols: ['#5a7a6a', '#a89a7a', '#9a949c', '#4a6458', '#ffd95e', '#b8925a'], yu: ['#4f8f7a', '#fff0b8'], nani: ['200年ほど前に、日本中を歩いてはかり、地図を作った人'], waza: { k: 'hakaru', say: '', aruku: 1 }, say: ['いのうただたかです', '同じ歩はばで、歩くのがこつ', 'よい道ですな。歩きやすい', '日本中を、歩きましたよ', '庭の地図も、作りましょう'] },
+  { id: 'gennai', jo: { n: 1, pic: { t: 'jihan', r: 0, c: 0 }, f: o => o.t === 'jihan' }, na: '平賀源内', yomi: 'ひらが げんない', mon: 'ijden', body: 'haori', hair: 'mage', cols: ['#8a5a8a', '#d8c04a', '#2b2433', '#6a4070'], yu: ['#c08ad0', '#ffd23f'], nani: ['250年ほど前の発明家。電気の出る箱「エレキテル」を直した'], waza: { k: 'ereki', say: 'ごらんあれ、エレキテル！', fx: 'odoroki' }, say: ['げんないさんだよ！', 'この箱は、どう動くんだ？', '新しい物は、わくわくするね', '思いついたら、作ってみよう', 'しっぱいも、おもしろいよ'] },
+  { id: 'ryoma', jo: { n: 1, pic: { t: 'tsubo', r: 0, c: 0 }, f: o => o.t === 'tsubo' }, na: '坂本龍馬', yomi: 'さかもと りょうま', mon: 'ijfune', body: 'haori', hair: 'bosa', cols: ['#4a4a5a', '#8a8f9a', '#3a2620', '#33333f'], yu: ['#4f7ac0', '#ffffff'], nani: ['160年ほど前、なかの悪い人たちを、なかよくさせて、新しい国作りを助けた人', '旅先で、<ruby>温泉<rt>おんせん</rt></ruby>にも入った'], waza: { k: 'sora', say: '海の向こうが、見たいぜよ！', fx: 'hello' }, say: ['りょうまじゃ！', 'ええ湯じゃのう！', '船で、遠くへ行きたいのう', 'みんな、なかようしようや', '日本は、まだまだ変わるぜよ'] },
+  { id: 'yukichi', jo: { n: 1, pic: { t: 'gyu', r: 0, c: 0 }, f: o => o.t === 'gyu' }, na: '福沢諭吉', yomi: 'ふくざわ ゆきち', mon: 'ijhon', body: 'haori', cols: ['#3a4a5a', '#b0a48a', '#3a3038', '#2b3844'], yu: ['#5a6a8a', '#ffd95e'], nani: ['150年ほど前に、「学問のすすめ」を書き、学校を作った人'], waza: { k: 'yomu', say: '本を読むと、世界が広がるよ', fx: 'note' }, say: ['ゆきちです。こんにちは', '牛にゅうは、体にいいですよ', '学ぶのは、楽しいですね', '分からない事は、聞いてみよう', '友だちと、学ぶのもいいね'] },
+  { id: 'soseki', jo: { n: 1, pic: { t: 'mochi', r: 0, c: 1 }, f: o => o.t === 'mochi' && o.c === 1 }, na: '夏目漱石', yomi: 'なつめ そうせき', mon: 'ijneko', body: 'sebiro', kao: 'hige8', item: 'neko', cols: ['#5a5058', '#44404a', '#2b2433'], yu: ['#6a7a9a', '#f4f0e6'], nani: ['120年ほど前の小説家。「<ruby>坊<rt>ぼ</rt></ruby>っちゃん」や、ねこの出てくる小説を書いた'], waza: { k: 'naderu', say: 'きみは、いつもついて来るね', fx: 'heart' }, say: ['そうせきです', 'あまい物には、目がなくてね', 'ねこも、湯気が好きらしい', 'この湯は、小説になるね', 'のんびりするのも、だいじだ'] },
+  { id: 'noguchi', jo: { n: 1, pic: { t: 'mizu', r: 0, c: 0 }, f: o => o.t === 'mizu' }, na: '野口英世', yomi: 'のぐち ひでよ', mon: 'ijken', body: 'hakui', hair: 'mojya', kao: 'hige8', cols: ['#fffaf0', '#6a7080', '#33262a', '#d8d4e0'], yu: ['#5fb8a8', '#ffffff'], nani: ['100年ほど前のお医者さん。外国で、病気のもとを研究した'], waza: { k: 'kenbi', say: '小さな物も、よく見えるぞ', fx: 'ask' }, say: ['のぐちひでよです', '手をあらうのを、わすれずに', 'あきらめずに、続けよう', '湯の中には、何がいるかな', 'よくねて、よく学ぼう'] },
+  { id: 'umeko', jo: { n: 1, pic: { t: 'shi', k: 'kafe', w: 3, d: 3, r: 0 }, f: o => o.k === 'kafe' }, na: '津田梅子', yomi: 'つだ うめこ', mon: 'ijume', body: 'skirt', hair: 'tabane', sei: 2, cols: ['#fff6ee', '#7a3a5a', '#3a2620', '#e87a9a'], yu: ['#f49ab8', '#ffffff'], nani: ['6さいでアメリカへ行って学び、女の人が英語を学ぶ学校を作った人'], waza: { k: 'teofuru', say: 'ハロー！ お元気ですか？', fx: 'hello' }, say: ['つだうめこです', 'いっしょに、英語を話しましょう', 'アメリカまで、船で行ったのよ', 'やってみたいことは、ある？', 'お茶も、いただきたいわ'] },
+];
+// 体。[前, うしろ, 足の色]
+Object.assign(BODY, {
+  haori: [['..okkwwkko..', '.okkbwwbkko.', '.okkbbbbkko.', '.osobnnboso.', '..okbbbbko..', '..okbbbbko..', '..obbbbbbo..', '..obboobbo..'], ['..okkkkkko..', '.okkkkkkkko.', '.okkknnkkko.', '.osokkkkoso.', '..okkkkkko..', '..okkkkkko..', '..obbbbbbo..', '..obboobbo..'], 's'],
+  hou: [['..okkttkko..', '.okkkkkkkko.', 'okkkkkkkkkko', 'okkokbbkokko', 'ooookkkkoooo', '..okkkkkko..', '.okkkkkkkko.', '.owwwwwwwwo.'], 0, 'x'],
+  juni: [['..okrwwrko..', '.okkprrpkko.', 'okkkkppkkkko', 'okkkkbbkkkko', 'onkkkkkkkkno', 'opnkkkkkknpo', 'owpnkkkknpwo', 'rwwpnkknpwwr'], ['..okkkkkko..', '.okkkkkkkko.', 'okkkkkkkkkko', 'okkkkkkkkkko', 'onkkkkkkkkno', 'opnkkkkkknpo', 'owpnkkkknpwo', 'rwwpnkknpwwr'], 'r'],
+  hakui: [['..okkwwkko..', '.okkkirkkko.', '.okokirkoko.', '.osokirkoso.', '..okkikkko..', '..okkokkko..', '..okkokkko..', '..obboobbo..'], ['..okkkkkko..', '.okkkkkkkko.', '.okokkkkoko.', '.osokkkkoso.', '..onnnnnno..', '..okkkkkko..', '..okkokkko..', '..obboobbo..'], 'b'],
+  skirt: [['..okknnkko..', '.okkkknkkko.', '.okokkkkoko.', '.osobbbboso.', '..obbbbbbo..', '..obbbbbbo..', '.obbbbbbbbo.', '.obbbbbbbbo.'], ['..okkkkkko..', '.okkkkkkkko.', '.okokkkkoko.', '.osobbbboso.', '..obbbbbbo..', '..obbbbbbo..', '.obbbbbbbbo.', '.obbbbbbbbo.'], 'x'],
+});
+{ const L = twin(0, 4, ['oh', 'oh', 'oh', 'oh', 'oh', 'ohh', 'ohh', 'ohh', 'ohh', 'ohh', 'ohh', 'oh.', 'oo.'], 9).map(([x, y, a], i) => i ? [x, y, a.map(q => q.padStart(3, '.'))] : [x, y, a]);
+Object.assign(HAIR, {
+  sage: [L, [[0, 7, [...Array(7).fill('.ohhhhhhhho.'), '..ohhhhhho..', '...oooooo...']]], HAIR.long[2]],
+  bosa: [[[-1, -2, ['....oo..o.....', '...ohhooho.o..', '..ohhhhhhhoho.', '.ohhhhhhhhhho.', '.ohhhhhhhhhhho', '.ohhhhhhhhhho.']], [0, 6, ['oh', 'ho']], [10, 6, ['ho', 'oh']]], [[-1, -2, ['....oo..o.....', '...ohhooho.o..', '..ohhhhhhhoho.', '.ohhhhhhhhhho.']], [4, 6, ['ohho', 'ohho', 'ohho', '.oo.']]], [[-1, 0, ['....oo..o.....', '..ohhhhhhhoho.', '.ohhhhhhhhhho.']]]],
+  mojya: [[[-1, -2, ['...oo.oo.oo...', '..ohhohhohho..', '.ohhHhhhhHhho.', 'ohhhhhHhhhhhho', 'ohHhhhhhhHhhho', '.ohhhhhhhhhho.', '.ohh......hho.']]], [[-1, -2, ['...oo.oo.oo...', '..ohhohhohho..', '.ohhHhhhhHhho.', 'ohhhhhHhhhhhho', 'ohHhhhhhhHhhho', 'ohhhhHhhhhhhho', '.ohhhhhhHhhho.', '.ohhHhhhhhhho.', '..ohhhhhhhho..', '...oooooooo...']]], [[-1, 1, ['..ohhohhohho..', '.ohhHhhhhHhho.', '.ohhhhhhhhhho.', '.ohh......hho.']]]],
+  tabane: [[[2, -4, ['..oooo..', '.ohhhho.', '.ohhhho.']], [-1, -1, ['...oooooooo...', '..ohhhhhhhho..', '.ohhHhhhhHhho.', 'ohhhhhhhhhhhho', 'ohhhhhhhhhhhho', 'ohh........hho', '.oh........ho.']]], [[2, -4, ['..oooo..', '.ohhhho.', '.ohhhho.']], [-1, -1, ['...oooooooo...', '..ohhhhhhhho..', '.ohhHhhhhHhho.', 'ohhhhhhhhhhhho', 'ohhhhhhhhhhhho', 'ohhhhhhhhhhhho', '.ohhhhhhhhhho.', '..ohhhhhhhho..']]], [[2, -2, ['..oooo..', '.ohhhho.', '.ohhhho.']], [-1, 1, ['..ohhhhhhhho..', '.ohhHhhhhHhho.', '.ohh......hho.']]]],
+}); }
+Object.assign(HAT, {
+  himiko: [[[0, -4, ['.....oo.....', '....oyyo....', '...oyrryo...', '.o.oyrryo.o.', 'oyo.oyyo.oyo', '.oyyyyyyyyo.', '..oooooooo..']], [3, 10, ['f....f', '.fyyf.']]], [[0, 0, ['............', '.oyyyyyyyyo.', '..oooooooo..']]]],
+  kanmuri: [[[0, -4, ['....oooo....', '...oxxxxo...', '...oxxxxo...', '...oxiixo...', '..oxxxxxxo..', '.oxxxxxxxxo.', '.oxxxxxxxxo.']]], [[0, -4, ['....oooo....', '...oxxxxo...', '...oxxxxo...', '...oxxxxo...', '..oxxxxxxo..', '.oxxxxxxxxo.', '.oxxxxxxxxo.', '....oxxo....', '....oxxo....', '....oxxo....']]]],
+  zukin2: [[[0, -1, ['...oooooo...', '..occcccco..', '.occcccccco.', '.occcccccco.', '.occcccccco.', '.oooooooooo.']]], [[0, -1, ['...oooooo...', '..occcccco..', '.occcccccco.', '.occcccccco.', '.occcccccco.', '.occcccccco.', '.occcccccco.', '..occcccco..', '..occcccco..']]]],
+  jin: [[[-1, -2, ['......oo......', '....ooccoo....', '..ooccccccoo..', '.occccccccaco.', 'occccccccccaco', '.oooooooooooo.']]], 0],
+});
+Object.assign(ITEM, {
+  shaku: [[], [[4, 11, ['oaao', 'oaao', 'oaao', 'saas']]]],
+  sokuryo: [[], [[11, -21, ['.ooo.', 'oyryo', 'oyryo', '.ooo.', '..g..', '..g..', '..g..', '..g..', '..g..', '..g..', '..g..', '.sg..', '..g..', '..g..', '..g..', '..g..', '..g..', '..g..', '..g..', '..g..', '..o..']]]],
+  neko: [[], [[13, -8, ['.o..o.....', 'oioio..oo.', 'oiiiio..oi', 'oyiyio.oio', 'oiwiiooio.', '.oiiiiiio.', '.oiiiiiio.', '..ow.ow.o.']]]],
+});
+Object.assign(KAO, { hosohige: [[4, 8, ['h...h']], [6, 10, ['h']]], maro: [[4, 4, ['hh.hh']], [4, 5, ['ss.ss']]], maroshiro: [[4, 5, ['tt.tt']]], mayushiro: [[4, 5, ['hh.hh']]], hige8: [[4, 8, ['hh.hh']], [3, 9, ['h.sms.h']]] });
+// しぐさ。2こまずつ
+const KAMI = [2, 11, ['oooooooo', 'owwwwwwo', 'owxxwwwo', 'owwwwwwo', 'soooooos']], BAN = [-1, 9, ['oooooooo', 'owwwwwwo', 'owwuwwwo', 'owuuuwwo', 'ouuuuuwo', 'offffffo', 'oooooooo']], ELE = [1, 12, ['oooooooooo', 'owwwrrwwwo', 'owwwrrwwwo', 'oooooooooo']];
+Object.assign(ACT, {
+  kagami: [[noArm, [9, 1, ['.yyy.', 'yuuwy', 'yuwuy', 'ywuuy', '.yyy.', '.oso.', 'oko..', 'ok...']]], [noArm, [9, 0, ['w.yyy.w', '.yuwuy.', '.ywuwy.', '.yuwuy.', 'w.yyy.w', '..oso..', '.oko...', '.ok....']]]],
+  kiku: [[noArm, [9, 5, ['.oo', 'oso', 'sso', 'oko', 'oko', 'ok.']]], [noArm, [1, 11, ['_o', '_o', '_o']], [9, 5, ['.oo', 'oso', 'sso', 'oko', 'oko', 'ok.']], [0, 5, ['oo.', 'oso', 'oss', 'oko', 'oko', '.ko']]]],
+  kaku: [[noArm, KAMI, [8, 7, ['..og', '.og.', 'oso.', 'xko.', '.ko.']]], [noArm, KAMI, [6, 8, ['..og.', '.og..', 'oso..', 'xkko.', '..ko.']]]],
+  egaku: [[noArm, [1, 11, ['_o', '_o', '_o']], BAN, [7, 9, ['...so', 'xggso', '..oko', '..ko.']]], [noArm, [1, 11, ['_o', '_o', '_o']], BAN, [6, 11, ['...so', 'uggso', '..oko', '..ko.']]]],
+  tanzaku: [[noArm, [9, 5, ['.oooo', '.owwo', '.oxwo', '.oxwo', '.owwo', '.owxo', '.owwo', 'sooos', 'kko..']]], 0],
+  hakaru: [[noArm, [4, 11, ['owwo', 'owxo', 'ssso']]], 0],
+  ereki: [[noArm, ELE, [10, 9, ['...so', '..iio', '.oi..']]], [noArm, ELE, [10, 11, ['oi...', '..iio', '...so']], [-5, 6, ['..y...', '.yy.y.', 'yyyyy.', '..yyy.', '..y..y', '.y....']]]],
+  naderu: [[noArm, [9, 11, ['ko..', '.oko', '..so']]], [noArm, [9, 11, ['ko...', '.okko', '...so']]]],
+  kenbi: [[noArm, [6, 6, ['.oo...', 'oyyo..', '.oyyo.', '..oyoo', '.oxooo', '.oosso', 'oooooo']], [3, 6, ['sso']]], 0],
+});
+for (const k of Object.keys(ACT)) if (ACT[k][1] === 0) ACT[k][1] = undefined;
+// しるし。5×5 の点の絵。家紋のかわりに、頭の上と、ちょうに出す
+Object.assign(MON5, { ijhi: ['t.t.t', '.ttt.', 'ttttt', '.ttt.', 't.t.t'], ijhito: ['.t.t.', '.t.t.', '.....', 't.t.t', 't.t.t'], ijfude: ['...tt', '..tt.', '.tt..', 'tt...', 't....'], ijkaeru: ['t...t', 'ttttt', 't.t.t', 'ttttt', '.ttt.'], ijyama: ['..t..', '.t.t.', '.ttt.', 'ttttt', 'ttttt'], ijashi: ['.t...', '.t.t.', '...t.', '.t...', '.t.t.'], ijden: ['..tt.', '.tt..', 'tttt.', '..t..', '.t...'], ijfune: ['..t..', '..tt.', '..ttt', 'ttttt', '.ttt.'], ijhon: ['tt.tt', 't.t.t', 't.t.t', 't.t.t', '.t.t.'], ijneko: ['t...t', 'tt.tt', 'ttttt', 't.t.t', '.ttt.'], ijken: ['.t...', '..t..', '...t.', 't..t.', 'tttt.'], ijume: ['.t.t.', 't.t.t', '.t.t.', '..t..', '..t..'] });
+for (const b of IJIN) MON[b.mon] = (x, y) => MON5[b.mon][Math.floor((y + 10) / 4)]?.[Math.floor((x + 10) / 4)] === 't';
+const IJ0 = KINDS.length; KINDS.push(...IJIN.map(b => ({ id: b.id, ij: b, body: b.body, hair: b.hair, hat: b.hat, item: b.item, kao: b.kao, cols: [b.cols], sp: b.item === 'tsue' ? .72 : .9 }))); for (const b of IJIN) WHOSE[b.id] = [b.sei || 1];
+const isIj = g => g.kind >= IJ0, isTk = g => g.kind >= BU0, tokOf = g => KINDS[g.kind].bu || KINDS[g.kind].ij;
+// ---- 来る、しぐさをする ----
+// 武将とは別の時計で、1人ずつ来る。かみなりとふぶきの間と、大宴会の間は、来ない。武将が馬で来ている間は、少し待つ
+const newIj = () => ({ t: rnd(70, 130), mae: [], miru: 0, haya: false }); let ij = { t: 90, mae: [], miru: 0 };
+const ijNow = () => guests.find(isIj), ijPick = () => { const f = IJIN.filter(b => !ij.mae.slice(-6).includes(b.id)), b = omoPick(f); ij.mae = [...ij.mae, b.id].slice(-12); return b; };
+function ijCome(b) {
+  const gate = getNav().gate; if (!gate) return false; const e = gateCell(gate.s, gate.a + (gate.b - gate.a >> 1)), o = outside(e, gate.s); meiboKita(b.id);
+  const g = { x: o[0][0] + .5, y: o[0][1] + .5, ox: 0, oy: 0, home: e, side: gate.s, dest: -1, kind: IJ0 + IJIN.indexOf(b), v: 0, kid: false, sp: KINDS[IJ0 + IJIN.indexOf(b)].sp, st: 'walk', path: [...o.slice(1), e], wait: .3, step: 0, dir: 1, up: true, look: Math.random() * 97, left: 3, hanasu: 2.4, wz: 0, wzT: 0 }; guests.push(g); bu.kita = clock + 9; bu.dare = g; showKita(b); beep('kita'); return true;
+}
+function stepIj(dt) {
+  const g = ijNow(); if (!g) { if (enkai || enMatsu || storm() || !guests.length) return; if (!(clock < ij.miru)) { ij.miru = clock + 1; ij.haya = IJIN.some(b => !kaisuu(b.id) && joken(b).ok); } if ((ij.t -= ij.haya ? dt * 2 : dt) < 0 && !buNow()?.uma && !bu.kita) { ij.t = rnd(180, 330); ij.miru = 0; ijCome(ijPick()); } return; }
+  const b = KINDS[g.kind].ij; if (g.hosu !== undefined && !g.act?.now) { if (g.path.length) { const n = Math.floor(g.step - g.hosu); if (n > 0 && n - (g.hoN || 0) >= 12) { g.hoN = n; buSay(g, `${n}歩、${n + 1}歩……`); } g.hoE = n; } else { buSay(g, `ぴったり、${g.hoE || 1}歩です！`); chikaku(g, 5, q => mood(q, 'shine')); g.hosu = g.hoN = undefined; } return; }
+  if (!g.act?.ij && !g.act?.now && !hidden(g) && (g.hanasu -= dt) < 0) { buSay(g, g.hai ? pick(b.say.slice(1).filter(t => t !== g.say)) : b.say[0]); g.hai = true; g.hanasu = rnd(8, 13); }
+}
+const chikaku = (g, r, f) => { const in0 = !!roomIn(g.x, g.y); for (const q of guests) if (q !== g && !hidden(q) && Math.hypot(q.x - g.x, q.y - g.y) < r && !!roomIn(q.x, q.y) === in0) f(q); };
+// 好きな物のそばか、庭のあいた所へ行って、その人だけのしぐさをする。1回来る間に2、3回
+function ijWaza(g, f) {
+  const b = KINDS[g.kind].ij, N = getNav(); if (g.wz >= 3 || g.wzT > clock || storm() || wetNow(g) && Math.random() < .5) return false; const ok = (x, y) => inside(x, y) && f.cost[y * GW + x] > 0 && !hanaOf(S.floor[y * GW + x]) && !(N.rm[y * GW + x] > 0), l = [];
+  if (b.jo.f) for (const o of S.objs) if (+b.jo.f(o)) { const [x0, y0, x1, y1] = rectOf(o); for (let y = y0 - 1; y <= y1; y++) for (let x = x0 - 1; x <= x1; x++) if ((x < x0 || y < y0 || x >= x1 || y >= y1) && ok(x, y)) l.push([x, y], [x, y]); }
+  if (b.waza.aruku || !l.length) { l.length = 0; for (let y = 0; y < GD; y++) for (let x = 0; x < GW; x++) if (ok(x, y) && !(N.ins[y * GW + x] > 0)) l.push([x, y]); } if (!l.length) return false;
+  const mie = ([x, y]) => [[1, 0], [0, 1], [1, 1], [2, 2]].reduce((n, [a, b]) => n + (inside(x + a, y + b) && N.blk[(y + b) * GW + x + a] ? 1 : 0), 0), m = Math.min(...l.map(mie)); if (!b.waza.aruku) l.splice(0, l.length, ...l.filter(c => mie(c) === m));   // 物のかげにならない所
+  const c = b.waza.aruku ? Array.from({ length: 14 }, () => pick(l)).sort((a, c) => f.cost[c[1] * GW + c[0]] - f.cost[a[1] * GW + a[0]])[0] : pick(l), p = f.to([c]); if (!p) return false;
+  g.wz++; g.wzT = clock + rnd(22, 38); g.path = p; if (b.waza.aruku) { g.hosu = g.step; g.hoE = 0; g.wait = .4; } else { act(g, b.waza.k, 6.5); g.act.ij = 1; } return true;
+}
+// しぐさの始まり。手前を向いて話し、まわりの人が、それにこたえる
+function ijHajime(g) {
+  const w = KINDS[g.kind].ij.waza; g.up = false; buSay(g, w.say); g.sayT = clock + 4.4; g.hanasu = rnd(9, 13);
+  chikaku(g, w.fx === 'hanasu' ? 7 : 5, q => { if (w.fx === 'hanasu') { q.say = pick(['あのね', 'きいて、きいて', 'それでね', 'お湯がね', 'きのうね']); q.sayT = clock + .4 + Math.random() * 2; q.moodT = 0; return; } mood(q, w.fx === 'hello' ? 'heart' : w.fx); if (q.at || q.act?.now || q.path.length && Math.random() < .5) return; const u = g.x - q.x, v = g.y - q.y; q.dir = u > v ? 1 : -1; q.up = u + v < -.02; if (w.fx === 'hello') { act(q, 'teofuru', 2.4, true); q.act.mi = true; } else if (w.fx === 'odoroki') { act(q, 'bikkuri', 1.6, true); q.act.mi = true; } });
+}
 // ---- 来た人ちょう ----
 // だれが何回来たかと、来やすくなる条件。来た回数は、宿とは別の名前(LS + '.kita')で、この機械に1つだけ書く。だから、新しい宿を作っても、もどすをおしても消えない。「宿のひかえ」にも入る
 // 本の組(HON)をふやすと、上にタブがならぶ。list の1人は { id, na, yomi, jo, mon, yu } を持つ
@@ -1155,11 +1250,12 @@ const addKita = o => { for (const [k, v] of Object.entries(kitaOk(o))) kita[k] =
 function meiboKita(id) { kita[id] = kaisuu(id) + 1; saveKita(); bookBtn(); if ($('book').open) bookShow(); }
 // 天気と時間は、2分前までにあれば、合ったことにする
 const atta = {}; function stepAtta() { atta[wxNow] = clock; atta[tokiNow()] = clock; }
-function joken(b) { const j = b.jo, k = j.wx || j.toki; if (k) { const ok = clock - (atta[k] ?? -1e9) < 120; return { ok, have: ok ? 1 : 0, n: 1 }; } let have = 0; for (const o of S.objs) { const v = +j.f(o) || 0; have = j.most ? Math.max(have, v) : have + v; } return { ok: have >= j.n, have, n: j.n }; }
-const HON = [{ id: 'busho', name: '武将', yomi: 'ぶしょう', list: [...BUSHO].sort((a, b) => a.star - b.star), need: b => BNEED[b.star - 1], now: () => { const g = buNow(); return g && KINDS[g.kind].bu; } }];
+function joken(b) { const j = b.jo, k = j.wx || j.toki; if (k) { const ok = clock - (atta[k] ?? -1e9) < 120; return { ok, have: ok ? 1 : 0, n: 1 }; } if (j.g) { const have = j.g(); return { ok: have >= j.n, have, n: j.n }; } let have = 0; for (const o of S.objs) { const v = +j.f(o) || 0; have = j.most ? Math.max(have, v) : have + v; } return { ok: have >= j.n, have, n: j.n }; }
+const HON = [{ id: 'busho', name: '武将', yomi: 'ぶしょう', list: [...BUSHO].sort((a, b) => a.star - b.star), need: b => BNEED[b.star - 1], now: () => { const g = buNow(); return g && KINDS[g.kind].bu; } }, { id: 'ijin', name: '偉人', yomi: 'いじん', list: IJIN, now: () => { const g = ijNow(); return g && KINDS[g.kind].ij; } }];
 let book = 0, page = '';
-const hitoN = () => guests.filter(g => !isBu(g)).length, atta1 = (B, b) => { const j = joken(b), n = B.need?.(b) || 0; return { ...j, need: n, hito: hitoN() >= n, all: j.ok && hitoN() >= n }; };
-function bookBtn() { const B = HON[0], n = B.list.filter(b => kaisuu(b.id)).length; $('bookN').textContent = `${n}/${B.list.length}`; $('bookB').setAttribute('aria-label', `来た人を見る。${B.list.length}人のうち${n}人`); }
+const hitoN = () => guests.filter(g => !isTk(g)).length, atta1 = (B, b) => { const j = joken(b), n = B.need?.(b) || 0; return { ...j, need: n, hito: hitoN() >= n, all: j.ok && hitoN() >= n }; };
+const atsume = B => B.list.filter(b => kaisuu(b.id)).length;
+function bookBtn() { const n = HON.reduce((a, B) => a + atsume(B), 0), N = HON.reduce((a, B) => a + B.list.length, 0); $('bookN').textContent = `${n}/${N}`; $('bookB').setAttribute('aria-label', `来た人を見る。${N}人のうち${n}人`); }
 // 人の絵。kage は、かげだけ
 function hitoPic(c, kind, mode, kage) {
   const g = { kind, v: 0, uma: 0 }, s = person(g, mode, 'walk'), p = palOf(g, mode, -1), x = c.getContext('2d'), a = s.dx, b = s.dy; let x0 = 99, x1 = -99, y0 = 99, y1 = -99; for (let n = 0; n < s.n; n++) { x0 = Math.min(x0, a[n]); x1 = Math.max(x1, a[n]); y0 = Math.min(y0, b[n]); y1 = Math.max(y1, b[n]); }
@@ -1168,22 +1264,22 @@ function hitoPic(c, kind, mode, kage) {
 const joPic = b => b.jo.wx ? ic(WXS.find(q => q[0] === b.jo.wx)[2]) : b.jo.toki ? ic(TOKI.find(q => q[0] === b.jo.toki)[2]) : '<canvas width="104" height="72" class="jo"></canvas>';
 const joRow = (b, j) => `<span class="te${j.ok ? ' ok' : ''}">${joPic(b)}${j.n > 1 ? `<em>${Math.min(j.have, j.n)}/${j.n}</em>` : ''}${j.ok ? ic('check') : ''}</span>${j.need ? `<span class="te${j.hito ? ' ok' : ''}">${ic('hito')}<em>${j.need}</em>${j.hito ? ic('check') : ''}</span>` : ''}`;
 const naR = b => `<ruby>${b.na}<rt>${b.yomi}</rt></ruby>`, starR = b => b.star ? `<i class="ho">${'★'.repeat(b.star)}</i>` : '';
-const kindOf = b => KINDS.findIndex(k => k.id === b.id), joDraw = (e, b) => { const c = e.querySelector('.jo'); if (c) thumb(c, b.jo.pic, null, 0, 3); };
+const kindOf = b => KINDS.findIndex(k => k.id === b.id), joDraw = (e, b) => { const c = e.querySelector('.jo'); if (!c) return; if (b.jo.pic.yuka) tex(c, FLOORS[b.jo.pic.yuka].f); else thumb(c, b.jo.pic, null, 0, 3); };
 function bookShow() {
-  const B = HON[book], now = B.now(), one = page && B.list.find(b => b.id === page), n = B.list.filter(b => kaisuu(b.id)).length; $('bkHead').innerHTML = `<b><ruby>${B.name}<rt>${B.yomi}</rt></ruby>ちょう</b><em>${n}/${B.list.length}</em>`; $('bkBack').hidden = !one; $('bkList').hidden = !!one; $('bkOne').hidden = !one;
+  const B = HON[book], now = B.now(), one = page && B.list.find(b => b.id === page), ruby = B => `<ruby>${B.name}<rt>${B.yomi}</rt></ruby>`; $('bkHead').innerHTML = one ? `<b>${ruby(B)}ちょう</b><em>${atsume(B)}/${B.list.length}</em>` : HON.map((B, i) => `<button class="tab" data-hon="${i}" aria-pressed="${i === book}">${ruby(B)}<em>${atsume(B)}/${B.list.length}</em></button>`).join(''); $('bkBack').hidden = !one; $('bkList').hidden = !!one; $('bkOne').hidden = !one;
   if (one) return bookOne(B, one, now);
   const l = now ? [now, ...B.list.filter(b => b !== now)] : B.list;
   $('bkList').innerHTML = l.map(b => { const met = kaisuu(b.id), j = atta1(B, b); return `<button class="hc${j.all && !met ? ' go' : ''}${b === now ? ' ima' : ''}" data-id="${b.id}" aria-label="${met ? b.yomi : 'まだ会っていない人'}${b === now ? '。今、来ている' : ''}">${starR(b)}<canvas width="96" height="116"></canvas>${met ? `<span class="na">${naR(b)}</span>` : '<span class="na">？</span>'}<span class="tes">${joRow(b, j)}</span>${b === now ? '<u>来ているよ</u>' : ''}</button>`; }).join('');
   if (B.id === 'busho') enRow($('bkList')); icons($('bkList')); [...$('bkList').querySelectorAll('.hc')].forEach((e, i) => { hitoPic(e.querySelector('canvas'), kindOf(l[i]), 'own', !kaisuu(l[i].id)); joDraw(e, l[i]); });
 }
 function bookOne(B, b, now) {
-  const met = kaisuu(b.id), j = atta1(B, b), e = $('bkOne'); e.innerHTML = `<div class="pics"><canvas width="144" height="174"></canvas>${met ? '<canvas width="144" height="174"></canvas>' : ''}</div><div class="fu">${starR(b)}<h2>${met ? naR(b) : '？？？'}</h2>${met ? `<p class="mo"><canvas width="48" height="48" class="mon"></canvas>${b.kome ? `<span>${b.zen ? '日本ぜんぶで、' : ''}およそ<b>${b.kome}万石</b>といわれている</span>` : ''}</p><p><b>${met}回</b> 来てくれた</p>` : ''}<p class="tes big">${joRow(b, j)}</p>${b === now ? '<button class="main" id="bkGo">見に行く</button>' : ''}</div>`;
+  const met = kaisuu(b.id), j = atta1(B, b), e = $('bkOne'); e.innerHTML = `<div class="pics"><canvas width="144" height="174"></canvas>${met ? '<canvas width="144" height="174"></canvas>' : ''}</div><div class="fu">${starR(b)}<h2>${met ? naR(b) : '？？？'}</h2>${met ? `<p class="mo"><canvas width="48" height="48" class="mon"></canvas>${b.kome ? `<span>${b.zen ? '日本ぜんぶで、' : ''}およそ<b>${b.kome}万石</b>といわれている</span>` : ''}</p>${(b.nani || []).map(t => `<p class="nani">${t}</p>`).join('')}<p><b>${met}回</b> 来てくれた</p>` : ''}<p class="tes big">${joRow(b, j)}</p>${b === now ? '<button class="main" id="bkGo">見に行く</button>' : ''}</div>`;
   icons(e); const c = e.querySelectorAll('.pics canvas'); hitoPic(c[0], kindOf(b), 'own', !met); if (met) { hitoPic(c[1], kindOf(b), 'yu'); monPic(e.querySelector('.mon'), b.mon, '#fff', b.yu[0]); } joDraw(e, b); if (b === now) $('bkGo').onclick = () => { $('book').close(); $('kita').onclick(); };
 }
 function bookInit() {
   loadKita(); bookBtn();
   $('bookB').onclick = () => { page = ''; bookShow(); $('book').showModal(); $('book').scrollTop = 0; beep('tick'); };
-  $('bkList').onclick = e => { const c = e.target.closest('[data-id]'); if (c) { page = c.dataset.id; bookShow(); $('book').scrollTop = 0; beep('tick'); } }; $('bkBack').onclick = () => { page = ''; bookShow(); };
+  $('bkList').onclick = e => { const c = e.target.closest('[data-id]'); if (c) { page = c.dataset.id; bookShow(); $('book').scrollTop = 0; beep('tick'); } }; $('bkHead').onclick = e => { const c = e.target.closest('[data-hon]'); if (c) { book = +c.dataset.hon; bookShow(); $('book').scrollTop = 0; beep('tick'); } }; $('bkBack').onclick = () => { page = ''; bookShow(); };
 }
 // ---- 武将の大宴会 ----
 // 16人みんなに会うと、1回だけ自分から始まる。そのあとは、ちょうのボタンで何回でも見られる。
@@ -1431,7 +1527,7 @@ function loadInn(d) {
   muki = 0; const gs = v => Number.isInteger(v) && v >= GMIN && v <= GMAX ? v : 16; setDims(gs(d.gw), gs(d.gd));
   S = { name: typeof d.name === 'string' && d.name ? d.name.slice(0, 14) : 'ぽかぽかの宿', toki: tokiOf(d), wx: WXS.some(q => q[0] === d.wx) ? d.wx : 'sun', floor: typeof d.floor === 'string' && d.floor.length === GW * GD ? [...d.floor].map(c => Object.hasOwn(FLOORS, c) ? c : 'g').join('') : 'g'.repeat(GW * GD), objs: [] };
   const all = (Array.isArray(l) ? l : []).map(a => clean(a)).filter(Boolean); for (const o of [...all.filter(isRoom), ...all.filter(o => !isRoom(o))]) if (fits(o, S.objs)) S.objs.push(o); kata();
-  past = []; future = []; tool = sel = draft = null; guests = []; bu = newBu(); enkai = null; enMatsu = 0; mebae = new Map(); chou = []; chouT = 8; nav = null; dirty = true; if (S.wx === 'auto') { autoWx = 'sun'; autoT = 75; } lightN = [...sunNow()]; setWx(true); setSun(); oshiiT = 0; hintT = -99; oshiiK = packKey(oshii()); refresh();
+  past = []; future = []; tool = sel = draft = null; guests = []; bu = newBu(); ij = newIj(); enkai = null; enMatsu = 0; mebae = new Map(); chou = []; chouT = 8; nav = null; dirty = true; if (S.wx === 'auto') { autoWx = 'sun'; autoT = 75; } lightN = [...sunNow()]; setWx(true); setSun(); oshiiT = 0; hintT = -99; oshiiK = packKey(oshii()); refresh();
 }
 const snap = () => JSON.stringify([floor0(), S.objs.map(packOf), ...size0()]);
 function restore(j) { const [f, l, w, h] = JSON.parse(j), old = S.objs, was = new Map(old.map(o => [JSON.stringify(packOf(o)), o])), [w0, h0] = size0(), resized = w !== w0 || h !== h0; if (resized) enkai = null, setDims(...(muki & 1 ? [h, w] : [w, h])); S.floor = turnFloor(f, muki, w, h); S.objs = l.map(a => { const o = was.get(JSON.stringify(a)); if (o && !resized) return o; const q = turned(clean(a, w, h), muki, w, h); return o ? Object.assign(o, { x: q.x, y: q.y }) : q; }); sel = draft = null; after(); if (resized) fit(); }
@@ -1516,7 +1612,7 @@ const mood = (g, k) => { g.mood = k; g.moodT = clock + 2.4; }, talking = () => g
 const say = (g, t, force) => { if (busyHands() && !force || talking() >= 2) return false; g.say = t; g.sayT = clock + 2.6; g.moodT = 0; return true; };
 const feel = o => bathy(o) && WMOOD[o.c] && Math.random() < .7 ? WMOOD[o.c] : isHouse(o) ? { sauna: 'sweat', kyaku: 'sleep', meshi: 'food', main: 'note', miyage: 'shine' }[o.st] : isShi(o) ? SHI[o.k].mood : o.t === 'neyu' ? 'sleep' : bathy(o) ? pick(['heart', 'note', 'heart']) : o.t === 'kasa' ? 'food' : o.t === 'pon' ? 'tama' : ITEMS[o.t]?.mood || (ITEMS[o.t]?.see || ITEMS[o.t]?.lamp ? 'shine' : 'note'), WMOOD = { [AWA]: 'awa', [MOYA]: 'moya' }, WSAY = { [AWA]: ['しゅわしゅわ！', 'あわがいっぱい！'], [MOYA]: ['ふわふわ〜', 'まっ白〜'], [KURO]: ['まっ黒だ！', 'こい色だね〜'] };
 // さわったときだけ話す。自分からは、ふきだしを出さない(小さな絵で気分を見せる)
-const wordsOf = g => { if (isBu(g)) return KINDS[g.kind].bu.say; const o = g.at, it = o && ITEMS[o.t]; return !o || g.st !== 'stay' ? HELLO : isHouse(o) ? HOUSES[o.st].say : isShi(o) ? SHI[o.k].say : bathy(o) && !it?.sit ? [...HAPPY, ...(it?.say || []), ...(WSAY[o.c] || [])] : it?.say || HAPPY; };
+const wordsOf = g => { if (isTk(g)) return tokOf(g).say; const o = g.at, it = o && ITEMS[o.t]; return !o || g.st !== 'stay' ? HELLO : isHouse(o) ? HOUSES[o.st].say : isShi(o) ? SHI[o.k].say : bathy(o) && !it?.sit ? [...HAPPY, ...(it?.say || []), ...(WSAY[o.c] || [])] : it?.say || HAPPY; };
 const doorSteps = o => doorCells(o).map(q => [q[0] + q[2], q[1] + q[3]]);
 function nearCells(o, all) { if (isHouse(o)) return doorSteps(o); const [a, b, c, d] = rectOf(o), rm = getNav().rm, id = rm[o.y * GW + o.x], l = []; for (let x = a; x < c; x++) l.push([x, b - 1], [x, d]); for (let y = b; y < d; y++) l.push([a - 1, y], [c, y]); if (isShi(o)) return shiSeats(o).map(q => q.cell); const it = ITEMS[o.t], front = ([x, y]) => [y === d, x === c, y < b, x < a][o.r], ok = l.filter(([x, y]) => inside(x, y) && rm[y * GW + x] === id && (all || !guests.some(q => q.dest === y * GW + x))); if (it?.stand) return ok.filter(q => !front(q)); const f = it?.face ? ok.filter(front) : []; return f.length || it?.face === 2 ? f : ok; }
 const dry = o => isHouse(o) || !!o.ya || !!ITEMS[o.t]?.koya || o.t === 'kasa' && wxNow !== 'blizz' || roomIn(o.x, o.y);
@@ -1548,6 +1644,7 @@ function plan(g) {
   if (!g.came) { g.came = true; if (g.left > 0 && (any(N.mains, 'yu') || isBu(g) && N.mains.some(o => go(o, 'yu')))) return; }
   if (isBu(g) && g.left > 0 && !g.roten) { g.roten = true; if (any(N.out.filter(o => !roomIn(o.x, o.y)))) return; }   // 武将は、まず外の湯へ
   if (!roomIn(g.x, g.y) && !g.looked && g.left > 0 && (wxNow === 'snow' || nightT > .6 && wxNow === 'sun') && Math.random() < .4) { g.looked = true; mood(g, wxNow === 'snow' ? 'flake' : 'shine'); return act(g, 'sora', 3.4); }
+  if (isIj(g) && g.left > 0 && !g.rush && ijWaza(g, f)) return;
   if (g.left > 0 && !g.rush && toire(g, f, who, room, any)) return;
   if (g.left > 0 && N.mi.length && !storm() && (g.mita || 0) < 2 && Math.random() < (wetNow(g) ? .12 : .34)) {   // 花を見に行く
     const q = pick(N.mi), p = guests.some(e => e !== g && e.dest === q[1] * GW + q[0]) ? null : f.to([q]); if (p) { g.mita = (g.mita || 0) + 1; g.path = p; g.dest = q[1] * GW + q[0]; return hanami(g, [q[2], q[3]], rnd(3, 5.5)); }
@@ -1616,7 +1713,7 @@ function stepGuest(g, dt) {
   if (g.path.length) { const [tx, ty] = g.path[0], dx = tx + .5 + g.ox - g.x, dy = ty + .5 + g.oy - g.y, l = Math.hypot(dx, dy), v = dt * 1.25 * g.sp; if (l <= v) { g.x = tx + .5 + g.ox; g.y = ty + .5 + g.oy; g.path.shift(); } else { g.x += dx / l * v; g.y += dy / l * v; } g.step += dt * 5 * g.sp; if (Math.abs(dx - dy) > .02) g.dir = dx > dy ? 1 : -1; g.up = dx + dy < -.02; return; }
   g.step = 0;
   if (g.act?.k === 'kigae' && g.act.t > .9 && g.task) dress(g);
-  if (g.act) { if (!g.act.t && g.act.mk) { muku(g, ...g.act.mk); mood(g, 'hana'); } if (!g.act.t && ACTMOOD[g.act.k]) mood(g, ACTMOOD[g.act.k]); if ((g.act.t += dt) > g.act.d) g.act = null; return; }
+  if (g.act) { if (!g.act.t && g.act.ij) ijHajime(g); if (!g.act.t && g.act.mk) { muku(g, ...g.act.mk); mood(g, 'hana'); } if (!g.act.t && ACTMOOD[g.act.k]) mood(g, ACTMOOD[g.act.k]); if ((g.act.t += dt) > g.act.d) g.act = null; return; }
   if (g.goal && ITEMS[g.goal.t]?.fair && (rainy() || snowy()) && !dry(g.goal)) g.goal = null;   // 歩いている間に、雨がふってきた
   if (g.goal) { const o = g.goal, sp = spots(o), used = guests.filter(q => q !== g && q.at === o).map(q => q.spot); Object.assign(g, { at: o, st: 'in', t: 0, k: 0, fx: g.x, fy: g.y, tx: g.x, ty: g.y, z: 0 }); if (isShi(o)) { const q = shiSeats(o)[g.seat]; if (!q || used.includes(g.seat)) { g.at = g.goal = null; g.st = 'walk'; return; } g.spot = g.seat; g.tx = o.x + q.i / Q; g.ty = o.y + q.j / Q; g.z = q.z; Object.assign(g, faceOf(q.f)); } else if (sp) { const free = [...sp.keys()].filter(i => !used.includes(i) && !guests.some(q => q !== g && q.at === o && Math.hypot(q.tx - o.x - sp[i][0] / Q, q.ty - o.y - sp[i][1] / Q) < .8)); if (!free.length) { g.at = g.goal = null; g.st = 'walk'; return; } g.spot = pick(free); const q = sp[g.spot]; g.tx = o.x + q[0] / Q; g.ty = o.y + q[1] / Q; g.z = q[2]; if (o.t === 'arai') { g.up = o.r < 2; g.dir = o.r === 1 || o.r === 2 ? -1 : 1; } else if (ITEMS[o.t]?.play) { const q = (o.r + (g.spot ? 2 : 0)) % 4; g.up = q > 0 && q < 3; g.dir = q === 0 || q === 1 ? 1 : -1; } else if (ITEMS[o.t]?.flat) { g.up = false; g.dir = o.r % 2 ? 1 : -1; } else if (ITEMS[o.t]?.seat) { g.up = o.r > 1; g.dir = o.r % 3 ? 1 : -1; } } else if (isHouse(o)) { const q = doorCells(o).find(q => q[0] + q[2] === Math.floor(g.x) && q[1] + q[3] === Math.floor(g.y)) || doorCells(o)[0]; g.tx = q[0] + .5; g.ty = q[1] + .5; g.dir = q[2] - q[3] < 0 ? 1 : -1; g.up = q[2] + q[3] > 0; } else if (ITEMS[o.t]?.koya) { const [i, j] = ITEMS[o.t].koya, m = [[i, j], [j, 31 - i], [31 - i, 31 - j], [31 - j, i]][o.r]; g.tx = o.x + m[0] / Q; g.ty = o.y + m[1] / Q; Object.assign(g, faceOf((o.r + 2) % 4)); } else { const r = rectOf(o), cx = (r[0] + r[2]) / 2 - g.x, cy = (r[1] + r[3]) / 2 - g.y; g.dir = cx > cy ? 1 : -1; g.up = cx + cy < 0; } return; }
   if (g.bye) { g.gone = true; return; } if ((g.wait -= dt) <= 0) plan(g);
@@ -1629,11 +1726,11 @@ function step(dt) {
   stepWx(dt); clock += dt; stepSun(dt);
   const want = storm() ? getNav().wantIn : getNav().want; spawnT -= dt;
   if (spawnT < 0) {
-    const lack = want - guests.filter(g => !isBu(g)).length; spawnT = lack > 6 ? rnd(.6, 1.6) : rnd(2, 5);
-    if (lack < -1) { const q = guests.find(q => q.left > 0 && !isBu(q)); if (q) { q.left = 0; q.rush = true; } }                 // 物がへったら、近くの人から帰る
+    const lack = want - guests.filter(g => !isTk(g)).length; spawnT = lack > 6 ? rnd(.6, 1.6) : rnd(2, 5);
+    if (lack < -1) { const q = guests.find(q => q.left > 0 && !isTk(q)); if (q) { q.left = 0; q.rush = true; } }                 // 物がへったら、近くの人から帰る
     const gate = getNav().gate; if (lack > 0 && gate) { const t = gate.a + (Math.random() * (gate.b - gate.a) | 0), e = gateCell(gate.s, t), out = outside(e, gate.s), who = newcomer(); guests.push({ x: out[0][0] + .5, y: out[0][1] + .5, ox: rnd(-.24, .24), oy: rnd(-.24, .24), home: e, side: gate.s, dest: -1, ...who, st: 'walk', path: [...out.slice(1), e], wait: rnd(.1, .6), step: 0, dir: 1, up: true, look: Math.random() * 97, left: 2 + (Math.random() * 3 | 0) }); }
   }
-  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone); stepAtta(); stepBu(dt); stepEnkai(dt); stepHana(dt);
+  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone); stepAtta(); stepBu(dt); stepIj(dt); stepEnkai(dt); stepHana(dt);
 }
 
 // ---- 戦国武将がたまに来る ----
@@ -1657,11 +1754,11 @@ function buPick(n) {
   p.forEach((v, i) => { bu.matsu[i] = i === k ? 0 : bu.matsu[i] + (v > 0 ? 1 : 0); }); const l = BUSHO.filter(b => b.star === k + 1), f = l.filter(b => !bu.mae.slice(-(l.length >> 1)).includes(b.id)), b = omoPick(f.length ? f : l); bu.mae = [...bu.mae, b.id].slice(-12); return b;
 }
 function buCome(b) {
-  const gate = getNav().gate; if (!gate) return false; const e = gateCell(gate.s, gate.a + (gate.b - gate.a >> 1)), o = outside(e, gate.s); bu.no++; bu.hp = 0; bu.kita = clock + 9; meiboKita(b.id);
+  const gate = getNav().gate; if (!gate) return false; const e = gateCell(gate.s, gate.a + (gate.b - gate.a >> 1)), o = outside(e, gate.s); bu.no++; bu.hp = 0; bu.kita = clock + 9; bu.dare = null; meiboKita(b.id);
   guests.push({ x: o[0][0] + .5, y: o[0][1] + .5, ox: 0, oy: 0, home: e, side: gate.s, dest: -1, kind: BU0 + BUSHO.indexOf(b), v: 0, kid: false, sp: .8, st: 'walk', path: [...o.slice(1), e], wait: .3, step: 0, dir: 1, up: true, look: Math.random() * 97, left: 3, uma: 1, hanasu: rnd(5, 8) }); showKita(b); beep('kita'); return true;
 }
 // 頭の上の小さな家紋。だれなのか、遠くからでも分かる
-function monMark(c, q, top) { const b = KINDS[q.kind].bu, m = MON5[b.mon], p = P(q.x, q.y, top), z = Math.max(2, Math.round(view.k)), x = Math.round(p[0] - 4.5 * z), y = Math.round(p[1] - 10 * z); for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const e = Math.max(Math.abs(i - 4), Math.abs(j - 4)), k = (i === 0 || i === 8) && (j === 0 || j === 8); if (k) continue; c.fillStyle = e === 4 ? '#3b2447' : m[j - 2]?.[i - 2] === 't' ? '#ffffff' : b.yu[0]; c.fillRect(x + i * z, y + j * z, z, z); } c.fillStyle = '#3b2447'; c.fillRect(x + 3 * z, y + 9 * z, 3 * z, z); c.fillRect(x + 4 * z, y + 10 * z, z, z); }
+function monMark(c, q, top) { const b = tokOf(q), m = MON5[b.mon], p = P(q.x, q.y, top), z = Math.max(2, Math.round(view.k)), x = Math.round(p[0] - 4.5 * z), y = Math.round(p[1] - 10 * z); for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const e = Math.max(Math.abs(i - 4), Math.abs(j - 4)), k = (i === 0 || i === 8) && (j === 0 || j === 8); if (k) continue; c.fillStyle = e === 4 ? '#3b2447' : m[j - 2]?.[i - 2] === 't' ? '#ffffff' : b.yu[0]; c.fillRect(x + i * z, y + j * z, z, z); } c.fillStyle = '#3b2447'; c.fillRect(x + 3 * z, y + 9 * z, 3 * z, z); c.fillRect(x + 4 * z, y + 10 * z, z, z); }
 const buSay = (g, t) => { g.say = t; g.sayT = clock + 2.8; g.moodT = 0; };
 // 馬の乗りおり。入口の前で名のってから、おりる。帰りは、よんだ馬に乗って行く
 function noriori(g) {
@@ -1685,16 +1782,16 @@ function odoroku(b) {
   }
 }
 function stepBu(dt) {
-  const b = buNow(), n = guests.length - (b ? 1 : 0); if (bu.kita && (bu.kita < clock || !b && !enkai)) bu.kita = 0; const h = !bu.kita || garden; if ($('kita').hidden !== h) $('kita').hidden = h;
+  const b = buNow(), n = guests.filter(g => !isTk(g)).length; if (bu.kita && (bu.kita < clock || !b && !ijNow() && !enkai)) bu.kita = 0; const h = !bu.kita || garden; if ($('kita').hidden !== h) $('kita').hidden = h;
   if (pan) { const q = pan.g, f = free(); if ((pan.t += dt) > 1.2 || ptr.size || !pan.ima && !guests.includes(q)) pan = null; else { const p = P(q.x, q.y, 14), e = Math.min(1, dt * 7); view.x += (W / 2 - p[0]) * e; view.y += ((watch ? H / 2 : (f[0] + f[1]) / 2) - p[1]) * e; moved = true; clampView(); } }
-  if (!b) { if (enkai || enMatsu || n < BNEED[0] || storm() || !roten()) return; if (!(clock < bu.miru)) { bu.miru = clock + 1; bu.haya = machi(n); } if ((bu.t -= bu.haya ? dt * 2 : dt) < 0) { bu.t = rnd(180, 330); bu.miru = 0; buCome(buPick(n)); } return; }
+  if (!b) { if (enkai || enMatsu || n < BNEED[0] || storm() || !roten()) return; if (!(clock < bu.miru)) { bu.miru = clock + 1; bu.haya = machi(n); } if ((bu.t -= bu.haya ? dt * 2 : dt) < 0 && !bu.kita) { bu.t = rnd(180, 330); bu.miru = 0; buCome(buPick(n)); } return; }
   if (!b.uma) bu.hp = Math.max(0, Math.min(1, bu.hp + (bu.yobu ? -dt : dt) * .7));
   if (!b.uma && !b.act?.now && !hidden(b) && (b.hanasu -= dt) < 0) { const l = KINDS[b.kind].bu.say.slice(1).filter(t => t !== b.say); buSay(b, pick(l)); b.hanasu = rnd(8, 13); }
   odoroku(b);
 }
 // 知らせ: 家紋、名前、★。おすと、その人の所へ画面が動く
-function showKita(b) { const e = $('kita'); monPic(e.querySelector('canvas'), b.mon, '#fff', b.yu[0]); e.querySelector('ruby').innerHTML = `${b.na}<rt>${b.yomi}</rt>`; e.querySelector('i').textContent = '★'.repeat(b.star); e.querySelector('s').textContent = ' が来た！'; e.setAttribute('aria-label', `${b.yomi} が来た。見に行く`); e.hidden = garden; }
-$('kita').onclick = () => { const g = buNow(); beep('hi'); bu.kita = 0; $('kita').hidden = true; if (enkai) { enMiru(); return; } if (g) { if (view.k < 1.6) zoom(2); pan = { g, t: 0 }; if (!g.uma) mood(g, 'shine'); } };
+function showKita(b) { const e = $('kita'); monPic(e.querySelector('canvas'), b.mon, '#fff', b.yu[0]); e.querySelector('ruby').innerHTML = `${b.na}<rt>${b.yomi}</rt>`; e.querySelector('i').textContent = '★'.repeat(b.star || 0); e.querySelector('s').textContent = ' が来た！'; e.setAttribute('aria-label', `${b.yomi} が来た。見に行く`); e.hidden = garden; }
+$('kita').onclick = () => { const g = guests.includes(bu.dare) ? bu.dare : buNow() || ijNow(); beep('hi'); bu.kita = 0; $('kita').hidden = true; if (enkai) { enMiru(); return; } if (g) { if (view.k < 1.6) zoom(2); pan = { g, t: 0 }; if (!g.uma) mood(g, 'shine'); } };
 
 // ---- 庭ぜんたいを1まいの小さなドット絵に ----
 const CY = 96, small = document.createElement('canvas'), sg = small.getContext('2d');
@@ -2117,8 +2214,8 @@ function render() {
   demo(g); demoFloor(g); demoOku(g);
   for (const h of handles()) { const [x, y] = h.p.map(Math.round); g.fillStyle = '#3b2447'; g.fillRect(x - 18, y - 16, 36, 32); g.fillRect(x - 16, y - 18, 32, 36); g.fillStyle = h.door ? '#2f6fc4' : '#ff7a2f'; g.fillRect(x - 15, y - 15, 30, 30); g.fillStyle = '#fff'; if (h.door) { const e = h.s % 2 ? -1 : 1; for (let q = -5; q <= 5; q++) g.fillRect(x + q * 2 - 1, y + e * q - 1, 2, 3); for (const m of [-1, 1]) for (let q = 0; q < 4; q++) { g.fillRect(x + m * (11 - q * 2) - 1, y + m * e * 6 - 1, 2, 2); g.fillRect(x + m * 11 - 1, y + m * e * (6 - q * 2) - 1, 2, 2); } continue; } for (let q = 0; q < 4; q++) for (const e of [-1, 1]) h.v ? g.fillRect(x - q * 2 - 1, y + e * (11 - q * 2) - 1, q * 4 + 2, 2) : g.fillRect(x + e * (11 - q * 2) - 1, y - q * 2 - 1, 2, q * 4 + 2); h.v ? g.fillRect(x - 1, y - 5, 2, 10) : g.fillRect(x - 5, y - 1, 10, 2); }
   if (bad) { const t = clock - bad.t; if (t > 1.1) bad = null; else { const c = icon('cross'), [x, y] = P(bad.x, bad.y, 8), z = (t < .12 ? 2 + t * 25 : 5 - Math.min(1, (t - .12) * 6)) | 0, e = t < .5 ? Math.round(Math.sin(t * 38) * 4) : 0; g.drawImage(c, Math.round(x - c.width * z / 2) + e, Math.round(y - c.height * z / 2), c.width * z, c.height * z); } }
-  const minna = enkai ? [...guests, ...enL()] : guests; if (!draft) for (const q of minna) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) && !ITEMS[q.at.t]?.sit ? 14 : hatH(q) + 3 - (q.at && ITEMS[q.at.t]?.sit ? 5 : 0)); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } else if (isBu(q) && q.fase !== 3 && !hidden(q) && !(q.sayT > clock)) monMark(g, q, top); }
-  for (const q of minna) if (q.sayT > clock && (isBu(q) ? !(garden || sel || draft || ptr.size) : !busyHands())) { const own = !q.yu && !q.tw, p = P(q.x, q.y, hidden(q) ? 26 : isBu(q) && !q.at ? person(q, own ? 'own' : 'yu', own && q.uma ? 'uma' : 'walk', 0, false).H + (q.uma ? 7 : 0) : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : 24)); label(q.say, p[0], p[1] - (isBu(q) ? 20 : 34), '#fff', '#3b2447', isBu(q) ? view.k < 1 ? 12 : 15 : 18); }
+  const minna = enkai ? [...guests, ...enL()] : guests; if (!draft) for (const q of minna) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) && !ITEMS[q.at.t]?.sit ? 14 : hatH(q) + 3 - (q.at && ITEMS[q.at.t]?.sit ? 5 : 0)); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } else if (isTk(q) && q.fase !== 3 && !hidden(q) && !(q.sayT > clock)) monMark(g, q, top); }
+  for (const q of minna) if (q.sayT > clock && (isTk(q) ? !(garden || sel || draft || ptr.size) : !busyHands())) { const own = !q.yu && !q.tw, p = P(q.x, q.y, hidden(q) ? 26 : isTk(q) && !q.at ? person(q, own ? 'own' : 'yu', own && q.uma ? 'uma' : 'walk', 0, false).H + (q.uma ? 7 : isIj(q) ? 6 : 0) : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : 24)); label(q.say, p[0], p[1] - (isTk(q) ? 20 : 34), '#fff', '#3b2447', isTk(q) ? view.k < 1 ? 12 : 15 : 18); }
   if (G && !G.ok && !away) { const [a, b, c, d] = rectOf(G.o), p = P((a + c) / 2, (b + d) / 2, isHouse(G.o) ? 60 : 34); label(why(G.o), p[0], Math.max(free()[0] + 6, p[1] - 40), '#ffe9e4', '#a3271a'); }
   oshiiMark(g); sparkle(g); awayCard(g); holdMark(g); lens(g);
 }
@@ -2416,7 +2513,7 @@ let hanaIro = null; const hanaCard = h => ({ k: 'floor', hana: h, f: h.iro.map(q
 function hanaPic(c, q) {
   const g = c.getContext('2d'), z = 4, w = c.width / z, h = c.height / z, nuku = q.f === '-', l = nuku ? ['C'] : [...q.f], id = FLOORS[l[0]].hana.id, n = id === 'aji' ? 2 : id === 'hima' ? 3 : 5, put = (x, y, col) => { g.fillStyle = col; g.fillRect(x * z, y * z, z, z); };
   for (let x = 0; x < w; x++) for (let y = h - 5 | 0; y < h; y++) put(x, y, FLOORS.A.f(x, y)); if (nuku) { for (const e of [0, 1]) for (const [u, v, , , col] of pixOf('C', 2)) put(13 + e * 12 + u, h - 4 - v - e * 5, col); g.imageSmoothingEnabled = false; const a = icon('cross'); g.drawImage(a, c.width - a.width * 3 - 4, 6, a.width * 3, a.height * 3); return; }
-  for (let e = 0; e < n; e++) for (const [u, v, , , col] of pixOf(l[(e * 3 + 1) % l.length], 2)) put(Math.round((e + .5) * (w - 4) / n + 2) + u, h - 2 - v - (e % 2) * 2 | 0, col);
+  for (let e = 0; e < n; e++) for (const [u, v, , , col] of pixOf(l[(e * (l.length === 3 ? 2 : 3) + (l.length === 3 ? 0 : 1)) % l.length], 2)) put(Math.round((e + .5) * (w - 4) / n + 2) + u, h - 2 - v - (e % 2) * 2 | 0, col);
 }
 const cardsOf = () => cat === 'house' ? Object.keys(HOUSES).map((st, i) => ({ k: 'house', st, name: HOUSES[st].name, o: { t: 'house', w: 3, d: 2, r: 0, c: [0, 1, 1, 0, 4][i], st, fl: 1, roof: [0, 2, 1, 4, 5][i] } })) : cat === 'bath' ? [...Object.keys(RIMS).map(k => ({ k: 'bath', rim: k, name: RIMS[k].name, o: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: k, round: k === 'rock' ? 1 : 0 } })), { k: 'bath', ya: 1, rim: 'rock', name: '屋根つきの湯', o: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: 'rock', round: 0, ya: 1 } }, ...[AWA, MOYA, KURO].map(c => ({ k: 'bath', c, rim: WCARD[c], name: WNAME[c], o: { t: 'bath', w: 3, d: 2, r: 0, c, rim: WCARD[c], round: 1 } })), ...BATHS.map(itemCard)] : cat === 'room' ? [...ROOMS.map((name, wall) => ({ k: 'room', wall, name, o: { t: 'room', w: 5, d: 4, r: 0, c: wall, wall, f: 't' } })), ...SHELF.room.map(itemCard)] : cat === 'floor' ? Object.keys(FLOORS).filter(f => !hanaOf(f)).map(f => ({ k: 'floor', f, name: FLOORS[f].name })) : cat === 'naka' ? Object.keys(SHI).filter(k => !SHI[k].soto).map(shiCard) : cat === 'kabe' ? [...KABE.map((q, c) => ({ k: 'kabe', c, name: q.name, o: { t: 'kabe', c, m: 'L' } })), itemCard('mon'), { k: 'kabe', c: -1, name: 'かべを消す' }] : cat === 'niwa' && hanaIro ? [{ k: 'hback', name: 'もどる' }, { ...hanaCard(hanaIro), name: 'まぜる' }, ...hanaIro.iro.map(q => ({ k: 'floor', hana: 1, f: q[0], name: q[1] })), NUKU] : [...(cat === 'niwa' ? [...Object.keys(SHI).filter(k => SHI[k].soto).map(shiCard), ...HANA.map(hanaCard), NUKU] : []), ...SHELF[cat].filter(hiraku).map(itemCard)];
 let shownCards = [], told2 = {}, coachFloor = 0;
@@ -2567,9 +2664,9 @@ function convertOld(d) {
 }
 // 宿の小さな絵。中身を一度だけ読みこんでかき、すぐ今の宿にもどす
 function innPic(c, d) {
-  const was = muki, keep = { S, GW, GD, past, future, guests, lightN, grid, baseT, bad, wxNow, snowT, wetT, bu, enkai, mebae, chou }, g = c.getContext('2d'); let ok = true;
+  const was = muki, keep = { S, GW, GD, past, future, guests, lightN, grid, baseT, bad, wxNow, snowT, wetT, bu, ij, enkai, mebae, chou }, g = c.getContext('2d'); let ok = true;
   try { grid = false; loadInn({ ...d, wx: 'sun', toki: d.toki || 'hiru' }); paintFrame(true); const w = (GW + GD) * Q + 8, h = (GW + GD) * Q / 2 + 60, x = CX - GD * Q - 4, y = CY - 48, k = Math.min(c.width / w, c.height / h); g.fillStyle = { yoru: '#2b3f88', yuu: '#ffc98a', asa: '#ffe6c8' }[S.toki] || '#cdeef8'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true; g.drawImage(small, x, y, w, h, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch { ok = false; }
-  muki = was; setDims(keep.GW, keep.GD); ({ S, past, future, guests, lightN, grid, bad, wxNow, snowT, wetT, bu, enkai, mebae, chou } = keep); setWx(); setSun(); nav = null; dirty = true; return ok;
+  muki = was; setDims(keep.GW, keep.GD); ({ S, past, future, guests, lightN, grid, bad, wxNow, snowT, wetT, bu, ij, enkai, mebae, chou } = keep); setWx(); setSun(); nav = null; dirty = true; return ok;
 }
 const pickBtn = (d, f) => { const b = card('', 'pick'), c = document.createElement('canvas'); c.width = 288; c.height = 168; innPic(c, d); b.append(c); b.setAttribute('aria-label', String(d.name || '').slice(0, 14) + 'を開く'); b.onclick = f; return b; };
 function listInns() {

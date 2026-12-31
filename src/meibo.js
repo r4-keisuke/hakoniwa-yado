@@ -8,11 +8,12 @@ const addKita = o => { for (const [k, v] of Object.entries(kitaOk(o))) kita[k] =
 function meiboKita(id) { kita[id] = kaisuu(id) + 1; saveKita(); bookBtn(); if ($('book').open) bookShow(); }
 // 天気と時間は、2分前までにあれば、合ったことにする
 const atta = {}; function stepAtta() { atta[wxNow] = clock; atta[tokiNow()] = clock; }
-function joken(b) { const j = b.jo, k = j.wx || j.toki; if (k) { const ok = clock - (atta[k] ?? -1e9) < 120; return { ok, have: ok ? 1 : 0, n: 1 }; } let have = 0; for (const o of S.objs) { const v = +j.f(o) || 0; have = j.most ? Math.max(have, v) : have + v; } return { ok: have >= j.n, have, n: j.n }; }
-const HON = [{ id: 'busho', name: '武将', yomi: 'ぶしょう', list: [...BUSHO].sort((a, b) => a.star - b.star), need: b => BNEED[b.star - 1], now: () => { const g = buNow(); return g && KINDS[g.kind].bu; } }];
+function joken(b) { const j = b.jo, k = j.wx || j.toki; if (k) { const ok = clock - (atta[k] ?? -1e9) < 120; return { ok, have: ok ? 1 : 0, n: 1 }; } if (j.g) { const have = j.g(); return { ok: have >= j.n, have, n: j.n }; } let have = 0; for (const o of S.objs) { const v = +j.f(o) || 0; have = j.most ? Math.max(have, v) : have + v; } return { ok: have >= j.n, have, n: j.n }; }
+const HON = [{ id: 'busho', name: '武将', yomi: 'ぶしょう', list: [...BUSHO].sort((a, b) => a.star - b.star), need: b => BNEED[b.star - 1], now: () => { const g = buNow(); return g && KINDS[g.kind].bu; } }, { id: 'ijin', name: '偉人', yomi: 'いじん', list: IJIN, now: () => { const g = ijNow(); return g && KINDS[g.kind].ij; } }];
 let book = 0, page = '';
-const hitoN = () => guests.filter(g => !isBu(g)).length, atta1 = (B, b) => { const j = joken(b), n = B.need?.(b) || 0; return { ...j, need: n, hito: hitoN() >= n, all: j.ok && hitoN() >= n }; };
-function bookBtn() { const B = HON[0], n = B.list.filter(b => kaisuu(b.id)).length; $('bookN').textContent = `${n}/${B.list.length}`; $('bookB').setAttribute('aria-label', `来た人を見る。${B.list.length}人のうち${n}人`); }
+const hitoN = () => guests.filter(g => !isTk(g)).length, atta1 = (B, b) => { const j = joken(b), n = B.need?.(b) || 0; return { ...j, need: n, hito: hitoN() >= n, all: j.ok && hitoN() >= n }; };
+const atsume = B => B.list.filter(b => kaisuu(b.id)).length;
+function bookBtn() { const n = HON.reduce((a, B) => a + atsume(B), 0), N = HON.reduce((a, B) => a + B.list.length, 0); $('bookN').textContent = `${n}/${N}`; $('bookB').setAttribute('aria-label', `来た人を見る。${N}人のうち${n}人`); }
 // 人の絵。kage は、かげだけ
 function hitoPic(c, kind, mode, kage) {
   const g = { kind, v: 0, uma: 0 }, s = person(g, mode, 'walk'), p = palOf(g, mode, -1), x = c.getContext('2d'), a = s.dx, b = s.dy; let x0 = 99, x1 = -99, y0 = 99, y1 = -99; for (let n = 0; n < s.n; n++) { x0 = Math.min(x0, a[n]); x1 = Math.max(x1, a[n]); y0 = Math.min(y0, b[n]); y1 = Math.max(y1, b[n]); }
@@ -21,20 +22,20 @@ function hitoPic(c, kind, mode, kage) {
 const joPic = b => b.jo.wx ? ic(WXS.find(q => q[0] === b.jo.wx)[2]) : b.jo.toki ? ic(TOKI.find(q => q[0] === b.jo.toki)[2]) : '<canvas width="104" height="72" class="jo"></canvas>';
 const joRow = (b, j) => `<span class="te${j.ok ? ' ok' : ''}">${joPic(b)}${j.n > 1 ? `<em>${Math.min(j.have, j.n)}/${j.n}</em>` : ''}${j.ok ? ic('check') : ''}</span>${j.need ? `<span class="te${j.hito ? ' ok' : ''}">${ic('hito')}<em>${j.need}</em>${j.hito ? ic('check') : ''}</span>` : ''}`;
 const naR = b => `<ruby>${b.na}<rt>${b.yomi}</rt></ruby>`, starR = b => b.star ? `<i class="ho">${'★'.repeat(b.star)}</i>` : '';
-const kindOf = b => KINDS.findIndex(k => k.id === b.id), joDraw = (e, b) => { const c = e.querySelector('.jo'); if (c) thumb(c, b.jo.pic, null, 0, 3); };
+const kindOf = b => KINDS.findIndex(k => k.id === b.id), joDraw = (e, b) => { const c = e.querySelector('.jo'); if (!c) return; if (b.jo.pic.yuka) tex(c, FLOORS[b.jo.pic.yuka].f); else thumb(c, b.jo.pic, null, 0, 3); };
 function bookShow() {
-  const B = HON[book], now = B.now(), one = page && B.list.find(b => b.id === page), n = B.list.filter(b => kaisuu(b.id)).length; $('bkHead').innerHTML = `<b><ruby>${B.name}<rt>${B.yomi}</rt></ruby>ちょう</b><em>${n}/${B.list.length}</em>`; $('bkBack').hidden = !one; $('bkList').hidden = !!one; $('bkOne').hidden = !one;
+  const B = HON[book], now = B.now(), one = page && B.list.find(b => b.id === page), ruby = B => `<ruby>${B.name}<rt>${B.yomi}</rt></ruby>`; $('bkHead').innerHTML = one ? `<b>${ruby(B)}ちょう</b><em>${atsume(B)}/${B.list.length}</em>` : HON.map((B, i) => `<button class="tab" data-hon="${i}" aria-pressed="${i === book}">${ruby(B)}<em>${atsume(B)}/${B.list.length}</em></button>`).join(''); $('bkBack').hidden = !one; $('bkList').hidden = !!one; $('bkOne').hidden = !one;
   if (one) return bookOne(B, one, now);
   const l = now ? [now, ...B.list.filter(b => b !== now)] : B.list;
   $('bkList').innerHTML = l.map(b => { const met = kaisuu(b.id), j = atta1(B, b); return `<button class="hc${j.all && !met ? ' go' : ''}${b === now ? ' ima' : ''}" data-id="${b.id}" aria-label="${met ? b.yomi : 'まだ会っていない人'}${b === now ? '。今、来ている' : ''}">${starR(b)}<canvas width="96" height="116"></canvas>${met ? `<span class="na">${naR(b)}</span>` : '<span class="na">？</span>'}<span class="tes">${joRow(b, j)}</span>${b === now ? '<u>来ているよ</u>' : ''}</button>`; }).join('');
   if (B.id === 'busho') enRow($('bkList')); icons($('bkList')); [...$('bkList').querySelectorAll('.hc')].forEach((e, i) => { hitoPic(e.querySelector('canvas'), kindOf(l[i]), 'own', !kaisuu(l[i].id)); joDraw(e, l[i]); });
 }
 function bookOne(B, b, now) {
-  const met = kaisuu(b.id), j = atta1(B, b), e = $('bkOne'); e.innerHTML = `<div class="pics"><canvas width="144" height="174"></canvas>${met ? '<canvas width="144" height="174"></canvas>' : ''}</div><div class="fu">${starR(b)}<h2>${met ? naR(b) : '？？？'}</h2>${met ? `<p class="mo"><canvas width="48" height="48" class="mon"></canvas>${b.kome ? `<span>${b.zen ? '日本ぜんぶで、' : ''}およそ<b>${b.kome}万石</b>といわれている</span>` : ''}</p><p><b>${met}回</b> 来てくれた</p>` : ''}<p class="tes big">${joRow(b, j)}</p>${b === now ? '<button class="main" id="bkGo">見に行く</button>' : ''}</div>`;
+  const met = kaisuu(b.id), j = atta1(B, b), e = $('bkOne'); e.innerHTML = `<div class="pics"><canvas width="144" height="174"></canvas>${met ? '<canvas width="144" height="174"></canvas>' : ''}</div><div class="fu">${starR(b)}<h2>${met ? naR(b) : '？？？'}</h2>${met ? `<p class="mo"><canvas width="48" height="48" class="mon"></canvas>${b.kome ? `<span>${b.zen ? '日本ぜんぶで、' : ''}およそ<b>${b.kome}万石</b>といわれている</span>` : ''}</p>${(b.nani || []).map(t => `<p class="nani">${t}</p>`).join('')}<p><b>${met}回</b> 来てくれた</p>` : ''}<p class="tes big">${joRow(b, j)}</p>${b === now ? '<button class="main" id="bkGo">見に行く</button>' : ''}</div>`;
   icons(e); const c = e.querySelectorAll('.pics canvas'); hitoPic(c[0], kindOf(b), 'own', !met); if (met) { hitoPic(c[1], kindOf(b), 'yu'); monPic(e.querySelector('.mon'), b.mon, '#fff', b.yu[0]); } joDraw(e, b); if (b === now) $('bkGo').onclick = () => { $('book').close(); $('kita').onclick(); };
 }
 function bookInit() {
   loadKita(); bookBtn();
   $('bookB').onclick = () => { page = ''; bookShow(); $('book').showModal(); $('book').scrollTop = 0; beep('tick'); };
-  $('bkList').onclick = e => { const c = e.target.closest('[data-id]'); if (c) { page = c.dataset.id; bookShow(); $('book').scrollTop = 0; beep('tick'); } }; $('bkBack').onclick = () => { page = ''; bookShow(); };
+  $('bkList').onclick = e => { const c = e.target.closest('[data-id]'); if (c) { page = c.dataset.id; bookShow(); $('book').scrollTop = 0; beep('tick'); } }; $('bkHead').onclick = e => { const c = e.target.closest('[data-hon]'); if (c) { book = +c.dataset.hon; bookShow(); $('book').scrollTop = 0; beep('tick'); } }; $('bkBack').onclick = () => { page = ''; bookShow(); };
 }
