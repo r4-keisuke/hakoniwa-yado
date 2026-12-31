@@ -19,10 +19,20 @@ function hitoPic(c, kind, mode, kage) {
   const g = { kind, v: 0, uma: 0 }, s = person(g, mode, 'walk'), p = palOf(g, mode, -1), x = c.getContext('2d'), a = s.dx, b = s.dy; let x0 = 99, x1 = -99, y0 = 99, y1 = -99; for (let n = 0; n < s.n; n++) { x0 = Math.min(x0, a[n]); x1 = Math.max(x1, a[n]); y0 = Math.min(y0, b[n]); y1 = Math.max(y1, b[n]); }
   const k = Math.max(1, Math.min(c.width / (x1 - x0 + 1), c.height / (y1 - y0 + 1)) | 0), X = (c.width - (x1 - x0 + 1) * k) >> 1, Y = c.height - (y1 - y0 + 1) * k; x.clearRect(0, 0, c.width, c.height); for (let n = 0; n < s.n; n++) { const q = p[s.c[n]]; x.fillStyle = kage ? '#6d6580' : `rgb(${q & 255},${q >> 8 & 255},${q >> 16 & 255})`; x.fillRect(X + (a[n] - x0) * k, Y + (y1 - b[n]) * k, k, k); }
 }
-const joPic = b => b.jo.wx ? ic(WXS.find(q => q[0] === b.jo.wx)[2]) : b.jo.toki ? ic(TOKI.find(q => q[0] === b.jo.toki)[2]) : '<canvas width="104" height="72" class="jo"></canvas>';
-const joRow = (b, j) => `<span class="te${j.ok ? ' ok' : ''}">${joPic(b)}${j.n > 1 ? `<em>${Math.min(j.have, j.n)}/${j.n}</em>` : ''}${j.ok ? ic('check') : ''}</span>${j.need ? `<span class="te${j.hito ? ' ok' : ''}">${ic('hito')}<em>${j.need}</em>${j.hito ? ic('check') : ''}</span>` : ''}`;
+// 色や売り物でえらぶ条件は、それだけの大きな絵(SHIRUSHI)を横にならべる。小さくても見分けられるように
+const SHIRUSHI = {
+  yu: { c: v => ({ '.': 0, k: '#33263f', a: v, b: '#ffffff' }), g: ['.....kk.....', '....kaak....', '....kaak....', '...kaaaak...', '...kaaaak...', '..kaaaaaak..', '..kaaaaaak..', '.kaaaaaaaak.', '.kabaaaaaak.', '.kabaaaaaak.', '.kabbaaaaak.', '..kabbaaak..', '...kaaaak...', '....kkkk....'] },
+  manju: { c: () => ({ '.': 0, k: '#33263f', a: '#a8683c', b: '#d29a64', w: '#fff6e4' }), g: ['...kkkkkk...', '..kaaaaaak..', '.kabbaaaaak.', 'kabbaaaaaaak', 'kabaaaaaaaak', 'kaaaaaaaaaak', 'kwwaaaaaawwk', 'kwwwwwwwwwwk', '.kkkkkkkkkk.'] },
+}, IROYU = { 2: '#46b860', 3: '#f26a42' };
+const shiru = b => { const p = b.jo.pic; return !p ? null : p.t === 'bath' && IROYU[p.c] ? ['yu', IROYU[p.c]] : p.t === 'mochi' && p.c === 1 ? ['manju'] : null; };
+const joMei = b => { const j = b.jo, p = j.pic; return j.wx ? WXS.find(q => q[0] === j.wx)[1] : j.toki ? TOKI.find(q => q[0] === j.toki)[1] : j.mei || (p.yuka ? FLOORS[p.yuka].name : p.t === 'kabe' ? KABE[p.c].name : p.k ? SHI[p.k].name : p.t === 'bath' ? WNAME[p.c] : p.t === 'house' ? HOUSES[p.st].name : p.t === 'mochi' ? COLS.mochi[1][p.c] : ITEMS[p.t].name); };
+const joPic = b => b.jo.wx ? ic(WXS.find(q => q[0] === b.jo.wx)[2]) : b.jo.toki ? ic(TOKI.find(q => q[0] === b.jo.toki)[2]) : `<canvas width="${shiru(b) ? 164 : 104}" height="72" class="jo${shiru(b) ? ' haba' : ''}"></canvas>`;
+const joRow = (b, j, mei) => `<span class="te${j.ok ? ' ok' : ''}">${joPic(b)}${mei ? `<b>${joMei(b)}</b>` : ''}${j.n > 1 ? `<em>${Math.min(j.have, j.n)}/${j.n}</em>` : ''}${j.ok ? ic('check') : ''}</span>${j.need ? `<span class="te${j.hito ? ' ok' : ''}">${ic('hito')}<em>${j.need}</em>${j.hito ? ic('check') : ''}</span>` : ''}`;
 const naR = b => `<ruby>${b.na}<rt>${b.yomi}</rt></ruby>`, starR = b => b.star ? `<i class="ho">${'★'.repeat(b.star)}</i>` : '';
-const kindOf = b => KINDS.findIndex(k => k.id === b.id), joDraw = (e, b) => { const c = e.querySelector('.jo'); if (!c) return; if (b.jo.pic.yuka) tex(c, FLOORS[b.jo.pic.yuka].f); else thumb(c, b.jo.pic, null, 0, 3); };
+const kindOf = b => KINDS.findIndex(k => k.id === b.id), joDraw = (e, b) => { const c = e.querySelector('.jo'); if (!c) return; if (b.jo.pic.yuka) tex(c, FLOORS[b.jo.pic.yuka].f); else {
+  const m = shiru(b); thumb(c, b.jo.pic, null, m ? -30 : 0, m ? 2.5 : 3); if (!m) return;
+  const x = c.getContext('2d'), S = SHIRUSHI[m[0]], q = S.c(m[1]), X = 134 - S.g[0].length * 2.5 | 0, Y = 36 - S.g.length * 2.5 | 0; S.g.forEach((l, j) => [...l].forEach((k, i) => { if (q[k]) { x.fillStyle = q[k]; x.fillRect(X + i * 5, Y + j * 5, 5, 5); } }));
+} };
 function bookShow() {
   const B = HON[book], now = B.now(), one = page && B.list.find(b => b.id === page), ruby = B => `<ruby>${B.name}<rt>${B.yomi}</rt></ruby>`; $('bkHead').innerHTML = one ? `<b>${ruby(B)}ちょう</b><em>${atsume(B)}/${B.list.length}</em>` : HON.map((B, i) => `<button class="tab" data-hon="${i}" aria-pressed="${i === book}">${ruby(B)}<em>${atsume(B)}/${B.list.length}</em></button>`).join(''); $('bkBack').hidden = !one; $('bkList').hidden = !!one; $('bkOne').hidden = !one;
   if (one) return bookOne(B, one, now);
@@ -31,7 +41,7 @@ function bookShow() {
   if (B.id === 'busho') enRow($('bkList')); icons($('bkList')); [...$('bkList').querySelectorAll('.hc')].forEach((e, i) => { hitoPic(e.querySelector('canvas'), kindOf(l[i]), 'own', !kaisuu(l[i].id)); joDraw(e, l[i]); });
 }
 function bookOne(B, b, now) {
-  const met = kaisuu(b.id), j = atta1(B, b), e = $('bkOne'); e.innerHTML = `<div class="pics"><canvas width="144" height="174"></canvas>${met ? '<canvas width="144" height="174"></canvas>' : ''}</div><div class="fu">${starR(b)}<h2>${met ? naR(b) : '？？？'}</h2>${met ? `<p class="mo"><canvas width="48" height="48" class="mon"></canvas>${b.kome ? `<span>${b.zen ? '日本ぜんぶで、' : ''}およそ<b>${b.kome}万石</b>といわれている</span>` : ''}</p>${(b.nani || []).map(t => `<p class="nani">${t}</p>`).join('')}<p><b>${met}回</b> 来てくれた</p>` : ''}<p class="tes big">${joRow(b, j)}</p>${b === now ? '<button class="main" id="bkGo">見に行く</button>' : ''}</div>`;
+  const met = kaisuu(b.id), j = atta1(B, b), e = $('bkOne'); e.innerHTML = `<div class="pics"><canvas width="144" height="174"></canvas>${met ? '<canvas width="144" height="174"></canvas>' : ''}</div><div class="fu">${starR(b)}<h2>${met ? naR(b) : '？？？'}</h2>${met ? `<p class="mo"><canvas width="48" height="48" class="mon"></canvas>${b.kome ? `<span>${b.zen ? '日本ぜんぶで、' : ''}およそ<b>${b.kome}万石</b>といわれている</span>` : ''}</p>${(b.nani || []).map(t => `<p class="nani">${t}</p>`).join('')}<p><b>${met}回</b> 来てくれた</p>` : ''}<p class="tes big">${joRow(b, j, 1)}</p>${b === now ? '<button class="main" id="bkGo">見に行く</button>' : ''}</div>`;
   icons(e); const c = e.querySelectorAll('.pics canvas'); hitoPic(c[0], kindOf(b), 'own', !met); if (met) { hitoPic(c[1], kindOf(b), 'yu'); monPic(e.querySelector('.mon'), b.mon, '#fff', b.yu[0]); } joDraw(e, b); if (b === now) $('bkGo').onclick = () => { $('book').close(); $('kita').onclick(); };
 }
 function bookInit() {
