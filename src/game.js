@@ -283,7 +283,7 @@ function step(dt) {
     if (lack < -1) { const q = guests.find(q => q.left > 0 && !isBu(q)); if (q) { q.left = 0; q.rush = true; } }                 // 物がへったら、近くの人から帰る
     const gate = getNav().gate; if (lack > 0 && gate) { const t = gate.a + (Math.random() * (gate.b - gate.a) | 0), e = gateCell(gate.s, t), out = outside(e, gate.s), who = newcomer(); guests.push({ x: out[0][0] + .5, y: out[0][1] + .5, ox: rnd(-.24, .24), oy: rnd(-.24, .24), home: e, side: gate.s, dest: -1, ...who, st: 'walk', path: [...out.slice(1), e], wait: rnd(.1, .6), step: 0, dir: 1, up: true, look: Math.random() * 97, left: 2 + (Math.random() * 3 | 0) }); }
   }
-  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone); stepBu(dt);
+  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone); stepAtta(); stepBu(dt);
 }
 
 // ---- 戦国武将がたまに来る ----
@@ -298,14 +298,20 @@ function buChance(n, m = bu.matsu) {
   for (const k of [3, 2]) if (k > low && n >= BNEED[k - 1] && BUSHO.some(b => b.star === k)) { const q = Math.min(rest, (k === 3 ? .05 + (n - 30) * .014 : .2 + (n - 22) * .02) * (1 + m[k - 1] * (k === 3 ? .25 : .15))); p[k - 1] = q; rest -= q; }
   p[low - 1] += rest; return p;
 }
+// 条件が合って、まだ会っていない人は8倍、もう会った人は2倍、えらばれやすい
+const omoi = b => joken(b).ok ? kaisuu(b.id) ? 2 : 8 : 1, omoPick = l => { const w = l.map(omoi); let u = Math.random() * w.reduce((a, b) => a + b, 0); return l.find((b, i) => (u -= w[i]) < 0) || l[l.length - 1]; };
+// 条件が合っていて、まだ会っていない人がいる間は、待つ時間が半分になる
+const machi = n => BUSHO.some(b => !kaisuu(b.id) && n >= BNEED[b.star - 1] && joken(b).ok);
 function buPick(n) {
   const p = buChance(n); let u = Math.random(), k = 0; while (k < 2 && (u -= p[k]) >= 0) k++; if (!p[k]) k = p.findIndex(v => v > 0);
-  p.forEach((v, i) => { bu.matsu[i] = i === k ? 0 : bu.matsu[i] + (v > 0 ? 1 : 0); }); const l = BUSHO.filter(b => b.star === k + 1), f = l.filter(b => !bu.mae.slice(-(l.length >> 1)).includes(b.id)), b = pick(f.length ? f : l); bu.mae = [...bu.mae, b.id].slice(-12); return b;
+  p.forEach((v, i) => { bu.matsu[i] = i === k ? 0 : bu.matsu[i] + (v > 0 ? 1 : 0); }); const l = BUSHO.filter(b => b.star === k + 1), f = l.filter(b => !bu.mae.slice(-(l.length >> 1)).includes(b.id)), b = omoPick(f.length ? f : l); bu.mae = [...bu.mae, b.id].slice(-12); return b;
 }
 function buCome(b) {
-  const gate = getNav().gate; if (!gate) return false; const e = gateCell(gate.s, gate.a + (gate.b - gate.a >> 1)), o = outside(e, gate.s); bu.no++; bu.hp = 0; bu.kita = clock + 9;
+  const gate = getNav().gate; if (!gate) return false; const e = gateCell(gate.s, gate.a + (gate.b - gate.a >> 1)), o = outside(e, gate.s); bu.no++; bu.hp = 0; bu.kita = clock + 9; meiboKita(b.id);
   guests.push({ x: o[0][0] + .5, y: o[0][1] + .5, ox: 0, oy: 0, home: e, side: gate.s, dest: -1, kind: BU0 + BUSHO.indexOf(b), v: 0, kid: false, sp: .8, st: 'walk', path: [...o.slice(1), e], wait: .3, step: 0, dir: 1, up: true, look: Math.random() * 97, left: 3, uma: 1, hanasu: rnd(5, 8) }); showKita(b); beep('kita'); return true;
 }
+// 頭の上の小さな家紋。だれなのか、遠くからでも分かる
+function monMark(c, q, top) { const b = KINDS[q.kind].bu, m = MON5[b.mon], p = P(q.x, q.y, top), z = Math.max(2, Math.round(view.k)), x = Math.round(p[0] - 4.5 * z), y = Math.round(p[1] - 10 * z); for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const e = Math.max(Math.abs(i - 4), Math.abs(j - 4)), k = (i === 0 || i === 8) && (j === 0 || j === 8); if (k) continue; c.fillStyle = e === 4 ? '#3b2447' : m[j - 2]?.[i - 2] === 't' ? '#ffffff' : b.yu[0]; c.fillRect(x + i * z, y + j * z, z, z); } c.fillStyle = '#3b2447'; c.fillRect(x + 3 * z, y + 9 * z, 3 * z, z); c.fillRect(x + 4 * z, y + 10 * z, z, z); }
 const buSay = (g, t) => { g.say = t; g.sayT = clock + 2.8; g.moodT = 0; };
 // 馬の乗りおり。入口の前で名のってから、おりる。帰りは、よんだ馬に乗って行く
 function noriori(g) {
@@ -331,7 +337,7 @@ function odoroku(b) {
 function stepBu(dt) {
   const b = buNow(), n = guests.length - (b ? 1 : 0); if (bu.kita && (bu.kita < clock || !b)) bu.kita = 0; const h = !bu.kita || garden; if ($('kita').hidden !== h) $('kita').hidden = h;
   if (pan) { const q = pan.g, f = free(); if ((pan.t += dt) > 1.2 || ptr.size || !guests.includes(q)) pan = null; else { const p = P(q.x, q.y, 14), e = Math.min(1, dt * 7); view.x += (W / 2 - p[0]) * e; view.y += ((watch ? H / 2 : (f[0] + f[1]) / 2) - p[1]) * e; moved = true; clampView(); } }
-  if (!b) { if (n < BNEED[0] || storm() || !roten()) return; if ((bu.t -= dt) < 0) { bu.t = rnd(180, 330); buCome(buPick(n)); } return; }
+  if (!b) { if (n < BNEED[0] || storm() || !roten()) return; if (!(clock < bu.miru)) { bu.miru = clock + 1; bu.haya = machi(n); } if ((bu.t -= bu.haya ? dt * 2 : dt) < 0) { bu.t = rnd(180, 330); bu.miru = 0; buCome(buPick(n)); } return; }
   if (!b.uma) bu.hp = Math.max(0, Math.min(1, bu.hp + (bu.yobu ? -dt : dt) * .7));
   if (!b.uma && !b.act?.now && !hidden(b) && (b.hanasu -= dt) < 0) { const l = KINDS[b.kind].bu.say.slice(1).filter(t => t !== b.say); buSay(b, pick(l)); b.hanasu = rnd(8, 13); }
   odoroku(b);
@@ -722,7 +728,7 @@ function render() {
   demo(g); demoFloor(g); demoOku(g);
   for (const h of handles()) { const [x, y] = h.p.map(Math.round); g.fillStyle = '#3b2447'; g.fillRect(x - 18, y - 16, 36, 32); g.fillRect(x - 16, y - 18, 32, 36); g.fillStyle = h.door ? '#2f6fc4' : '#ff7a2f'; g.fillRect(x - 15, y - 15, 30, 30); g.fillStyle = '#fff'; if (h.door) { const e = h.s % 2 ? -1 : 1; for (let q = -5; q <= 5; q++) g.fillRect(x + q * 2 - 1, y + e * q - 1, 2, 3); for (const m of [-1, 1]) for (let q = 0; q < 4; q++) { g.fillRect(x + m * (11 - q * 2) - 1, y + m * e * 6 - 1, 2, 2); g.fillRect(x + m * 11 - 1, y + m * e * (6 - q * 2) - 1, 2, 2); } continue; } for (let q = 0; q < 4; q++) for (const e of [-1, 1]) h.v ? g.fillRect(x - q * 2 - 1, y + e * (11 - q * 2) - 1, q * 4 + 2, 2) : g.fillRect(x + e * (11 - q * 2) - 1, y - q * 2 - 1, 2, q * 4 + 2); h.v ? g.fillRect(x - 1, y - 5, 2, 10) : g.fillRect(x - 5, y - 1, 10, 2); }
   if (bad) { const t = clock - bad.t; if (t > 1.1) bad = null; else { const c = icon('cross'), [x, y] = P(bad.x, bad.y, 8), z = (t < .12 ? 2 + t * 25 : 5 - Math.min(1, (t - .12) * 6)) | 0, e = t < .5 ? Math.round(Math.sin(t * 38) * 4) : 0; g.drawImage(c, Math.round(x - c.width * z / 2) + e, Math.round(y - c.height * z / 2), c.width * z, c.height * z); } }
-  if (!draft) for (const q of guests) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) && !ITEMS[q.at.t]?.sit ? 14 : hatH(q) + 3 - (q.at && ITEMS[q.at.t]?.sit ? 5 : 0)); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } }
+  if (!draft) for (const q of guests) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) && !ITEMS[q.at.t]?.sit ? 14 : hatH(q) + 3 - (q.at && ITEMS[q.at.t]?.sit ? 5 : 0)); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } else if (isBu(q) && !hidden(q) && !(q.sayT > clock)) monMark(g, q, top); }
   for (const q of guests) if (q.sayT > clock && (isBu(q) ? !(garden || sel || draft || ptr.size) : !busyHands())) { const own = !q.yu && !q.tw, p = P(q.x, q.y, hidden(q) ? 26 : isBu(q) && !q.at ? person(q, own ? 'own' : 'yu', own && q.uma ? 'uma' : 'walk', 0, false).H + (q.uma ? 7 : 0) : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : 24)); label(q.say, p[0], p[1] - (isBu(q) ? 20 : 34), '#fff', '#3b2447', isBu(q) ? view.k < 1 ? 12 : 15 : 18); }
   if (G && !G.ok && !away) { const [a, b, c, d] = rectOf(G.o), p = P((a + c) / 2, (b + d) / 2, isHouse(G.o) ? 60 : 34); label(why(G.o), p[0], Math.max(free()[0] + 6, p[1] - 40), '#ffe9e4', '#a3271a'); }
   oshiiMark(g); sparkle(g); awayCard(g); holdMark(g); lens(g);
@@ -1223,11 +1229,11 @@ const b64 = u => { let t = ''; for (let i = 0; i < u.length; i += 8192) t += Str
 const through = async (u, k) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(k)).arrayBuffer());
 async function packInns() {
   const l = Object.values(store.inns).map(body); for (const [id, d] of oldInns) if (!store.inns['v1-' + id]) { const c = convertOld(d); l.push({ ...body(c), objs: JSON.stringify(c.objs) }); }
-  const u = new TextEncoder().encode(JSON.stringify(l)); try { return 'YADO1:' + b64(await through(u, new CompressionStream('deflate-raw'))); } catch { return 'YADO0:' + b64(u); }
+  if (l[0] && Object.keys(kita).length) l[0] = { ...l[0], kita }; const u = new TextEncoder().encode(JSON.stringify(l)); try { return 'YADO1:' + b64(await through(u, new CompressionStream('deflate-raw'))); } catch { return 'YADO0:' + b64(u); }
 }
 async function unpackInns(t) {
   const m = /YADO([01]):([A-Za-z0-9+/=]+)/.exec(String(t).replace(/\s+/g, '')); if (!m || m[2].length > 4e6) throw 0; let u = unb64(m[2]); if (m[1] === '1') u = await through(u, new DecompressionStream('deflate-raw'));
-  const l = JSON.parse(new TextDecoder().decode(u)); if (!Array.isArray(l) || !l.length) throw 0; const size = v => Number.isInteger(v) && v >= GMIN && v <= GMAX ? v : 16;
+  const l = JSON.parse(new TextDecoder().decode(u)); if (!Array.isArray(l) || !l.length) throw 0; for (const d of l) if (d?.kita) addKita(d.kita); const size = v => Number.isInteger(v) && v >= GMIN && v <= GMAX ? v : 16;
   return l.slice(0, 60).filter(d => d && typeof d.floor === 'string' && typeof d.objs === 'string' && d.floor.length <= GMAX * GMAX && d.objs.length < 2e5).map(d => ({ name: String(d.name || 'ぽかぽかの宿').slice(0, 14), night: d.night ? 1 : 0, ...(tokiOf(d) === 'auto' ? {} : { toki: d.toki }), wx: WXS.some(q => q[0] === d.wx) ? d.wx : 'sun', floor: d.floor, objs: d.objs, t: +d.t || Date.now(), gw: size(d.gw), gd: size(d.gd) }));
 }
 let moveCode = ''; const moveSay = t => { $('moveMsg').textContent = t; };
@@ -1252,7 +1258,7 @@ let prev = 0;
 function frame(now) { const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; resize(); if (ph) phoneDrag(dt); holding(now); step(dt); render(); if ($('guide').open) guideFrame(now / 1000); requestAnimationFrame(frame); }
 function boot(data) {
   try { const j = JSON.parse(localStorage.getItem(LS)); if (j && j.inns) store = { cur: j.cur, inns: j.inns, del: j.del || {} }; } catch { canLocal = false; }
-  if (!Object.keys(store.inns).length && data?.inns) store = data;
+  bookInit(); if (!Object.keys(store.inns).length && data?.inns) store = data;
   if (store.inns[store.cur]) loadInn(store.inns[store.cur]); else { store.cur = newId(); loadInn(sample()); }
   try { localStorage.setItem(LS + '.t', '1'); } catch { canLocal = false; }
   tabs(); status();  resize(); for (let i = 0; i < 300; i++) step(.05); requestAnimationFrame(frame);
