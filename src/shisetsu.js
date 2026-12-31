@@ -71,6 +71,15 @@ const PARTS = {
   fusuma(v, n, low) { const h = low ? 9 : 26, G = (i, k) => hash(i >> 2, k >> 1, 5) > .72 ? '#f7dc86' : '#f0cc66'; v.box(0, 0, 0, 16, 2, h, (i, j, k) => i === 0 || i === 15 || k === 0 || k === h - 1 ? WD.e : G(i, k)); if (low) { v.box(1, 1, 1, 14, 1, 3, '#6cc07c'); return; } const m = n % 3; for (let k = 1; k < 25; k++) for (let i = 1; i < 15; i++) { const c = m === 0 ? ([[5, 18, 4], [11, 14, 4], [4, 10, 3]].some(([a, b, r]) => ((i - a) / r) ** 2 + ((k - b) / 2.4) ** 2 < 1) ? '#3f9a65' : Math.abs(i - 8 - Math.sin(k / 4) * 2) < 1 && k < 17 ? '#7a4a30' : 0) : m === 1 ? ((i - 8) ** 2 + (k - 17) ** 2 < 18 ? '#e8503a' : k < 6 + Math.sin(i / 2) * 1.6 ? '#4fa3e6' : k < 7 + Math.sin(i / 2) * 1.6 ? '#ffffff' : 0) : k < 9 - Math.abs(i - 6) * .9 ? '#5f9fc8' : [[11, 18], [6, 20]].some(([a, b]) => k - b === Math.abs(i - a) - 1 && Math.abs(i - a) < 4) ? '#ffffff' : 0; if (c) v.set(i, 1, k, c); } v.box(i0(n), 2, 11, 1, 1, 3, '#3b2447'); },
   taiko(v) { for (const i of [3, 11]) { v.box(i, 3, 0, 2, 9, 2, WD.d); v.box(i, 6, 2, 2, 3, 5, WD.d); } for (let k = -7; k <= 7; k++) for (let i = -7; i <= 7; i++) { const e = i * i + k * k; if (e <= 50) { v.box(8 + i, 3, 14 + k, 1, 9, 1, e > 36 ? '#8f2f2a' : '#c8433a'); v.set(8 + i, 12, 14 + k, e > 40 ? '#ffd23f' : e > 30 ? '#4a2c28' : e < 5 ? '#e8503a' : '#fff6e0'); } } },
   zen(v, n) { const q = ['#6a4fb0', '#c8433a'][n % 2]; v.box(2, 1, 1, 12, 9, 2, (i, j) => (i === 7 || i === 8) && (j === 5 || j === 6) ? '#ffd23f' : i === 2 || i === 13 || j === 1 || j === 9 ? '#ffd95e' : q); for (const i of [3, 12]) for (const j of [11, 14]) v.box(i, j, 1, 1, 1, 3, '#4a2c28'); v.box(3, 11, 4, 10, 4, 1, (i, j) => i === 3 || i === 12 || j === 11 || j === 14 ? '#3b2447' : '#c8402f'); v.box(4, 12, 5, 2, 2, 1, '#ffffff'); v.box(7, 12, 5, 3, 1, 1, '#ff9f6a'); v.box(7, 13, 5, 3, 1, 1, '#8fd06a'); v.box(11, 12, 5, 1, 2, 2, n % 3 ? '#ffd95e' : '#8fd0f5'); },
+  // 岩ばん浴: タオルをしいた、温かい石の台(2マス)、おくの石のかべ、すわる石
+  iwaban(v, n) { v.box(1, 1, 0, 14, 30, 4, (i, j, k) => k === 0 ? '#ff9a4a' : (j + (i >> 3) * 5) % 10 === 1 || i === 8 ? '#8f7d86' : hash(i >> 1, j >> 1, k) > .84 ? '#c9b8b4' : '#b3a1a3', 0); const q = ['#ffffff', '#ffd9a8', '#cfe9f7'][n % 3], D = lighter(q, -.14); v.box(3, 3, 4, 10, 27, 1, (i, j) => j === 28 || j === 26 ? D : (i + j * 3) % 11 === 0 ? D : q); v.box(4, 4, 5, 8, 5, 2, (i) => i === 4 || i === 11 ? '#d9a566' : '#f0cd92'); },
+  iwakabe(v, n, low) { const h = low ? 9 : 25; v.box(0, 0, 0, 16, 7, h, (i, j, k) => { const y = k / 6 | 0, x = (i + (y + n) % 2 * 4) % 8; return k % 6 === 0 || x === 0 ? '#e98a4a' : hash((i + (y + n) % 2 * 4) >> 3, y, n) > .62 ? '#c9b3a8' : hash(i >> 1, k >> 1, 3) > .8 ? '#b9a5a0' : '#a8959a'; }); v.box(0, 0, h, 16, 8, 1, '#d9c6bc'); if (low) return; if (n % 3 === 1) { v.cyl(8, 4, h + 1, 3, 4, (i, j, k) => k % 2 ? '#ffd98a' : '#ffb45a', 2.2, F.lit); } },
+  ganza(v, n) { v.box(3, 3, 0, 10, 10, 5, (i, j, k) => k === 0 ? '#ff9a4a' : hash(i >> 1, j >> 1, k) > .8 ? '#c9b8b4' : '#b3a1a3'); v.box(4, 4, 5, 8, 8, 1, ['#ffffff', '#ffd9a8'][n % 2]); },
+  // サウナ: 2だんの木のこしかけ、石をのせたストーブ、水おけとすな時計
+  dan(v, n, low) { v.box(0, 0, 0, 16, 16, 12, (i, j, k) => k % 4 === 3 ? '#b07a44' : hash(i >> 3, k >> 2, 4) > .7 ? '#dcaa6c' : '#e6b87c'); v.box(0, 0, 12, 16, 16, 1, (i, j) => j % 5 === 4 ? '#b07a44' : hash(i >> 3, j, 2) > .8 ? '#f0cd92' : '#f7d9a4'); if (n % 2 === 0) v.box(3, 4, 13, 10, 11, 1, ['#ffffff', '#ffd9a8', '#cfe9f7'][(n >> 1) % 3]); if (low) return; v.box(0, 0, 13, 16, 1, 17, (i, j, k) => k > 28 ? '#8a5638' : i % 4 === 0 ? '#a8703e' : hash(i >> 2, k >> 3, 6) > .7 ? '#cf9656' : '#c48a4c'); v.box(0, 1, 26, 16, 1, 2, '#ffe6a0', F.lit); },
+  dans(v, n) { v.box(0, 0, 0, 16, 14, 5, (i, j, k) => j === 13 && k < 4 ? i % 8 === 0 ? '#8a5638' : '#a8703e' : '#c48a4c'); v.box(0, 0, 5, 16, 14, 1, (i, j) => j % 5 === 4 ? '#b07a44' : hash(i >> 3, j, 3) > .8 ? '#f0cd92' : '#f7d9a4'); if (n % 2 === 0) v.box(3, 2, 6, 10, 11, 1, ['#cfe9f7', '#ffffff', '#ffd9a8'][(n >> 1) % 3]); },
+  ishi(v) { v.box(3, 3, 0, 10, 10, 11, (i, j, k) => k < 1 || k > 9 ? '#4a4458' : (i === 12 || j === 12) && k > 2 && k < 8 && (i + j) % 3 ? '#ff9a3a' : '#6a6478'); for (const [i, j, k, r] of [[5, 5, 12, 2.6], [10, 5, 12, 2.6], [5, 10, 12, 2.6], [10, 10, 12, 2.6], [8, 8, 14, 2.8]]) v.ball(i, j, k, r, (a, b, c) => hash(a, b, c) > .82 ? '#ff8f4a' : hash(a >> 1, b >> 1, c) > .5 ? '#a09aa8' : '#857f92'); for (const [i, j] of [[0, 0], [15, 0], [0, 15], [15, 15]]) v.box(i, j, 0, 1, 1, 9, '#8a5638'); for (const k of [4, 8]) for (let q = 0; q < 16; q++) { v.set(q, 0, k, '#d9a05a'); v.set(q, 15, k, '#d9a05a'); v.set(0, q, k, '#d9a05a'); v.set(15, q, k, '#d9a05a'); } },
+  mizuoke(v) { for (const [i, j] of [[2, 3], [12, 3], [2, 11], [12, 11]]) v.box(i, j, 0, 2, 2, 6, '#8a5638'); v.box(1, 2, 6, 14, 12, 1, '#f0cd92'); v.cyl(6, 9, 7, 3.6, 5, (i, j, k) => k === 8 || k === 10 ? '#b97a4c' : '#f5cf92', 4); v.cyl(6, 9, 11, 3, 1, '#8adff2'); v.box(6, 5, 12, 1, 5, 1, '#a86a40'); v.box(11, 4, 7, 3, 3, 1, '#8a5638'); v.box(11, 4, 14, 3, 3, 1, '#8a5638'); v.box(12, 5, 8, 1, 1, 6, (i, j, k) => k === 10 || k === 11 ? '#fff6e0' : '#ff9cb8'); for (const k of [8, 9, 12, 13]) v.box(11, 4, k, 3, 3, 1, k < 10 ? '#ff9cb8' : '#d9f2fb'); },
   ike(v, n) { v.box(3, 3, 1, 10, 10, 5, (i, j, k) => k === 5 ? WD.b : WD.d); v.cyl(8, 8, 6, 3, 2, '#5f8fa8', 3.6); for (const [i, j, h] of [[8, 7, 11], [6, 9, 7], [10, 9, 5]]) v.box(i, j, 8, 1, 1, h, '#58964c'); v.ball(8, 7, 20, 2, '#fff0f5'); v.ball(6, 9, 16, 1.7, '#ff93bd'); v.ball(10, 9, 13, 1.6, '#ffd95e'); },
   reji(v) { v.box(0, 5, 0, 16, 8, 11, (i, j, k) => j === 12 && i % 8 === 0 ? WD.d : darkw(i, j, k)); v.box(0, 4, 11, 16, 11, 1, WD.l); v.box(2, 7, 12, 7, 6, 3, '#d8dce6'); v.box(2, 7, 15, 7, 2, 3, (i, j, k) => j === 8 && k > 15 && i > 2 && i < 8 ? '#a9e6b0' : '#b9c0d0'); v.box(11, 8, 12, 4, 4, 1, '#3f7fd0'); v.cyl(13, 6, 12, 1, 3, '#ffcf33'); },
 };
@@ -85,19 +94,23 @@ const SHIFLOOR = {
   yasumi: (i, j, e) => e < 2 ? '#b98a5a' : e < 4 ? '#f6ecd4' : (i * 3 + j * 5) % 23 === 0 ? '#f0e2c0' : ((i >> 4) + (j >> 4)) % 2 ? '#e2cfa4' : '#dcc798',
   manga: tatami('#e6d690', '#d8804a', '#efe2a6'), shokuji: tatami('#c3d494', '#5f8a55', '#d3e0a8'),
   kafe: (i, j, e) => e < 2 ? '#2f6b5c' : e < 3 ? '#e2b478' : ((i >> 3) + (j >> 3)) % 2 ? i % 4 === 0 ? '#a8693f' : '#bf8050' : j % 4 === 0 ? '#b07045' : '#cb8e5c',
+  ganban: (i, j, e) => e < 2 ? '#a8703e' : hash(i >> 1, j >> 1, 11) > .75 ? '#e6cdb4' : hash(i >> 1, j >> 1, 12) > .7 ? '#c2a288' : '#d6b89c',
+  sauna: (i, j, e) => e < 2 ? '#a8703e' : j % 6 === 0 ? '#b07a44' : hash(i >> 3, j / 6 | 0, 8) > .7 ? '#e2b478' : '#d9a566',
   hiroma: tatami('#d6dc98', '#b0413a', '#e2e7ae'),
   chashi: tatami('#dde2ac', '#3f6b5a', '#e9edc2'),
   baiten: (i, j, e) => e < 1 ? '#8a5638' : j % 8 === 0 ? '#a86a40' : hash(i >> 3, j, 6) > .85 ? '#d09a62' : '#c48c54',
   kami: (i, j, e, who) => e < 2 ? ['#a86a40', '#3f6fc0', '#d8506f'][who || 0] : j % 8 === 0 ? '#c98f58' : hash(i >> 3, j, 4) > .85 ? '#e0ac70' : '#ebbd84',
 };
 // 設備の種類。side 横の列の部品、mid まん中の列の部品(順に使う)、sumi かどの物、f 向く方(0 正面、2 おく)、z 体の高さ、j 立つ所
-// furo は、おふろ場の中にも置ける。pass は、来た時や帰る時によるだけの所。tana は着がえだなと同じはたらき
+// furo は、おふろ場の中にも置ける。fuku は、使う間の服(wash タオル、yu ゆかた)。atsui は、出たあとに水ぶろへ行きたくなる所。pass は、来た時や帰る時によるだけの所。tana は着がえだなと同じはたらき
 const SHI = {
   uke: { name: 'フロント', def: [5, 4], pass: 1, mood: 'note', say: ['おせわになります', 'こんにちは！', 'とまりに来たよ'], wait: 4 },
   kutsu: { name: 'くつ箱', def: [4, 2], pass: 1, oku: 'kutsu', side: 'kutsu', mid: ['kutsu'], sumi: 'kasa1', mood: 'note', say: ['くつをぬごう', 'どこに入れよう'], wait: 2.6 },
   rokka: { name: 'ロッカー', def: [4, 4], tana: 1, furo: 1, oku: 'rokka', side: 'rokka', mid: ['isu', 'rokka'], sumi: 'hakari', mood: 'shine', say: ['着がえよう', '何番にしようかな'], wait: 3.6 },
   kami: { name: 'ドライヤー', def: [4, 3], yu: 1, furo: 1, oku: 'kagami', side: 'kagami', mid: ['kagami'], sumi: 'sempu', mood: 'shine', say: ['ぶおーん', 'さらさら〜'], wait: 9 },
   geemu: { name: 'ゲーム場', def: [6, 5], yu: 1, cap: 12, mood: 'tama', say: ['やった！', 'もう1回！', 'あとちょっと！'], wait: 14 },
+  ganban: { name: '岩ばん浴', def: [5, 4], mini: [3, 3], yu: 1, cap: 12, fuku: 'yu', mood: 'sweat', yuge: { iwaban: [8, 28, 8, 3] }, say: ['じんわり、あったかい', '石がぽかぽか〜', 'ねむくなってきた…'], wait: 20 },
+  sauna: { name: 'サウナ', def: [5, 5], mini: [4, 3], yu: 1, furo: 1, cap: 12, fuku: 'wash', atsui: 1, mood: 'sweat', yuge: { ishi: [8, 8, 17, 1] }, say: ['あつ〜い！', 'あせが出てきた', 'あと少し、がんばる！'], wait: 13 },
   yasumi: { name: '休けい所', def: [5, 4], mini: [2, 3], yu: 1, cap: 12, mood: 'sleep', say: ['すやすや…', 'ごろーん', '気持ちいい〜'], wait: 20 },
   manga: { name: 'まんが部屋', def: [5, 5], yu: 1, cap: 12, mood: 'note', say: ['つづきが気になる！', 'あはは！', 'もう1さつ'], wait: 18 },
   shokuji: { name: '食事の部屋', def: [5, 5], mini: [3, 3], yu: 1, cap: 12, mood: 'food', say: ['いただきます！', 'おいしい！', 'おかわり！'], wait: 16 },
@@ -109,10 +122,10 @@ const SHI = {
   baiten: { name: '売店', def: [5, 4], cap: 12, mood: 'shine', say: ['どれにしようかな', 'おみやげを買おう'], wait: 7 },
 };
 // 部品ごとの、使う人のいる所 [i, j, 高さ, 向き, しぐさ]
-const USE = { kutsu: [8, 13, 0, 2, 'walk'], rokka: [8, 13, 0, 2, 'walk'], kagami: [8, 13, 6, 2, 'dry'], isu: [8, 8, 7, 0, 'sit'], endai: [8, 9, 6, 0, 'sit'], kyabi: [8, 21, 0, 2, 'asobu'], tsuri: [8, 21, 0, 2, 'asobu'], tama1: [8, 21, 0, 2, 'asobu'], mogu: [8, 21, 0, 2, 'asobu'], ban: [8, 20, 0, 2, 'utsu'], nekoro: [8, 6, 15, 0, 'ne'], sofa: [8, 8, 8, 0, 'sit'], hon: [8, 18, 0, 0, 'yomu'], zaisu: [8, 9, 3, 0, 'yomus'], mat: [8, 19, 3, 0, 'neyomu'], zabu: [8, 8, 3, 0, 'tabe'], miya: [8, 20, 0, 2, 'walk'], hira: [8, 20, 0, 2, 'walk'], reji: [8, 21, 0, 2, 'walk'], kisu: [8, 9, 7, 0, 'kohi'], marui: [8, 8, 9, 0, 'kohi'], chaza: [8, 6, 3, 0, 'macha'], zen: [8, 5, 3, 0, 'tabe'] };
+const USE = { kutsu: [8, 13, 0, 2, 'walk'], rokka: [8, 13, 0, 2, 'walk'], kagami: [8, 13, 6, 2, 'dry'], isu: [8, 8, 7, 0, 'sit'], endai: [8, 9, 6, 0, 'sit'], kyabi: [8, 21, 0, 2, 'asobu'], tsuri: [8, 21, 0, 2, 'asobu'], tama1: [8, 21, 0, 2, 'asobu'], mogu: [8, 21, 0, 2, 'asobu'], ban: [8, 20, 0, 2, 'utsu'], nekoro: [8, 6, 15, 0, 'ne'], sofa: [8, 8, 8, 0, 'sit'], iwaban: [8, 9, 7, 0, 'nete'], ganza: [8, 8, 7, 0, 'sit'], dan: [8, 9, 14, 0, 'sit'], dans: [8, 7, 7, 0, 'sit'], hon: [8, 18, 0, 0, 'yomu'], zaisu: [8, 9, 3, 0, 'yomus'], mat: [8, 19, 3, 0, 'neyomu'], zabu: [8, 8, 3, 0, 'tabe'], miya: [8, 20, 0, 2, 'walk'], hira: [8, 20, 0, 2, 'walk'], reji: [8, 21, 0, 2, 'walk'], kisu: [8, 9, 7, 0, 'kohi'], marui: [8, 8, 9, 0, 'kohi'], chaza: [8, 6, 3, 0, 'macha'], zen: [8, 5, 3, 0, 'tabe'] };
 // LONG は、おくから手前へ2マスの物。OPEN は、上を歩ける物(使う人は、そのマスに来る)
 const STAND = new Set(['walk', 'yomu', 'asobu', 'utsu']);
-const LONG = { nekoro: 1, mat: 1 }, OPEN = { zabu: 1, kisu: 1, marui: 1, chaza: 1, zen: 1 };
+const LONG = { nekoro: 1, mat: 1, iwaban: 1, dan: 1 }, OPEN = { zabu: 1, kisu: 1, marui: 1, chaza: 1, zen: 1 };
 // STAND は立って使うしぐさ。かどでは2つの物の前が同じマスになるので、1人だけにする
 // 種類ごとのならべ方。near は、せなかが手前に来る向き(おくの物を低くする)。put(部品, x, y, 向き, 低い)、man(x, y) は台の向こうの宿の人
 const LAY = {
@@ -124,6 +137,15 @@ const LAY = {
   yasumi(w, d, near, put) {
     if (d < 3) { for (let x = 0; x < w; x++) put(x % 3 === 2 ? 'chadai' : 'sofa', x, 0); return; }
     const y0 = d % 3 ? 1 : 0; if (y0) for (let x = 0; x < w; x++) put('moufu', x, 0); for (let y = y0; y + 2 < d; y += 3) for (let x = 0; x < (y > y0 ? Math.max(1, w - 1) : w); x++) put(x % 3 === 2 ? 'chadai' : 'nekoro', x, y);
+  },
+  ganban(w, d, near, put) {                           // 石の台がならぶ。4つめごとに、お茶とあかりの台
+    if (d < 3) { for (let x = 0; x < w; x++) put(x % 4 === 3 ? 'chadai' : 'ganza', x, 0); return; }
+    const y0 = d % 3 ? 1 : 0; if (y0) for (let x = 0; x < w; x++) put('iwakabe', x, 0, 0, near); for (let y = y0; y + 2 < d; y += 3) for (let x = 0; x < (y > y0 ? Math.max(1, w - 1) : w); x++) put(x % 4 === 3 ? 'chadai' : 'iwaban', x, y);
+  },
+  sauna(w, d, near, put) {                            // おくに2だんのこしかけ。すみにストーブと水おけ。広いと、向かいにもこしかけ
+    const x0 = w > 2 ? 1 : 0, two = d > 2; if (x0) { put('ishi', 0, 0); if (two) put('mizuoke', 0, 1); }
+    for (let x = x0; x < w; x++) if (two) { put('dan', x, 0, 0, near); put('dans', x, 1); } else put('dans', x, 0);
+    for (let y = d - 2; y >= 3; y -= 3) for (let x = 0; x < w - 1; x++) put('dans', x, y, 2);
   },
   manga(w, d, near, put, man, sr) {
     const side = w > 3 && d > 3; if (side) { put('yama', 0, 0); for (let y = 1; y < d - 1; y++) put('hon', 0, y, sr); } for (let x = side ? 1 : 0; x < w; x++) put('hon', x, 0, 0, near);
@@ -156,7 +178,7 @@ const plans = new Map(), dim0 = o => o.r % 2 ? [o.d, o.w] : [o.w, o.d];     // d
 const SUKI = 5, soiAt = (o, s, p) => +(o.soi?.split('/')[s][p >> 3] === '1');
 // 設備の中のマス (x, y) から、回す前の向き (dx, dy) のとなりが、はしからはしまでかべか
 const soiCell = (o, x, y, dx, dy) => { const a = shiAt(o, x, y), b = shiAt(o, x + dx, y + dy), u = b[0] - a[0], v = b[1] - a[1], p = (u ? a[1] : a[0]) * Q, s = u > 0 ? 0 : u < 0 ? 1 : v > 0 ? 2 : 3; return a[0] + u < 0 || a[1] + v < 0 || a[0] + u >= o.w || a[1] + v >= o.d ? soiAt(o, s, p) && soiAt(o, s, p + 8) : 0; };
-const HITO = new Set(['dai', 'haizen', 'reji', 'kaun']), NARABU = new Set(['kaun', 'shoki', 'toko', 'mado', 'kutsu', 'rokka', 'kagami', 'ura', 'kyabi', 'tsuri', 'hina', 'moufu', 'hon', 'miya', 'dai', 'haizen', 'fusuma']);   // HITO は、うしろに宿の人が立つ台。NARABU は、横につながる物(はしは、かべまでのばす)
+const HITO = new Set(['dai', 'haizen', 'reji', 'kaun']), NARABU = new Set(['kaun', 'shoki', 'toko', 'mado', 'kutsu', 'rokka', 'kagami', 'ura', 'kyabi', 'tsuri', 'hina', 'moufu', 'hon', 'miya', 'dai', 'haizen', 'fusuma', 'iwakabe', 'dan', 'dans']);   // HITO は、うしろに宿の人が立つ台。NARABU は、横につながる物(はしは、かべまでのばす)
 function shiPlan(o) {
   const [w, d] = dim0(o), key = [o.k, w, d, o.r, muki, o.soi || 0].join(); let P = plans.get(key); if (P) return P;
   const S0 = SHI[o.k], near = o.r > 1, r0 = (o.r + 4 - muki) % 4, mir = r0 === 1 || r0 === 2, yoko = mir !== (o.r === 1 || o.r === 2), X = x => mir ? w - 1 - x : x, sr = mir ? 3 : 1, pc = [], hito = [], seats = []; let n = 0;
@@ -183,7 +205,7 @@ const shiSeats = o => shiPlan(o).seats.map(s => { const [i, j] = shiAt(o, s.i, s
 const shiHito = o => shiPlan(o).hito.map(s => { const [i, j] = shiAt(o, s.i, s.j, Q); return { i, j, f: (s.f + o.r) % 4, p: s.p }; });
 const shiMono = (v, l) => { for (const p of l) { for (const e of p.both ? [-1, 1] : p.nobi ? [p.nobi] : []) PARTS[p.name](part1(v, p.x, p.y, 0, e * SUKI, p.dj, e), p.n, p.low, p.ex); PARTS[p.name](part1(v, p.x, p.y, p.r, p.di, p.dj), p.n, p.low, p.ex); } };
 // せなかが手前に来て低くした物(kiru)の、元の高さと、おくゆき。低くした分は、切ってあるかべと同じように、箱の形だけをすかしてかく
-const MOTO = { kutsu: [26, 11], rokka: [28, 11], kagami: [28, 11], ura: [30, 9], kyabi: [29, 14], tsuri: [28, 14], hina: [18, 15], hon: [29, 11], miya: [25, 13], shoki: [27, 9], toko: [28, 10], mado: [28, 2], fusuma: [26, 2] };
+const MOTO = { kutsu: [26, 11], rokka: [28, 11], kagami: [28, 11], ura: [30, 9], kyabi: [29, 14], tsuri: [28, 14], hina: [18, 15], hon: [29, 11], miya: [25, 13], shoki: [27, 9], toko: [28, 10], mado: [28, 2], fusuma: [26, 2], iwakabe: [26, 7], dan: [30, 2] };
 function shiSuke(o) {
   const [w, d] = dim0(o), l = shiPlan(o).pc.filter(p => p.kiru), v = new Vox(w, d, o.r, 40), u = new Vox(w, d, o.r, 40), A = v.SX * v.SY; shiMono(u, l);
   for (const p of l) { const [h, t] = MOTO[p.name]; for (const [e, r, di] of [...(p.both ? [-1, 1] : p.nobi ? [p.nobi] : []).map(e => [e, 0, e * SUKI]), [0, p.r, p.di]]) part1(v, p.x, p.y, r, di, p.dj, e).box(0, 0, 0, 16, t, h, WD.l); }
