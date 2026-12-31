@@ -66,12 +66,12 @@ canvas{image-rendering:pixelated;display:block;flex:none}
 #dock{position:relative}#dock::after{content:"";position:absolute;right:0;bottom:0;width:34px;height:76px;pointer-events:none;opacity:0;background:linear-gradient(90deg,rgba(251,246,233,0),var(--paper) 70%)}#dock::before{content:"";position:absolute;z-index:1;right:5px;bottom:28px;border:10px solid transparent;border-left:12px solid var(--red);border-right:0;pointer-events:none;opacity:0}#dock.more::after,#dock.more::before{opacity:1}#cards .b span,.opts .op span{font-size:16px}
 #panel{padding-right:6px}.opts{flex:1 1 auto;height:76px;display:flex;gap:4px;align-items:center;padding:0 2px}.acts{flex:none;display:flex;gap:4px;border-left:2px dotted var(--line);padding-left:8px}
 .opts .b{width:78px;touch-action:pan-x}.opts .op{width:104px}.tsume span{letter-spacing:-1px}
-.nav{width:58px;background:#dfe8f7}.acts .b{width:58px}.acts .red,#gpanel .red{width:84px}#gsize2 s{text-decoration:none}#gpanel{gap:28px;justify-content:center}
+.nav{width:58px;background:#dfe8f7}.acts .b{width:58px}.acts .red,#gpanel .red{width:84px}.acts .owaru{width:84px}#gsize2 s{text-decoration:none}#gpanel{gap:28px;justify-content:center}
 .tx{width:58px;height:40px;margin:2px 0;box-shadow:0 0 0 2px var(--ink)}
 .step{flex:none;width:216px;display:flex;align-items:center;gap:6px}.step>*{flex:none}.step .lb{width:40px;display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:16px;line-height:18px}
 .step button{width:52px;height:52px;padding:0;display:flex;align-items:center;justify-content:center}.step button>*{pointer-events:none}
 .step b{font-weight:400;font-size:26px;width:44px;text-align:center}
-@keyframes oku{50%{background:#ff7a2f}}.b.oku{animation:oku 1.2s ease-in-out infinite}.b.oku.dim{background:#8e93a3;animation:none}@keyframes hint{50%{background:var(--sun)}}.hint{animation:hint 1.1s ease-in-out 3}
+@keyframes oku{50%{background:#ff7a2f}}.b.oku{animation:oku 1.2s ease-in-out infinite}.b.dim:not(.oku){opacity:.5}.tsuzu{display:flex;align-items:center;gap:10px;height:62px;padding:0 14px;border:3px dotted var(--line);border-radius:6px;white-space:nowrap}.tsuzu canvas{width:68px;height:44px}.tsuzu b{font-weight:400;font-size:18px}.b.oku.dim{background:#8e93a3;animation:none}@keyframes hint{50%{background:var(--sun)}}.hint{animation:hint 1.1s ease-in-out 3}
 #wx,#wx2,#night,#night2{position:relative}.mk{position:absolute;right:1px;bottom:1px}
 #bgm[aria-pressed]{background:#fff}.ph:not(.yoko) .grid .close{width:100%;height:52px}body:not(.ph) #wxpop{width:496px}body:not(.ph) #tokipop{width:354px}.pop{position:fixed;right:10px;top:74px;height:86px;padding:8px;display:flex;gap:4px;background:var(--paper);box-shadow:0 0 0 3px var(--ink)}.pop .b{width:61px;height:66px;gap:4px;padding:0}.pop i{height:34px;display:flex;align-items:center}.pop .b span{font-size:13px}.watch .pop{top:auto;bottom:80px}
 .watch #ui{display:none}
@@ -125,7 +125,7 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 .ph #gsize2{flex:none;width:44px;margin-left:1px!important}.ph #gsize2 .ic{width:36px!important;height:24px!important}.ph #gsize2 s{display:none}
 .ph #panel{padding-right:calc(4px + var(--r))}.ph #info canvas{display:none}.ph #info b{font-size:17px}
 .ph #cards .b span{font-size:14px}.ph .opts .b{width:66px}.ph .opts .op{width:104px}
-.ph .acts{gap:0}.ph .acts .b{width:46px;margin:2px 1px}.ph .acts .red{width:54px}.ph .line .acts .b span,.ph #gpanel .red span{font-size:13px}
+.ph .acts{gap:0}.ph .acts .b{width:46px;margin:2px 1px}.ph .acts .red{width:54px}.ph .acts .owaru{width:54px}.ph .line .acts .b span,.ph #gpanel .red span{font-size:13px}
 /* たて: 回す・コピー・消す・決定は、名前と同じ段に出す */
 .ph:not(.yoko) .acts,.ph:not(.yoko) #gdone{position:absolute;right:4px;top:0;height:46px;justify-content:flex-end;border:0;padding:0}
 .ph:not(.yoko) #gdone{width:64px!important;height:38px;top:1px}.ph:not(.yoko) .acts .b{height:40px;margin:3px 1px;gap:0}.ph:not(.yoko) .acts .b .ic,.ph:not(.yoko) #gdone .ic{width:auto!important;height:22px!important}
