@@ -275,7 +275,7 @@ const ITEMS = {
       for (let k = 12; k < 33; k++) for (let i = -2; i < 18; i++) { const x = i - 7.5, y = k - 22, r = Math.hypot(x, y); if (r > 8.2) continue; const a = ((Math.atan2(y, x) / 6.2832 * 3 + r * .05 - f / 3) % 1 + 1) % 1; v.set(i, 8, k, r < 2 ? '#d8b35c' : a < .55 ? '#6f9d92' : '#dcebdf'); }
       for (const [i, c] of [[2, '#d9604f'], [12, '#fff6e0']]) for (let q = 0; q < 6; q++) v.set(i, 10 + q, 17 + ((q + f) % 3 === 0 ? 1 : 0), c);
     } } },
-  momi: { cat: 'set', name: 'マッサージ', w: 1, d: 1, spots: [[8, 9, 9]], sit: 1, seat: 1, yu: 1, mood: 'note', say: ['ほぐれる〜', 'ウィンウィン'], cols: 3, make(v, c) {
+  momi: { cat: 'set', name: 'もみもみいす', w: 1, d: 1, spots: [[8, 9, 9]], sit: 1, seat: 1, yu: 1, mood: 'note', say: ['ほぐれる〜', 'ウィンウィン'], cols: 3, make(v, c) {
       const f = ['#96493c', '#50658c', '#80573d'][c], a = lighter(f, .22), b = lighter(f, -.22), w = '#a8724a';
       v.box(1, 2, 0, 14, 11, 3, '#6d4230'); v.box(3, 5, 3, 10, 9, 6, a); v.box(2, 1, 3, 12, 4, 24, (i, j, k) => k % 6 === 0 ? b : f); v.box(4, 4, 8, 8, 2, 15, (i, j, k) => k % 5 === 0 ? f : a); v.box(4, 4, 23, 8, 2, 4, '#f3e6cb');
       for (const i of [0, 13]) { v.box(i, 4, 3, 3, 10, 9, (x, y, k) => k > 9 ? w : f); v.box(i, 4, 12, 3, 11, 1, w); } v.box(4, 13, 1, 8, 3, 6, f); v.box(5, 14, 6, 6, 2, 1, a); v.box(13, 11, 13, 2, 2, 3, '#fff6e0'); v.set(14, 12, 15, '#e8503a');
