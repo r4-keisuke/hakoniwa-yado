@@ -351,8 +351,8 @@ for (const [n, p1, p2, x] of [['はし', 0, 6, []], ['中がふさがった入�
   const list = z => z.game.S.objs.map(e => [e.t, e.x, e.y, e.r, e.c].join()).sort().join(' '); ok(NEW.every(t => h.S.objs.some(e => e.t === t && e.r === 3)), '1つずつ置いて回せる'); y.click('#undo'); y.click('#redo'); const now = list(y); await wait(30); y.run(1); ok(list(start({ saved: y.saved() })) === now, '開き直しても残る'); ok(!y.errors.length, 'まちがいが出ない');
 }
 
-// 湯ぶねの欄は、横長のiPadではぜんぶ見える。入らない幅では、はしの1まいを半分だけ見せる
-for (const [w, all] of [[1366, 1], [1180, 0], [1133, 0], [1024, 0], [820, 0], [744, 0], [390, 0]]) { const q = start({ w, h: 700 }), n = q.$('cards').children.length, one = parseInt(q.$('cards').style.getPropertyValue('--cw')) + 8, cut = (w - 16) / one % 1; ok(n === 15 && one >= 88 && (all ? n * one <= w - 16 : n * one > w && cut > .35 && cut < .75), `湯ぶねの欄 ${w} ` + (all ? 'ぜんぶ見える' : '続きが見える')); }
+// 湯ぶねの欄は、名前が切れない広さで入る時だけ、ぜんぶ見える。入らない幅では、はしの1まいを半分だけ見せる
+for (const [w, all] of [[1480, 1], [1366, 0], [1180, 0], [1133, 0], [1024, 0], [820, 0], [744, 0], [390, 0]]) { const q = start({ w, h: 700 }), n = q.$('cards').children.length, one = parseInt(q.$('cards').style.getPropertyValue('--cw')) + 8, cut = (w - 16) / one % 1; ok(n === 15 && one >= 96 && (all ? n * one <= w - 16 : n * one > w && cut > .35 && cut < .75), `湯ぶねの欄 ${w} ` + (all ? 'ぜんぶ見える' : '続きが見える')); }
 
 // お客さんの道順: 本館 → 着がえだな → 内湯 → もう1つの出口から外の湯 → 元の服で帰る
 {
