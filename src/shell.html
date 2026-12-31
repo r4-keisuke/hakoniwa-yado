@@ -71,7 +71,7 @@ canvas{image-rendering:pixelated;display:block;flex:none}
 .step{flex:none;width:216px;display:flex;align-items:center;gap:6px}.step>*{flex:none}.step .lb{width:40px;display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:16px;line-height:18px}
 .step button{width:52px;height:52px;padding:0;display:flex;align-items:center;justify-content:center}.step button>*{pointer-events:none}
 .step b{font-weight:400;font-size:26px;width:44px;text-align:center}
-@keyframes oku{50%{background:#ff7a2f}}.b.oku{animation:oku 1.2s ease-in-out infinite}.b.oku.dim{background:#8e93a3;animation:none}@keyframes hint{50%{background:var(--sun)}}.hint{animation:hint 1.1s ease-in-out 3}
+@keyframes oku{50%{background:#ff7a2f}}.b.oku{animation:oku 1.2s ease-in-out infinite}.b.dim:not(.oku){opacity:.5}.tsuzu{display:flex;align-items:center;gap:10px;height:62px;padding:0 14px;border:3px dotted var(--line);border-radius:6px;white-space:nowrap}.tsuzu canvas{width:68px;height:44px}.tsuzu b{font-weight:400;font-size:18px}.b.oku.dim{background:#8e93a3;animation:none}@keyframes hint{50%{background:var(--sun)}}.hint{animation:hint 1.1s ease-in-out 3}
 #wx,#wx2,#night,#night2{position:relative}.mk{position:absolute;right:1px;bottom:1px}
 #bgm[aria-pressed]{background:#fff}.ph:not(.yoko) .grid .close{width:100%;height:52px}body:not(.ph) #wxpop{width:496px}body:not(.ph) #tokipop{width:354px}.pop{position:fixed;right:10px;top:74px;height:86px;padding:8px;display:flex;gap:4px;background:var(--paper);box-shadow:0 0 0 3px var(--ink)}.pop .b{width:61px;height:66px;gap:4px;padding:0}.pop i{height:34px;display:flex;align-items:center}.pop .b span{font-size:13px}.watch .pop{top:auto;bottom:80px}
 .watch #ui{display:none}

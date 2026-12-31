@@ -28,6 +28,7 @@ const ICONS = {
   camera: '................/.....ddddd....../...ddddddddd..../dddddddddddddddd/ddrdddwwwwdddddd/dddddwlllewddddd/eeeewllwlllweeee/eeeewllllllweeee/eeeewlllllewyeee/eeeeewllewweeeee/eeeeeewwwweeeeee/dddddddddddddddd',
   watch: '................/.....wwwwww...../...wwwbbbbwww.../..wwwbbbbbbwww../.wwwbbbkkwbbwww./wwwwbbkkkwbbwwww/wwwwbbkkkkbbwwww/.wwwbbbkkbbbwww./..wwwbbbbbbwww../...wwwbbbbwww.../.....wwwwww.....',
   menu: '................/.dddddddddddddd./.dddddddddddddd./................/................/.dddddddddddddd./.dddddddddddddd./................/................/.dddddddddddddd./.dddddddddddddd.',
+  tsuzu: 'bbbbb........./byyyb........./byyyb........./byyybbbb....../bbbbyyyb....../...byyyb....../...byyybbbbbb./...bbbbccccccb/......bccggccb/......bcggggcb/......bccggccb/......bccccccb/......bbbbbbbb',
   dup: 'bbbbbbbbb......./bllllllbb......./blllllllb......./bllllyyyyyyyyy../bllllyccccccyy../bllllycccccccy../bllllycccgccc.y./bblllycccgcccy../bbbbbycgggggcy../.....ycccgcccy../.....ycccgcccy../.....yycccccyy../.....yyyyyyyyy..',
   trash: '......ssss....../.....s....s...../..ssssssssssss../..swssssssssss../................/...ssssssssss.../...sstsstsstts../...sstsstssts.../...sstsstssts.../...sstsstssts.../...sstsstssts.../...sstsstssts.../...ssssssssss...',
   check: '.............ww./............www./...........wwww./..........wwww../.ww......wwww.../.www....wwww..../.wwww..wwww...../..wwwwwwww....../...wwwwww......./....wwww......../.....ww.........',
