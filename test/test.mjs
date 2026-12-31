@@ -523,6 +523,12 @@ for (const [w, h] of [[375, 553], [390, 664], [430, 932], [320, 460], [667, 331]
   ok(!q.errors.length && !q.leaks().length, '戸のはばで、まちがいなし ' + q.errors);
 }
 // 設備のゆかは、4つの辺のどこでも、すきまなくかべにつく。かべが折れて部屋がつづく所や、かべのない所には、のびない
+// 男湯に入る人と女湯に入る人が、見た目とそろっている。同じ種類で男女に分かれる時は、服でも、ゆかたでも、湯の中でも、形がちがう
+{
+  const g = start().game, onna = new Set(['bun', 'long', 'mokohana']), K = g.KINDS.filter(k => !k.bu && k.id !== 'staff' && !k.kid), l = [], n = [0, 0, 0], kata = (kind, v, mode, pose) => { const s = g.person({ kind, v }, mode, pose, 0, false); return [...s.dx].map((x, i) => [x, s.dy[i], s.c[i]].join()).sort().join(' '); };
+  for (const k of K) { const kind = g.KINDS.indexOf(k), w = k.cols.map((_, v) => g.whose({ kind, v })), hair = v => (k.hairs ? k.hairs[v] : k.hair) || ''; w.forEach((q, v) => { n[q]++; if ((q === 2) !== onna.has(hair(v)) || !q || k.hairs && k.hairs.length !== k.cols.length) l.push(k.id + v + ' ' + hair(v) + ' ' + q); }); for (const a of w.keys()) for (const b of w.keys()) if (w[a] === 1 && w[b] === 2 && [['own', 'walk'], ['yu', 'walk'], ['wash', 'bath']].some(([m, p]) => kata(kind, a, m, p) === kata(kind, b, m, p))) l.push(k.id + ' が同じ形'); }
+  ok(!l.length, '見た目と男女がそろう ' + l); ok(n[1] >= 12 && n[2] >= 12, `男の人も女の人も、じゅうぶんいる ${n[1]} ${n[2]}`); const o = g.KINDS.findIndex(k => k.id === 'tsue'); ok([0, 1].every(v => g.whose({ kind: o, v }) === 1), 'つえのおじいさんは、2人とも男湯');
+}
 // 部屋の中の設備(ロッカーやドライヤーなど)には、どの向きから見ても、どんな天気でも、雪がつもらず、ぬれない。かべの一部を消して、部屋ではなくなった時も同じ
 {
   const q = start({ w: 900, h: 700 }), g = q.game, K = (x, y, c = 5) => ({ t: 'kabe', x, y, r: 0, c }), ring = (a, b, c, d, to, no = '') => { const l = []; for (let x = a; x <= c; x++) for (let y = b; y <= d; y++) if ((x === a || x === c || y === b || y === d) && x + ',' + y !== no) l.push(K(x, y, to.includes(x + ',' + y) ? 6 : 5)); return l; };
