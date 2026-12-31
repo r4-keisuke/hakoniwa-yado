@@ -285,7 +285,7 @@ const buNow = () => guests.find(isBu), roten = () => getNav().out.some(o => !roo
 // 来る人をえらぶ。いちばん下の★は15人から、上の★は22人、30人から。来なかった回数の分だけ、少しずつ来やすくなる
 function buChance(n, m = bu.matsu) {
   const low = Math.min(...BUSHO.map(b => b.star)), p = [0, 0, 0]; let rest = 1;
-  for (const k of [3, 2]) if (k > low && n >= BNEED[k - 1] && BUSHO.some(b => b.star === k)) { const q = Math.min(rest, (k === 3 ? .08 + (n - 30) * .02 : .25 + (n - 22) * .02) * (1 + m[k - 1] * (k === 3 ? .35 : .2))); p[k - 1] = q; rest -= q; }
+  for (const k of [3, 2]) if (k > low && n >= BNEED[k - 1] && BUSHO.some(b => b.star === k)) { const q = Math.min(rest, (k === 3 ? .05 + (n - 30) * .014 : .2 + (n - 22) * .02) * (1 + m[k - 1] * (k === 3 ? .25 : .15))); p[k - 1] = q; rest -= q; }
   p[low - 1] += rest; return p;
 }
 function buPick(n) {
@@ -669,7 +669,7 @@ function sizes([a, b, c, d], r) { const u = P((a + c) / 2, r === 2 ? d : b), v =
 function label(t, x, y, bg = '#fff', fg = '#3b2447', fs = 18) { const g = ctx; g.font = fs + 'px "DotGothic16", monospace'; const w = Math.ceil(g.measureText(t).width) + fs + 2, h = fs + 12 - (18 - fs); x = Math.max(4, Math.min(W - w - 4, Math.round(x - w / 2))); y = Math.round(y); g.fillStyle = '#3b2447'; g.fillRect(x, y - 3, w, h + 6); g.fillRect(x - 3, y, w + 6, h); g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + h / 2 + 1); g.fillText(t, x + w / 2 + .6, y + h / 2 + 1); }
 const MC = { o: '#33263f', r: '#ff5a6e', w: '#ffffff', b: '#5cc4f5', y: '#ffe14d', n: '#dcaeff', k: '#33563f' };
 const MOOD = {
-  odoroki: ['.ooo..ooo.', 'orrroorrro', 'orrroorrro', 'orrroorrro', '.oro..oro.', '.oro..oro.', '..o....o..', '.ooo..ooo.', 'orrroorrro', '.ooo..ooo.'],
+  odoroki: ['..oooooo..', '..orrrro..', '..orrrro..', '..orrrro..', '..orrrro..', '...orro...', '...orro...', '...oooo...', '..orrrro..', '..orrrro..', '..oooooo..'],
   awa: ['.....ooo.', '.ooo.owwo', 'owwwoowwo', 'owwbwoooo', 'owbbwo.oo', '.ooooowwo', '....ooooo'], moya: ['...ooo...', '..owwwoo.', '.owwwwwwo', 'owwwbbwwo', 'owwbwwbwo', '.ooooooo.', '..b..b...', '...b..b..'],
   tama: ['.oooo....o.', 'orrrro..oy.', 'orrrro.....', 'orrrro.oo..', '.orrrowwwo.', '..ooo.owwo.', '..nn...oo..', '..nn.......'],
   bolt: ['....oooo.', '...oyyyo.', '..oyyyo..', '.oyyyoo..', 'oyyyyyyo.', '.ooyyyo..', '..oyyo...', '.oyyo....', '.ooo.....'], flake: ['...obo...', '.o.obo.o.', 'obooboobo', '.obbbbbo.', 'bbbbwbbbb', '.obbbbbo.', 'obooboobo', '.o.obo.o.', '...obo...'],
