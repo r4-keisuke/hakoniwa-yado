@@ -27,7 +27,7 @@ function bookShow() {
   if (one) return bookOne(B, one, now);
   const l = now ? [now, ...B.list.filter(b => b !== now)] : B.list;
   $('bkList').innerHTML = l.map(b => { const met = kaisuu(b.id), j = atta1(B, b); return `<button class="hc${j.all && !met ? ' go' : ''}${b === now ? ' ima' : ''}" data-id="${b.id}" aria-label="${met ? b.yomi : 'まだ会っていない人'}${b === now ? '。今、来ている' : ''}">${starR(b)}<canvas width="96" height="116"></canvas>${met ? `<span class="na">${naR(b)}</span>` : '<span class="na">？</span>'}<span class="tes">${joRow(b, j)}</span>${b === now ? '<u>来ているよ</u>' : ''}</button>`; }).join('');
-  icons($('bkList')); [...$('bkList').children].forEach((e, i) => { hitoPic(e.querySelector('canvas'), kindOf(l[i]), 'own', !kaisuu(l[i].id)); joDraw(e, l[i]); });
+  if (B.id === 'busho') enRow($('bkList')); icons($('bkList')); [...$('bkList').querySelectorAll('.hc')].forEach((e, i) => { hitoPic(e.querySelector('canvas'), kindOf(l[i]), 'own', !kaisuu(l[i].id)); joDraw(e, l[i]); });
 }
 function bookOne(B, b, now) {
   const met = kaisuu(b.id), j = atta1(B, b), e = $('bkOne'); e.innerHTML = `<div class="pics"><canvas width="144" height="174"></canvas>${met ? '<canvas width="144" height="174"></canvas>' : ''}</div><div class="fu">${starR(b)}<h2>${met ? naR(b) : '？？？'}</h2>${met ? `<p class="mo"><canvas width="48" height="48" class="mon"></canvas>${b.kome ? `<span>${b.zen ? '日本ぜんぶで、' : ''}およそ<b>${b.kome}万石</b>といわれている</span>` : ''}</p><p><b>${met}回</b> 来てくれた</p>` : ''}<p class="tes big">${joRow(b, j)}</p>${b === now ? '<button class="main" id="bkGo">見に行く</button>' : ''}</div>`;
