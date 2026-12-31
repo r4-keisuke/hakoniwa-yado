@@ -1076,7 +1076,7 @@ function cardPic(c, q) { if (q.hana) hanaPic(c, q); else if (q.k === 'floor') te
 const SHELF = { room: ['dana', 'arai', 'kake'], set: ['mochi', 'toire', 'kasa', 'bench', 'momi', 'fan', 'gyu', 'mizu', 'jihan', 'pon'], kaza: ['byobu', 'toro', 'cho', 'rin', 'tanu', 'kao'], niwa: ['yagura', 'sakura', 'momiji', 'matsu', 'take', 'shiba', 'iwa', 'koi', 'shishi', 'toroniwa'], kabe: ['mon', 'take2'] };
 const groupOf = t => ITEMS[t].hiya ? 'bath' : Object.keys(SHELF).find(k => SHELF[k].includes(t)) || ITEMS[t].cat, hiraku = t => !ITEMS[t].kagi || !!kaisuu(ITEMS[t].kagi);
 // 部屋のタブのならび順。水ぶろは庭にも置けるが、サウナのとなりにも出す(湯ぶねのタブにもある)
-const NAKA = ['uke', 'kutsu', 'rokka', 'kami', 'sauna', 'ganban', ...Object.keys(SHI).filter(k => !['uke', 'kutsu', 'rokka', 'kami', 'sauna', 'ganban'].includes(k) && !SHI[k].soto)];
+const NAKA = ['uke', 'kutsu', 'rokka', 'kami', 'sauna', 'ganban', 'aka', 'momu', ...Object.keys(SHI).filter(k => !['uke', 'kutsu', 'rokka', 'kami', 'sauna', 'ganban', 'aka', 'momu'].includes(k) && !SHI[k].soto)];
 const shiCard = k => ({ k: 'shi', s: k, name: SHI[k].name, o: { t: 'shi', k, w: (SHI[k].mini || [3])[0], d: (SHI[k].mini || [0, 2])[1], r: 0 } });
 const itemCard = t => ({ k: 'item', t, name: ITEMS[t].name, o: { t, r: 0, c: 0 } });
 // 花のカード。色が2つよりも多い花は、おすと、同じ段が色えらびに変わる

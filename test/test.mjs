@@ -621,7 +621,7 @@ for (const [w, h] of [[375, 553], [390, 664], [430, 932], [320, 460], [667, 331]
   for (let i = 0; i < 14000; i++) { g.step(.05); if (i % 100 === 0) { g.render(); for (const h of g.nav().staff) { const near = g.guests.some(e => e.at === h.of && e.st === 'stay' && Math.hypot(e.x - h.x, e.y - h.y) < 1.6); if (near && h.act?.k === 'momu') te++; if (!near && h.act) idle++; } } for (const e of g.guests) if (e.at && g.SHI[e.at.k]?.te) { n++; seen.add(e.at.k); pose.add(g.shiSeats(e.at)[e.spot].pose); if (e.kid || ['futa', 'ami'].includes(g.KINDS[e.kind].id)) kids++; } }
   ok(n && seen.size === 2 && !kids, 'アカスリとマッサージを使う人がいて、子どもはいない'); ok(te > 5 && !idle, 'だれかがねている間だけ、宿の人の手が動く ' + te); ok(pose.size === 1 && pose.has('fuse') && g.SHI.aka.fuku === 'wash' && g.SHI.momu.fuku === 'yu', 'うつぶせで、アカスリはタオル、マッサージはゆかた');
   for (let m = 0; m < 4; m++) { g.mawasu(); q.run(5); g.render(); } ok(!q.errors.length && !q.leaks().length, 'どの向きでも、まちがいが出ない ' + q.errors[0]);
-  q.click('[data-cat="naka"]'); const a = [...q.$('cards').children].map(e => e.getAttribute('aria-label')); q.click('[data-cat="set"]'); const b = [...q.$('cards').children].map(e => e.getAttribute('aria-label')); ok(a.includes('マッサージ室') && a.includes('アカスリ') && b.includes('マッサージいす') && !b.includes('マッサージ'), '部屋といすは、名前で見分けられる');
+  q.click('[data-cat="naka"]'); const a = [...q.$('cards').children].map(e => e.getAttribute('aria-label')); q.click('[data-cat="set"]'); const b = [...q.$('cards').children].map(e => e.getAttribute('aria-label')); ok(a.includes('マッサージ室') && a.includes('アカスリ') && b.includes('もみもみいす') && !b.includes('マッサージ'), '部屋といすは、名前で見分けられる');
 }
 
 // 大広間と、大宴会の場所: 大広間(16人分の席) → 庭のあいた所 → 入口の外。どれかで、かならず開く
