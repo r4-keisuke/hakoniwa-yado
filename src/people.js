@@ -30,6 +30,8 @@ const HAIR = {
   futa: [twin(-3, 3, ['.ooor', 'ohhor', 'ohhho', 'ohhho', '.ohho', '.oho.', '..o..'], 10), 0, twin(-3, 3, ['.ooor', 'ohhor', 'ohhho', '.oho.', '..o..'], 10)],
   hige: [[[2, 7, ['h.......h', 'ohhhhhhho', 'ohhmmhho.', '.oohhoo..']]], [], [[3, 7, ['h....h', 'hhhhhh', '.hmmh.']]]],
 };
+// もこもこのかみは、花をつけた人と、ひげの人
+HAIR.mokohana = [[...HAIR.moko[0], [10, -3, ['.r.', 'rar', '.r.']]], HAIR.moko[1], [...(HAIR.moko[2] || HAIR.moko[0])]]; HAIR.mokohige = [[...HAIR.moko[0], ...HAIR.hige[0]], HAIR.moko[1], [...(HAIR.moko[2] || HAIR.moko[0]), ...HAIR.hige[2]]];
 const HAT = {
   mugi: [[[-2, -3, ['.....oooooo.....', '....oaaaaaao....', '...oaaaaaaaao...', '...orrrrrrrro...', '.oooaaaaaaaaooo.', 'oaaaaaaaaaaaaaao', '.oooooooooooooo.']]], 0],
   cap: [[[0, 0, ['...oooooo...', '..occcwwco..', '.occccccccoo.', '.ooooocccccco', '......oooooo.']]], [[0, 0, ['...oooooo...', '..occcccco..', '.occcccccco.', '.oooooooooo.']]]],
@@ -86,23 +88,24 @@ function lying(pose, up, frame, kid, big) {
 }
 const UPSHOT = [[9, 11, ['o_', 'o_', 'o_']], [1, 11, ['_o', '_o', '_o']], [9, -2, ['.so', '.so', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'ok.', 'k..']], [0, -2, ['os.', 'os.', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', 'oko', '.ko', '..k']], [2, -4, ['oxxxxxxo', 'oxuuuuxo', 'oxuuuuxo', 'oxxxxxxo']]];
 const KINDS = [
-  { id: 'yukata', body: 'yukata', cols: LOOK, sp: 1, hairs: [0, 0, 'bun', 0, 'bun', 0, 0, 0, 'bun', 0, 'long', 0], kidToo: 1 },
+  { id: 'yukata', body: 'yukata', cols: LOOK, sp: 1, hairs: [0, 'bun', 'bun', 0, 'bun', 0, 0, 0, 'bun', 0, 'long', 0], kidToo: 1 },
   { id: 'tsue', body: 'yukata', hair: 'bald', item: 'tsue', sp: .62, cols: [['#8a6a45', '#f0d9a0', '#eef1f5'], ['#5f7f6a', '#e8c25a', '#eef1f5']] },
   { id: 'furoshiki', body: 'yukata', hair: 'bun', item: 'furoshiki', sp: .7, cols: [['#a77fc4', '#fff0b8', '#d9d4e2', '#3f9a5f'], ['#d98a9e', '#fff0b8', '#e6e1ea', '#7a4fb0']] },
-  { id: 'ryukku', body: 'hanzubon', hat: 'cap', item: 'ryukku', sp: 1.12, cols: [['#ffd23f', '#3f7fd0', '#5a3a28', '#e8503a', '#ff8f6a', '#e8503a'], ['#7fd0f0', '#8a6a45', '#3a2a3a', '#3f9a5f', '#7ccf8f', '#ffb03a']] },
+  { id: 'ryukku', body: 'hanzubon', hairs: [0, 'long'], hat: 'cap', item: 'ryukku', sp: 1.12, cols: [['#ffd23f', '#3f7fd0', '#5a3a28', '#e8503a', '#ff8f6a', '#e8503a'], ['#7fd0f0', '#8a6a45', '#3a2a3a', '#3f9a5f', '#7ccf8f', '#ffb03a']] },
   { id: 'mugi', body: 'suso', hair: 'long', hat: 'mugi', item: 'kaban', sp: .95, cols: [['#8fd0f5', '#ffffff', '#7a4a28', '#ff7fa0'], ['#ffe08a', '#ffffff', '#4a3228', '#5fb8c4']] },
-  { id: 'kamera', body: 'zubon', hat: 'beret', item: 'kamera', sp: 1, cols: [['#e8d2a0', '#4b5876', '#5a3a28', 0, 0, '#c2324f'], ['#a9c98a', '#6a5a4a', '#3a2a3a', 0, 0, '#3f5fa8']] },
+  { id: 'kamera', body: 'zubon', hairs: [0, 'long'], hat: 'beret', item: 'kamera', sp: 1, cols: [['#e8d2a0', '#4b5876', '#5a3a28', 0, 0, '#c2324f'], ['#a9c98a', '#6a5a4a', '#3a2a3a', 0, 0, '#3f5fa8']] },
   { id: 'ookii', body: 'ookii', hair: 'hige', sp: .82, cols: [['#2f9a8c', '#ffd23f', '#3a2a3a'], ['#e8824a', '#fff0b8', '#6d4230']] },
   { id: 'sebiro', body: 'sebiro', hat: 'megane', item: 'shorui', sp: 1.2, cols: [['#5a6c96', '#434f70', '#2f2a3f'], ['#8d8577', '#6a6358', '#5a3a28']] },
-  { id: 'moko', body: 'shima', hair: 'moko', sp: 1.04, cols: [['#e8503a', '#3f6fb8', '#e8903a'], ['#3f9a8a', '#7a5a45', '#5a3558']] },
+  { id: 'moko', body: 'shima', hairs: ['mokohana', 'mokohige'], sp: 1.04, cols: [['#e8503a', '#3f6fb8', '#e8903a'], ['#3f9a8a', '#7a5a45', '#5a3558']] },
   { id: 'nagai', body: 'suso', hair: 'long', sp: .9, cols: [['#c23a5a', '#ffd95e', '#2f2a4f'], ['#4f6fc0', '#ffffff', '#8a5638']] },
   { id: 'futa', kid: 1, body: 'suso', hair: 'futa', item: 'ahiru', sp: 1.6, cols: [['#ff9cc4', '#ffffff', '#8a5638'], ['#b79cf0', '#ffffff', '#3a2a3a']] },
   { id: 'ami', kid: 1, body: 'hanzubon', hat: 'cap', item: 'ami', sp: 1.7, cols: [['#ffffff', '#58ad4c', '#4a3228', 0, 0, '#3f7fd0'], ['#ffb03a', '#4f6fc0', '#5a3a28', 0, 0, '#58ad4c']] },
   { id: 'staff', body: 'happi', sp: 1, cols: [['#3f6fc0', '#434f70', '#3a2a3a'], ['#c2476a', '#5a4a66', '#4a3228'], ['#3f8a72', '#434f70', '#3a2a3a']], hairs: [0, 'bun', 'bun'] },   // 宿の人。お客さんとしては来ない
 ];
 const STAFF = KINDS.length - 1;   // このあとに、戦国武将がつづく(busho.js)
-// 男湯と女湯のどちらに入る人か。[1 男湯、2 女湯、0 どちらでも] を、種類ごとに見た目の番号のじゅんで持つ。画面には出さない。子どもは、どちらでもよい
-const WHOSE = { yukata: [1, 1, 2, 1, 2, 1, 1, 1, 2, 1, 2, 1], tsue: [1, 2], furoshiki: [2, 2], ryukku: [1, 2], mugi: [2, 2], kamera: [1, 2], ookii: [1, 1], sebiro: [1, 1], moko: [2, 1], nagai: [2, 2], staff: [0, 0, 0] }, whose = g => g.kid || KINDS[g.kind].kid ? 0 : WHOSE[KINDS[g.kind].id][g.v] || 0;
+// 男湯と女湯のどちらに入る人か。[1 男湯、2 女湯、0 どちらでも] を、種類ごとに見た目の番号のじゅんで持つ。画面には出さない。子どもは、どちらでもよい。
+// 見た目とそろえる: 2 の人は、かみをまとめるか(bun)、長くするか(long)、花をつける(mokohana)。1 の人には、そのかみを使わない
+const WHOSE = { yukata: [1, 2, 2, 1, 2, 1, 1, 1, 2, 1, 2, 1], tsue: [1, 1], furoshiki: [2, 2], ryukku: [1, 2], mugi: [2, 2], kamera: [1, 2], ookii: [1, 1], sebiro: [1, 1], moko: [2, 1], nagai: [2, 2], staff: [0, 0, 0] }, whose = g => g.kid || KINDS[g.kind].kid ? 0 : WHOSE[KINDS[g.kind].id][g.v] || 0;
 const INKS = 'ohseqmkbwgtrnpcayuxiHfz', INN = ['#d6e5fb', '#2f6fc4'], OBI = k => parseInt(k[1], 16) > 14 && parseInt(k[3], 16) > 14 ? 0 : k, TOWEL = ['#fffaf0', '#bfe3f5'];
 const colorsOf = (g, mode) => { const [k, b, h, n, p, c] = KINDS[g.kind].cols[g.v], bu = KINDS[g.kind].bu, w = mode === 'yu' ? bu ? bu.yu : [INN[0], OBI(k) || b] : mode === 'wash' ? TOWEL : [k, b]; return { o: '#3b2447', h, s: '#ffd9b5', e: '#4a2f3a', q: '#ff9d8f', m: '#d8604f', k: w[0], b: w[1], z: INN[1], w: mode === 'wash' ? '#ffd9b5' : '#ffffff', g: '#9c6236', t: '#ffffff', r: '#e8503a', n: n || '#ff8f5a', p: p || '#ffd95e', c: c || '#e8503a', a: '#f0cd7a', y: '#ffd23f', u: '#a9e6fb', x: '#33263f', i: '#7f8bb0', H: lighter(h, .22), f: '#4f9a5f' }; };
 const pals = new Map(), palOf = (g, mode, v) => { const k = g.kind * 4096 + g.v * 128 + ({ yu: 1, wash: 2 }[mode] || 0) * 16 + v + 1; let l = pals.get(k); if (!l) { const c = colorsOf(g, mode); l = Uint32Array.from([...INKS], q => v < 0 ? C32(c[q]) : shade(C32(c[q]), v)); pals.set(k, l); } return l; };
