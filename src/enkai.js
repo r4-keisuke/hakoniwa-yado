@@ -6,7 +6,7 @@ let enkai = null, enMatsu = 0; const ENKAI = 'enkai', EN = { ma: 1.15, utage: 30
 const enNow = b => HON[0].list.every(b => kaisuu(b.id)), ENSAY = ['かんぱい！', 'みんな、来たな！', 'うまい！', 'いい湯だったなあ', 'また会おう！', 'おかわり！', 'たのしいのう！', 'この宿は、日本一だ！'];
 // すわる所。入口から行けて、あいている所が、いちばん多いあたり。1マスおきにすわる
 function enSeki() {
-  const N = getNav(), gate = N.gate; if (!gate) return null; const e = gateCell(gate.s, gate.a + (gate.b - gate.a >> 1)), f = flood(e[0], e[1]), ok = (x, y) => inside(x, y) && f.cost[y * GW + x] >= 0 && !N.blk[y * GW + x] && !N.rm[y * GW + x] && !(N.ins[y * GW + x] > 0), l = [];
+  const N = getNav(), gate = N.gate; if (!gate) return null; const e = gateCell(gate.s, gate.a + (gate.b - gate.a >> 1)), f = flood(e[0], e[1]), ok = (x, y) => inside(x, y) && f.cost[y * GW + x] >= 0 && !hanaOf(S.floor[y * GW + x]) && !N.blk[y * GW + x] && !N.rm[y * GW + x] && !(N.ins[y * GW + x] > 0), l = [];
   for (let y = 0; y < GD; y++) for (let x = 0; x < GW; x++) if (ok(x, y)) l.push([x, y]); if (!l.length) return null;
   let best = null, top = -1; for (const c of l) { let n = 0; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (ok(c[0] + a, c[1] + b)) n++; n -= f.cost[c[1] * GW + c[0]] * .02; if (n > top) { top = n; best = c; } }
   const D = c => Math.max(Math.abs(c[0] - best[0]), Math.abs(c[1] - best[1])) + Math.hypot(c[0] - best[0], c[1] - best[1]) * .2, near = l.filter(c => D(c) > 1).sort((a, b) => D(a) - D(b)), odd = near.filter(c => (c[0] - best[0] & 1) === 0 && (c[1] - best[1] & 1) === 0), s = [...odd.slice(0, 16)]; for (const c of [...near, ...l]) { if (s.length >= 16) break; if (!s.includes(c)) s.push(c); } while (s.length < 16) s.push(s[s.length % l.length]);

@@ -62,6 +62,7 @@ const ACT = {
   osu: [[noArm, [9, 9, ['ooo..', 'kkkso', 'kkoo.', 'oo...']]], [noArm, [9, 8, ['..oo.', 'okkso', 'kkoo.', 'oo...']]]],
   uchiwa: [[noArm, [10, 2, ['..ooooo.', '.onntnno', '.ontntno', '.ontntno', '.onnanno', '..ooaoo.', '...sa...', '..ko....', '.ko.....']]], [noArm, [10, 5, ['..ooooo.', '.onntnno', '.ontntno', '.ontntno', '.onnanno', '..ooaoo.', '.ksa....']]]],
   shashin: [[noArm, [1, 11, ['_o', '_o', '_o']], [2, 4, ['oxxxxxxo', 'sxiuuixs', 'sxiuuixs', 'oxxxxxxo', 'k......k', 'ok....ko', '.k....k.']]], 0],
+  hanami: [[noArm, [4, 12, ['kssk', 'okko']]], [noArm, [4, 11, ['kssk', 'okko']]]],
   sora: [[[1, 3, ['ohhsshssso', 'ohssessseo', 'oqsssssqo.', 'ohsssmsso.', '.ossssso..', '..ossso...']], noArm, [9, 10, ['kooss', 'kkkko', 'ooo..']]], 0],
   pon: [[noArm, [10, 7, ['....oo.', '...orro', '...orro', '..ogoo.', 'oos....', 'kko....']]], [noArm, [10, 9, ['.....oo.', '....orro', 'kkosgrro', 'ooo..oo.']]]],
   dry: [[noArm, [10, 2, ['.oooo', 'orrrr', 'orrro', '.oro.', '.kso.', 'kko..', 'ko...']]], [noArm, [10, 1, ['.oooo', 'orrrr', 'orrro', '.oro.', '.kso.', '.ko..', 'kko..', 'ko...']]]],
@@ -74,7 +75,7 @@ const ACT = {
   bikkuri: [[noArm, [1, 11, ['_o', '_o', '_o']], [10, 4, R1], [-1, 4, R1.map(q => [...q].reverse().join(''))], [5, 8, ['mm', 'mm']]], [noArm, [1, 11, ['_o', '_o', '_o']], [11, 5, R1], [-2, 5, R1.map(q => [...q].reverse().join(''))], [5, 8, ['mm', 'mm']]]],
   ocha: [[[4, 11, ['offo', 'offo', '.oo.']]], [[6, 7, ['.offo', '.offo', 'ssoo.']], eyes]],
 };
-ACT.yomus = ACT.yomu; const SIT = new Set(['sit', 'washsit', 'dry', 'yomus', 'tabe', 'kohi', 'macha']), LIE = new Set(['ne', 'neyomu']), UPACT = { yomu: [], yomus: [], tabe: [], kohi: [], macha: [], bikkuri: [noArm, [1, 11, ['_o', '_o', '_o']], [10, 4, R1], [-1, 4, R1.map(q => [...q].reverse().join(''))]] };
+ACT.yomus = ACT.yomu; const SIT = new Set(['sit', 'washsit', 'dry', 'yomus', 'tabe', 'kohi', 'macha']), LIE = new Set(['ne', 'neyomu']), UPACT = { yomu: [], yomus: [], tabe: [], kohi: [], macha: [], hanami: [], bikkuri: [noArm, [1, 11, ['_o', '_o', '_o']], [10, 4, R1], [-1, 4, R1.map(q => [...q].reverse().join(''))]] };
 // 持ち帰りの店で買った物。食べながら歩く。[ソフトクリーム、まんじゅう、かき氷] の、へっていく絵。extra の 'P' + 種類 + へりぐあい + 口に運ぶ時は1
 const FOOD = [[['..oo..', '.owwo.', 'owwwwo', 'owwwwo', '.oaao.', '.oaao.'], ['.oooo.', 'owwwwo', '.oaao.', '.oaao.'], ['.oooo.', '.oaao.', '.oaao.']], [['.oooo.', 'ogwwgo', 'oggggo', 'oggggo'], ['..ooo.', '.oxxgo', '.oxggo', 'oggggo'], ['...oo.', '..oxgo', '..oggo']], [['..oo..', '.orro.', 'orrrro', 'owwwwo', 'ouuuuo', '.ouuo.'], ['..oo..', '.orro.', 'owwwwo', 'ouuuuo', '.ouuo.'], ['.oooo.', 'orwwro', 'ouuuuo', '.ouuo.']]];
 const foodAct = ([k, s, b]) => { const f = FOOD[k][s]; return +b ? [noArm, [7, 7 - f.length, [...f, '...sso', '...oko', '..oko.', '..ko..']], eyes] : [noArm, [9, 12 - f.length, [...f, 'ksoo..', 'ko....']]]; };

@@ -86,7 +86,7 @@ function loadInn(d) {
   muki = 0; const gs = v => Number.isInteger(v) && v >= GMIN && v <= GMAX ? v : 16; setDims(gs(d.gw), gs(d.gd));
   S = { name: typeof d.name === 'string' && d.name ? d.name.slice(0, 14) : 'ぽかぽかの宿', toki: tokiOf(d), wx: WXS.some(q => q[0] === d.wx) ? d.wx : 'sun', floor: typeof d.floor === 'string' && d.floor.length === GW * GD ? [...d.floor].map(c => Object.hasOwn(FLOORS, c) ? c : 'g').join('') : 'g'.repeat(GW * GD), objs: [] };
   const all = (Array.isArray(l) ? l : []).map(a => clean(a)).filter(Boolean); for (const o of [...all.filter(isRoom), ...all.filter(o => !isRoom(o))]) if (fits(o, S.objs)) S.objs.push(o); kata();
-  past = []; future = []; tool = sel = draft = null; guests = []; bu = newBu(); enkai = null; enMatsu = 0; nav = null; dirty = true; if (S.wx === 'auto') { autoWx = 'sun'; autoT = 75; } lightN = [...sunNow()]; setWx(true); setSun(); oshiiT = 0; hintT = -99; oshiiK = packKey(oshii()); refresh();
+  past = []; future = []; tool = sel = draft = null; guests = []; bu = newBu(); enkai = null; enMatsu = 0; mebae = new Map(); chou = []; chouT = 8; nav = null; dirty = true; if (S.wx === 'auto') { autoWx = 'sun'; autoT = 75; } lightN = [...sunNow()]; setWx(true); setSun(); oshiiT = 0; hintT = -99; oshiiK = packKey(oshii()); refresh();
 }
 const snap = () => JSON.stringify([floor0(), S.objs.map(packOf), ...size0()]);
 function restore(j) { const [f, l, w, h] = JSON.parse(j), old = S.objs, was = new Map(old.map(o => [JSON.stringify(packOf(o)), o])), [w0, h0] = size0(), resized = w !== w0 || h !== h0; if (resized) enkai = null, setDims(...(muki & 1 ? [h, w] : [w, h])); S.floor = turnFloor(f, muki, w, h); S.objs = l.map(a => { const o = was.get(JSON.stringify(a)); if (o && !resized) return o; const q = turned(clean(a, w, h), muki, w, h); return o ? Object.assign(o, { x: q.x, y: q.y }) : q; }); sel = draft = null; after(); if (resized) fit(); }
@@ -128,11 +128,12 @@ function getNav() {
   const ins = nav.ins, has = (o, l) => l.some(([dx, dy]) => inside(o.x + dx, o.y + dy) && ins[(o.y + dy) * GW + o.x + dx] > 0);
   for (const o of S.objs) if (isHeya(o)) { const back = has(o, [[-1, 0], [0, -1], [-1, -1]]); o.in = back || has(o, [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 1]]); o.hi = o.in && !back && o.c !== TO && !(!has(o, [[1, 0], [0, 1], [1, 1]]) && [[-1, 0], [0, -1], [-1, -1]].some(([dx, dy]) => objAt(o.x + dx, o.y + dy, 1))); }   // 部屋がおくがわにあるかべは、低くして中を見せる。角だけで部屋にふれ、うしろがおふろ場のかべも低くする
   for (const o of S.objs) { const [a, b, c, d] = rectOf(o), room = isRoom(o); if (!room && (ITEMS[o.t]?.walk || isHeya(o) && o.c === TO)) continue; if (isShi(o)) { for (const [x, y] of shiBlk(o)) blk[y * GW + x] = 1; continue; } for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (room) rm[y * GW + x] = o.id; else { blk[y * GW + x] = 1; if (isKabe(o)) kabe[y * GW + x] = (o.hi ? KABE[o.c].up : KABE[o.c].h) + 5; } if (room) doorCells(o).forEach(([x, y, dx, dy], i) => { const m = 1 << DIR.findIndex(q => q[0] === dx && q[1] === dy); door[y * GW + x] |= m; if (o.d2 && i < 2) front[y * GW + x] |= m; }); }   // front は、出口が2つある部屋の表の入口。タオルすがたの人は通らない
-  const [w0, d0] = size0(), way = s => { const len = s ? d0 : w0, l = [...Array(len).keys()].map(t => turnXY(...(s ? [w0 - 1, t] : [t, d0 - 1]), muki, w0 - 1, d0 - 1)), at = (a, b, road) => { const f = (s + muki) % 4, u = [l[a], l[b - 1]].map(c => c[f % 2]); return { s: f, a: Math.min(...u), b: Math.max(...u) + 1, road }; }, free = ([x, y]) => !blk[y * GW + x], road = c => free(c) && S.floor[c[1] * GW + c[0]] !== 'g' && !rm[c[1] * GW + c[0]]; let best = [0, 0], run = 0; l.forEach((c, t) => { run = road(c) ? run + 1 : 0; if (run > best[1] - best[0]) best = [t + 1 - run, t + 1]; }); if (best[1]) return at(best[0], Math.min(best[1], best[0] + 3), true); const m = len >> 2, t = [m, m + 1, m - 1, ...l.keys()].find(t => l[t] && free(l[t])); return t === undefined ? null : at(t, t + 1); };   // 門は、向き0の時の手前の2つの辺のどちらか。s は、今の向きでの辺(0 左手前、1 右手前、2 右おく、3 左おく)
+  const [w0, d0] = size0(), way = s => { const len = s ? d0 : w0, l = [...Array(len).keys()].map(t => turnXY(...(s ? [w0 - 1, t] : [t, d0 - 1]), muki, w0 - 1, d0 - 1)), at = (a, b, road) => { const f = (s + muki) % 4, u = [l[a], l[b - 1]].map(c => c[f % 2]); return { s: f, a: Math.min(...u), b: Math.max(...u) + 1, road }; }, free = ([x, y]) => !blk[y * GW + x], road = c => free(c) && !kusa(S.floor[c[1] * GW + c[0]]) && !rm[c[1] * GW + c[0]]; let best = [0, 0], run = 0; l.forEach((c, t) => { run = road(c) ? run + 1 : 0; if (run > best[1] - best[0]) best = [t + 1 - run, t + 1]; }); if (best[1]) return at(best[0], Math.min(best[1], best[0] + 3), true); const m = len >> 2, t = [m, m + 1, m - 1, ...l.keys()].find(t => l[t] && free(l[t])); return t === undefined ? null : at(t, t + 1); };   // 門は、向き0の時の手前の2つの辺のどちらか。s は、今の向きでの辺(0 左手前、1 右手前、2 右おく、3 左おく)
   const g0 = way(0), g1 = way(1); nav.gate = g0?.road ? g0 : g1?.road ? g1 : g0 || g1;
   let core = 0, extra = 0, in1 = 0; for (const o of S.objs) { const c = capOf(o); if (!c) continue; caps.set(o, c); if (ITEMS[o.t]?.koya) continue; if (isHouse(o) || o.ya || roomIn(o.x, o.y)) in1 += bathy(o) || isHouse(o) ? c * .5 : c * .25; if (bathy(o) || isHouse(o)) core += c; else extra += c; }
   nav.want = core + extra ? Math.min(36, Math.round(n / 11), Math.max(1, Math.round(core * .5 + extra * .25))) : 0; nav.wantIn = Math.min(nav.want, Math.ceil(in1));
   // お客さんの道順に使う物: 本館、部屋ごとの着がえだな・洗い場・湯ぶね、外の湯ぶね
+  nav.mi = []; hanaBan = hanaMie(); for (const [x, y] of hanaBan) for (const [dx, dy] of DIR) { const a = x - dx, b = y - dy, e = b * GW + a; if (inside(a, b) && !blk[e] && !rm[e] && !(ins[e] > 0) && !hanaOf(S.floor[e])) nav.mi.push([a, b, dx, dy]); }   // 花をながめる所と、向き
   nav.mains = S.objs.filter(o => isHouse(o) && o.st === 'main'); nav.rooms = new Map(); nav.out = []; nav.tana = [];
   // 部屋のかべの中の着がえだなやロッカーは、同じ部屋から入れる、いちばん近いおふろ場のものになる。湯ぶねもある部屋なら、その部屋だけで1つのおふろ場
   nav.tie = new Map(); const area = o => rm[o.y * GW + o.x] ? 0 : ins[o.y * GW + o.x], tubs = new Set(S.objs.filter(o => bathy(o) && !ITEMS[o.t]?.sit).map(area)), tanas = new Set(S.objs.filter(isTana).map(area)); for (const q of tubs) if (q > 0 && tanas.has(q)) nav.rooms.set(-q, { id: -q, dana: [], wash: [], tub: [], two: false, who: 0 });
@@ -151,9 +152,10 @@ function getNav() {
 }
 const gateCell = (s, t) => [[t, GD - 1], [GW - 1, t], [t, 0], [0, t]][s];
 const open = (x, y) => inside(x, y) && !getNav().blk[y * GW + x];
+const FUMI = 9;                                      // 花の上を歩く遠さ。ほかに道があれば、花をよけて通る
 function flood(x, y, ura, over, who) {                     // who の人は、もうかたほうの湯の部屋に入らず、もうかたほうの戸を通らない                              // いる場所から行ける所を、近い順に一度で調べる(草の上は少し遠く数える)
-  const { blk, rm, door, front, kabe, rooms } = getNav(), no = who ? id => { const w = rooms.get(id)?.who; return !!w && w !== who; } : () => false, { to } = getNav(), cost = new Int16Array(GW * GD).fill(-1), from = new Int16Array(GW * GD).fill(-1), q = [[y * GW + x, -1]]; let q1 = [], q2 = [], d = 0; cost[0] = -1;
-  for (let cur = q; cur.length || q1.length || q2.length; cur = q1, q1 = q2, q2 = [], d++) for (const [c, f] of cur) { if (cost[c] >= 0) continue; cost[c] = d; from[c] = f; const cx = c % GW, cy = c / GW | 0; for (let k = 0; k < 4; k++) { const nx = cx + DIR[k][0], ny = cy + DIR[k][1]; if (!inside(nx, ny)) continue; const n = ny * GW + nx; if (cost[n] >= 0 || blk[n] && !(over && kabe[n])) continue; if (rm[c] !== rm[n] && !((!rm[c] || door[c] >> k & 1) && (!rm[n] || door[n] >> (k ^ 1) & 1)) || ura && rm[c] !== rm[n] && (front[c] >> k & 1 || front[n] >> (k ^ 1) & 1) || rm[c] !== rm[n] && no(rm[n]) || who && to[n] && to[n] !== who) continue; (S.floor[n] === 'g' ? q2 : q1).push([n, c]); } }
+  const { blk, rm, door, front, kabe, rooms } = getNav(), no = who ? id => { const w = rooms.get(id)?.who; return !!w && w !== who; } : () => false, { to } = getNav(), cost = new Int16Array(GW * GD).fill(-1), from = new Int16Array(GW * GD).fill(-1), q = [[y * GW + x, -1]], l = Array.from({ length: FUMI + 1 }, () => []); let d = 0, left = 1; cost[0] = -1; l[0] = q;
+  for (; left; d++) { const cur = l[d % (FUMI + 1)]; l[d % (FUMI + 1)] = []; left -= cur.length; for (const [c, f] of cur) { if (cost[c] >= 0) continue; cost[c] = d; from[c] = f; const cx = c % GW, cy = c / GW | 0; for (let k = 0; k < 4; k++) { const nx = cx + DIR[k][0], ny = cy + DIR[k][1]; if (!inside(nx, ny)) continue; const n = ny * GW + nx; if (cost[n] >= 0 || blk[n] && !(over && kabe[n])) continue; if (rm[c] !== rm[n] && !((!rm[c] || door[c] >> k & 1) && (!rm[n] || door[n] >> (k ^ 1) & 1)) || ura && rm[c] !== rm[n] && (front[c] >> k & 1 || front[n] >> (k ^ 1) & 1) || rm[c] !== rm[n] && no(rm[n]) || who && to[n] && to[n] !== who) continue; const e = S.floor[n]; l[(d + (e === 'g' ? 2 : hanaOf(e) ? FUMI : 1)) % (FUMI + 1)].push([n, c]); left++; } } }
   return { cost, to(cells) { let b = -1; for (const [x, y] of cells) { if (!inside(x, y)) continue; const n = y * GW + x; if (cost[n] >= 0 && (b < 0 || cost[n] < cost[b])) b = n; } if (b < 0) return null; const p = []; for (let k = b; k >= 0; k = from[k]) p.unshift([k % GW, k / GW | 0]); return p.slice(1); } };
 }
 const isTana = o => o.t === 'dana' || isShi(o) && !!SHI[o.k].tana, kt = o => isShi(o) ? o.k : o.t, tieOf = o => { const N = getNav(), e = o.y * GW + o.x; return N.tie.get(o) || N.rooms.get(N.rm[e]) || N.rooms.get(-N.ins[e]); };
@@ -202,6 +204,9 @@ function plan(g) {
   if (isBu(g) && g.left > 0 && !g.roten) { g.roten = true; if (any(N.out.filter(o => !roomIn(o.x, o.y)))) return; }   // 武将は、まず外の湯へ
   if (!roomIn(g.x, g.y) && !g.looked && g.left > 0 && (wxNow === 'snow' || nightT > .6 && wxNow === 'sun') && Math.random() < .4) { g.looked = true; mood(g, wxNow === 'snow' ? 'flake' : 'shine'); return act(g, 'sora', 3.4); }
   if (g.left > 0 && !g.rush && toire(g, f, who, room, any)) return;
+  if (g.left > 0 && N.mi.length && !storm() && (g.mita || 0) < 2 && Math.random() < (wetNow(g) ? .12 : .34)) {   // 花を見に行く
+    const q = pick(N.mi), p = guests.some(e => e !== g && e.dest === q[1] * GW + q[0]) ? null : f.to([q]); if (p) { g.mita = (g.mita || 0) + 1; g.path = p; g.dest = q[1] * GW + q[0]; return hanami(g, [q[2], q[3]], rnd(3, 5.5)); }
+  }
   if (g.left-- > 0) {
     if (g.bathed && !g.kawaki) { g.kawaki = true; if (Math.random() < .85 && any(N.pass('kami'))) return; }
     const R0 = g.prev && tieOf(g.prev); if (R0?.two && !g.outb && !isHouse(g.prev) && (bathy(g.prev) || WASH.has(g.prev.t)) && Math.random() < .85 && (WASH.has(g.prev.t) && !R0.dana.length && any(R0.tub) || any(N.out))) return;   // 着がえだなのない部屋でも、外の湯へつづけて行く
@@ -266,7 +271,7 @@ function stepGuest(g, dt) {
   if (g.path.length) { const [tx, ty] = g.path[0], dx = tx + .5 + g.ox - g.x, dy = ty + .5 + g.oy - g.y, l = Math.hypot(dx, dy), v = dt * 1.25 * g.sp; if (l <= v) { g.x = tx + .5 + g.ox; g.y = ty + .5 + g.oy; g.path.shift(); } else { g.x += dx / l * v; g.y += dy / l * v; } g.step += dt * 5 * g.sp; if (Math.abs(dx - dy) > .02) g.dir = dx > dy ? 1 : -1; g.up = dx + dy < -.02; return; }
   g.step = 0;
   if (g.act?.k === 'kigae' && g.act.t > .9 && g.task) dress(g);
-  if (g.act) { if (!g.act.t && ACTMOOD[g.act.k]) mood(g, ACTMOOD[g.act.k]); if ((g.act.t += dt) > g.act.d) g.act = null; return; }
+  if (g.act) { if (!g.act.t && g.act.mk) { muku(g, ...g.act.mk); mood(g, 'hana'); } if (!g.act.t && ACTMOOD[g.act.k]) mood(g, ACTMOOD[g.act.k]); if ((g.act.t += dt) > g.act.d) g.act = null; return; }
   if (g.goal && ITEMS[g.goal.t]?.fair && (rainy() || snowy()) && !dry(g.goal)) g.goal = null;   // 歩いている間に、雨がふってきた
   if (g.goal) { const o = g.goal, sp = spots(o), used = guests.filter(q => q !== g && q.at === o).map(q => q.spot); Object.assign(g, { at: o, st: 'in', t: 0, k: 0, fx: g.x, fy: g.y, tx: g.x, ty: g.y, z: 0 }); if (isShi(o)) { const q = shiSeats(o)[g.seat]; if (!q || used.includes(g.seat)) { g.at = g.goal = null; g.st = 'walk'; return; } g.spot = g.seat; g.tx = o.x + q.i / Q; g.ty = o.y + q.j / Q; g.z = q.z; Object.assign(g, faceOf(q.f)); } else if (sp) { const free = [...sp.keys()].filter(i => !used.includes(i) && !guests.some(q => q !== g && q.at === o && Math.hypot(q.tx - o.x - sp[i][0] / Q, q.ty - o.y - sp[i][1] / Q) < .8)); if (!free.length) { g.at = g.goal = null; g.st = 'walk'; return; } g.spot = pick(free); const q = sp[g.spot]; g.tx = o.x + q[0] / Q; g.ty = o.y + q[1] / Q; g.z = q[2]; if (o.t === 'arai') { g.up = o.r < 2; g.dir = o.r === 1 || o.r === 2 ? -1 : 1; } else if (ITEMS[o.t]?.play) { const q = (o.r + (g.spot ? 2 : 0)) % 4; g.up = q > 0 && q < 3; g.dir = q === 0 || q === 1 ? 1 : -1; } else if (ITEMS[o.t]?.flat) { g.up = false; g.dir = o.r % 2 ? 1 : -1; } else if (ITEMS[o.t]?.seat) { g.up = o.r > 1; g.dir = o.r % 3 ? 1 : -1; } } else if (isHouse(o)) { const q = doorCells(o).find(q => q[0] + q[2] === Math.floor(g.x) && q[1] + q[3] === Math.floor(g.y)) || doorCells(o)[0]; g.tx = q[0] + .5; g.ty = q[1] + .5; g.dir = q[2] - q[3] < 0 ? 1 : -1; g.up = q[2] + q[3] > 0; } else if (ITEMS[o.t]?.koya) { const [i, j] = ITEMS[o.t].koya, m = [[i, j], [j, 31 - i], [31 - i, 31 - j], [31 - j, i]][o.r]; g.tx = o.x + m[0] / Q; g.ty = o.y + m[1] / Q; Object.assign(g, faceOf((o.r + 2) % 4)); } else { const r = rectOf(o), cx = (r[0] + r[2]) / 2 - g.x, cy = (r[1] + r[3]) / 2 - g.y; g.dir = cx > cy ? 1 : -1; g.up = cx + cy < 0; } return; }
   if (g.bye) { g.gone = true; return; } if ((g.wait -= dt) <= 0) plan(g);
@@ -283,7 +288,7 @@ function step(dt) {
     if (lack < -1) { const q = guests.find(q => q.left > 0 && !isBu(q)); if (q) { q.left = 0; q.rush = true; } }                 // 物がへったら、近くの人から帰る
     const gate = getNav().gate; if (lack > 0 && gate) { const t = gate.a + (Math.random() * (gate.b - gate.a) | 0), e = gateCell(gate.s, t), out = outside(e, gate.s), who = newcomer(); guests.push({ x: out[0][0] + .5, y: out[0][1] + .5, ox: rnd(-.24, .24), oy: rnd(-.24, .24), home: e, side: gate.s, dest: -1, ...who, st: 'walk', path: [...out.slice(1), e], wait: rnd(.1, .6), step: 0, dir: 1, up: true, look: Math.random() * 97, left: 2 + (Math.random() * 3 | 0) }); }
   }
-  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone); stepAtta(); stepBu(dt); stepEnkai(dt);
+  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone); stepAtta(); stepBu(dt); stepEnkai(dt); stepHana(dt);
 }
 
 // ---- 戦国武将がたまに来る ----
@@ -382,6 +387,41 @@ function soi(o) {
 // 店を、かべによせる側 [うしろ, 左, 右]
 const yoseOf = o => { const l = soi(o).split('/').map(s => +!s.includes('0')); return [[3, 1, 2, 0], [1, 2, 0, 3], [0, 3, 1, 2]].map(q => l[q[o.r]]); };
 const SUKE = [.17, .47];   // すかす強さ: かべの面、線
+// 見えている花のマス: 部屋の中と、物の下の花は、かかない
+let hanaBan = [];
+function hanaMie() {
+  if (![...S.floor].some(hanaOf)) return []; const f = new Uint8Array(GW * GD), ins = getNav().ins; for (const o of S.objs) { const [a, b, c, d] = rectOf(o); for (let y = b; y < d; y++) for (let x = a; x < c; x++) f[y * GW + x] = 1; }
+  const l = []; for (let e = 0; e < f.length; e++) if (hanaOf(S.floor[e]) && !f[e] && !(ins[e] > 0)) l.push([e % GW, e / GW | 0]); return l;
+}
+const hanaPaint = put => { hanaBan = hanaMie(); kakiT = clock; for (const [e, t] of mebae) if (clock - t > SODATSU[2]) mebae.delete(e); for (const [x, y] of hanaBan) if (!mebae.has(y * GW + x)) hanaMasu(S.floor[y * GW + x], x, y, muki, GW, GD, 2, (X, Y, D, c, t) => put(X + CX, Y + CY, D, c, t)); };
+// 植えたばかりの花: 芽 → 葉 → 花。育っている間だけ、毎コマかく。ほぞんはしないので、開き直すと咲いている
+let mebae = new Map(), kakiT = 0, chou = [], chouT = 8; const SODATSU = [.7, 1.6, 2.6], YORUHANA = .32;
+function sodatsu(D0) {
+  if (!mebae.size) return; let done = false; for (const [e, t] of mebae) { if (!hanaOf(S.floor[e])) { mebae.delete(e); continue; } const a = clock - t, x = e % GW, y = e / GW | 0; if (a > SODATSU[2]) done = true; const k = a < SODATSU[0] ? 0 : a < SODATSU[1] ? 1 : 2, up = k === 2 ? Math.max(0, Math.round((.25 - Math.abs(a - SODATSU[1] - .2)) * 8)) : 0;
+    hanaMasu(S.floor[e], x, y, muki, GW, GD, k, (X, Y, D, c) => { X += CX; Y = (Y + CY - (D > (x + y) * Q + 6 ? up : 0)) | 0; if (X < 0 || X >= BW || Y < 0 || Y >= BH) return; const n = Y * BW + X; if (D >= dep[n]) { D0(n, D); out[n] = nowC(c, nightT > 0 ? mixC(shade(c, lvl[n]), c, YORUHANA) : c, false); } }); }
+  if (done && clock - kakiT > .3) dirty = true;
+}
+// ちょうちょ: 花がさいていると、晴れかくもりの昼に、たまに飛んでくる。花から花へうつって、帰っていく
+function stepChou(dt) {
+  const ok = hanaBan.length && nightT < .3 && (wxNow === 'sun' || wxNow === 'cloud'); if ((chouT -= dt) < 0) { chouT = rnd(9, 26); if (ok && chou.length < Math.min(4, 1 + (hanaBan.length >> 3))) { const [x, y] = pick(hanaBan), s = Math.random() < .5; chou.push({ x: s ? -1.5 : Math.random() * GW, y: s ? Math.random() * GD : -1.5, z: 26, to: [x + .5, y + .5], n: 3 + (Math.random() * 4 | 0), t: 0, iro: Math.random() * CHOUIRO.length | 0, ph: Math.random() * 9 }); } }
+  for (const c of chou) {
+    if (c.t > 0 && ok) { c.t -= dt; continue; } const dx = c.to[0] - c.x, dy = c.to[1] - c.y, l = Math.hypot(dx, dy), v = dt * 1.5; c.z += ((l < .7 && c.n > 0 ? 11 : 22) - c.z) * Math.min(1, dt * 2.4);
+    if (l > v) { c.x += dx / l * v; c.y += dy / l * v; if (ok || c.n <= 0) continue; } if (c.n <= 0) { c.gone = true; continue; }
+    if (--c.n > 0 && ok) { c.t = rnd(1.4, 3.4); const [x, y] = pick(hanaBan); c.to = [x + .3 + Math.random() * .4, y + .3 + Math.random() * .4]; } else { c.n = 0; c.to = Math.random() < .5 ? [-2.5, c.y - 2] : [c.x - 2, -2.5]; }
+  }
+  chou = chou.filter(c => !c.gone);
+}
+function drawChou(tone) {
+  for (const c of chou) { const yasu = c.t > 0, w = yasu ? 0 : Math.sin(clock * 3 + c.ph) * 2.4, a = CHOU[(yasu ? Math.floor(clock * 1.4 + c.ph) : Math.floor(clock * 9 + c.ph)) & 1], X = Math.round((c.x - c.y) * Q + CX), Y = Math.floor((c.x + c.y) * Q / 2 + CY - c.z + w), D = (c.x + c.y) * Q + c.z + 14;
+    a.forEach((r, v) => { for (let u = 0; u < r.length; u++) if (r[u] !== '.') { const x = X + u - 3, y = Y + v; if (x < 0 || y < 0 || x >= BW || y >= BH) continue; const n = y * BW + x; if (D >= dep[n]) out[n] = nowC(C32(r[u] === 'k' ? '#4a3a44' : CHOUIRO[c.iro]), C32('#c8d4ff'), false); } }); }
+}
+// 花を見る: 花のとなりで立ち止まって、そちらを向く
+const muku = (g, dx, dy) => { g.dir = dx > dy ? 1 : -1; g.up = dx + dy < 0; }, hanami = (g, m, d, now) => { act(g, KINDS[g.kind].id === 'kamera' && Math.random() < .6 ? 'shashin' : 'hanami', d, now); g.act.mi = true; g.act.mk = m; if (now) { muku(g, ...m); mood(g, 'hana'); } };
+let hanaT = 0;
+function stepHana(dt) {
+  stepChou(dt); if ((hanaT -= dt) > 0 || !getNav().mi.length) return; hanaT = .4;
+  for (const g of guests) { if (g.act || g.at || g.uma || g.tw || g.bye || !g.path.length || (g.hanaT || 0) > clock || storm()) continue; const x = Math.floor(g.x), y = Math.floor(g.y); if (!inside(x, y) || hanaOf(S.floor[y * GW + x])) continue; const l = getNav().mi.filter(q => q[0] === x && q[1] === y); if (!l.length) continue; if (Math.random() < .3) { const q = pick(l); hanami(g, [q[2], q[3]], rnd(1.8, 3), true); g.hanaT = clock + rnd(20, 40); } else g.hanaT = clock + 5; }
+}
 function compose() {
   joints(); const ins = getNav().ins, bld = o => isRoom(o) || o.in, wallAt = new Uint8Array(GW * GD); for (const o of S.objs) if (o.in && isHeya(o)) wallAt[o.y * GW + o.x] = 1;
   const mid = new Set(S.objs.filter(o => o.in && isHeya(o) && AROUND.every(([dx, dy]) => inside(o.x + dx, o.y + dy) && (ins[(o.y + dy) * GW + o.x + dx] > 0 || wallAt[(o.y + dy) * GW + o.x + dx]))));   // 部屋と部屋の間のかべ。雪がつもらない
@@ -403,16 +443,17 @@ function compose() {
   const dark = new Uint8Array(I1 * J1); for (const [a, b, R] of shadow) for (let j = Math.max(0, b - R | 0); j < Math.min(J1, b + R + 1); j++) for (let i = Math.max(0, a - R | 0); i < Math.min(I1, a + R + 1); i++) if ((i - a) ** 2 + (j - b) ** 2 < R * R) dark[j * I1 + i] = 1;
   for (let j = 0; j < J1; j++) for (let i = 0; i < I1; i++) {
     let ce = (j >> 4) * GW + (i >> 4), soto = ''; if (wallAt[ce]) { const x = i >> 4, y = j >> 4, sx = i & 8 ? 1 : -1, sy = j & 8 ? 1 : -1, l = [[x + sx, y], [x, y + sy], [x + sx, y + sy]].filter(q => inside(...q)).map(([a, b]) => b * GW + a), n = l.find(e => roomAt[e] < 0); if (n >= 0) ce = n; else if (FLOORS[S.floor[ce]].naka) { const e = l.find(e => !wallAt[e]); soto = e >= 0 ? S.floor[e] : 'g'; if (FLOORS[soto].naka) soto = 'g'; } }   // かべのマスは、部屋にむいた半分だけが部屋のゆか
-    const r = roomAt[ce], fl = r > 0 ? byId.get(r).f : soto || S.floor[ce]; let c = C32(FLOORS[r < 0 && fl === 'g' ? 'w' : fl].f(muki === 0 ? i : muki === 1 ? J1 - 1 - j : muki === 2 ? I1 - 1 - i : j, muki === 0 ? j : muki === 1 ? i : muki === 2 ? J1 - 1 - j : I1 - 1 - i));   // 部屋の中のしばふは、木の板にする
+    const r = roomAt[ce], fl = r > 0 ? byId.get(r).f : soto || S.floor[ce]; let c = C32(FLOORS[r < 0 && kusa(fl) ? 'w' : fl].f(muki === 0 ? i : muki === 1 ? J1 - 1 - j : muki === 2 ? I1 - 1 - i : j, muki === 0 ? j : muki === 1 ? i : muki === 2 ? J1 - 1 - j : I1 - 1 - i));   // 部屋の中のしばふは、木の板にする
     if (dark[j * I1 + i]) c = mixC(c, INK32, .22);
     if (grid && !watch && (i % Q === 0 || j % Q === 0)) c = mixC(c, INK32, .3); plot(i, j, 0, c, ce);
   }
+  const yuki = C32('#f6faff'); hanaPaint((X, Y, D, c, top) => { const n = (Y | 0) * BW + X; if (X < 0 || X >= BW || Y < 0 || Y >= BH || D < dep[n]) return; day[n] = top && snowL && hash(X >> 1, Y | 0, 79) * 3 < snowL + .3 ? yuki : c; dep[n] = D; flg[n] = 0; ids[n] = -1; cel[n] = -1; });
   for (const o of S.objs) { const lean = wxNow === 'blizz' && (ITEMS[o.t]?.cat === 'niwa' && !/iwa|toro/.test(o.t)) && !roomAt[o.y * GW + o.x], y0 = (o.x + o.y + 1) * Q / 2 + CY; stamp(sprite(o, ITEMS[o.t]?.move ? -1 : undefined), o.x, o.y, (n, c, d, f) => { if (lean) n -= Math.max(0, y0 - (n / BW | 0)) / 5 | 0; if (d >= dep[n]) { day[n] = c; dep[n] = d; flg[n] = isShi(o) && !sotoda(o) ? f | F.dry : f; ids[n] = o.id; cel[n] = -1; } }); if (ITEMS[o.t]?.move) stamp(sprite(o, 0), o.x, o.y, (n, c, d) => { if (day[n] && d >= dep[n]) ids[n] = o.id; }); }
   // 中が見えるように切ってあるかべ。takasa は、その点が地面から何粒の高さか
   const kitta = o => isRoom(o) || isHeya(o) && o.c !== TO, takasa = (n, d) => Math.ceil((d - 2 * ((n / BW | 0) - CY)) / 3);
   if (snowL || wetL || wxNow !== 'sun') {
     const cool = C32('#8fa3c4'), gr = { sun: 0, cloud: .07, rain: .1, thunder: .15, snow: .05, blizz: .08 }[wxNow], SN = C32('#f6faff'), SS = C32('#dfeaf8');
-    if (wetL) for (let y = 0; y < GD; y++) for (let x = 0; x < GW; x++) { const [p, q] = turnXY(x, y, (4 - muki) % 4, GW - 1, GD - 1); if (hash(p, q, 91) <= .84 || roomAt[y * GW + x]) continue; const a = 5 + hash(p, q, 92) * 4, X = (x - y) * Q + CX + (hash(p, q, 93) - .5) * 8 | 0, Y = (x + y + 1) * Q / 2 + CY | 0; for (let v = -4; v <= 4; v++) for (let u = -a | 0; u <= a; u++) { const e = u * u / a / a + v * v / 9 * (1 + a / 18), n = (Y + v) * BW + X + u; if (e < 1 && cel[n] >= 0 && !roomAt[cel[n]]) { day[n] = e > .7 ? mixC(day[n], C32('#5f86ad'), .45) : v < -1 && u < 0 && u > -3 ? C32('#e6f3fb') : C32('#9cc3de'); flg[n] |= 8; } } }
+    if (wetL) for (let y = 0; y < GD; y++) for (let x = 0; x < GW; x++) { const [p, q] = turnXY(x, y, (4 - muki) % 4, GW - 1, GD - 1); if (hash(p, q, 91) <= .84 || roomAt[y * GW + x] || hanaOf(S.floor[y * GW + x])) continue; const a = 5 + hash(p, q, 92) * 4, X = (x - y) * Q + CX + (hash(p, q, 93) - .5) * 8 | 0, Y = (x + y + 1) * Q / 2 + CY | 0; for (let v = -4; v <= 4; v++) for (let u = -a | 0; u <= a; u++) { const e = u * u / a / a + v * v / 9 * (1 + a / 18), n = (Y + v) * BW + X + u; if (e < 1 && cel[n] >= 0 && !roomAt[cel[n]]) { day[n] = e > .7 ? mixC(day[n], C32('#5f86ad'), .45) : v < -1 && u < 0 && u > -3 ? C32('#e6f3fb') : C32('#9cc3de'); flg[n] |= 8; } } }
     for (let n = 0; n < day.length - BW; n++) { let c = day[n]; if (!c || flg[n] & 7 || flg[n] & F.dry) continue; const o = byId.get(ids[n]); if (cel[n] >= 0 ? roomAt[cel[n]] : o && !isRoom(o) && (roomAt[o.y * GW + o.x] || mid.has(o))) continue; if (o && cel[n] < 0 && kitta(o) && takasa(n, dep[n]) <= LOW + 1 || o && ITEMS[o.t]?.hito && Math.abs(takasa(n, dep[n]) - 37) > 3) continue;   // 切り口には、雪がつもらない。持ち帰りの店は、屋根にだけつもる
       if (gr && !(o && bld(o))) c = mixC(c, cool, gr); const e = dep[n + BW] - dep[n], up = dep[n] - dep[n - BW], thick = o && ids[n - BW] === ids[n] && up > 0 && up < 5, x = n % BW, y = n / BW | 0;
       if (snowL && (e > 0 && e < 5 || thick) && hash(x >> 1, y >> 1, 77) * 3 < snowL + .02) { const h = hash(x >> 2, y >> 1, 78); c = mixC(c, h > .82 || thick && !(e > 0 && e < 5) ? SS : SN, cel[n] >= 0 ? .74 : o ? .93 : .85); }
@@ -426,7 +467,7 @@ function compose() {
     const c = day[n]; lvl[n] = 0; if (!c) { ngt[n] = 0; continue; } if (flg[n] & 3) wet.push(n);
     if (flg[n] & 4) { lvl[n] = LV; ngt[n] = mixC(c, C32('#ffd76a'), .4); continue; } const o = byId.get(ids[n]);
     if (cel[n] >= 0 ? roomAt[cel[n]] : o && (bld(o) || roomAt[o.y * GW + o.x])) { lvl[n] = 9; ngt[n] = cosy(c); continue; }
-    const v = glow[n] > 0 ? Math.min(LV, Math.floor(glow[n] * LV + bay(n % BW, n / BW | 0) * .9)) : 0; lvl[n] = v; ngt[n] = flg[n] & F.kuro ? shade(c, Math.max(v, 3)) : shade(flg[n] & 1 ? mixC(c, C32('#9fc4ff'), .3) : c, v);
+    const v = glow[n] > 0 ? Math.min(LV, Math.floor(glow[n] * LV + bay(n % BW, n / BW | 0) * .9)) : 0; lvl[n] = v; ngt[n] = flg[n] & F.kuro ? shade(c, Math.max(v, 3)) : shade(flg[n] & 1 ? mixC(c, C32('#9fc4ff'), .3) : c, v); if (ids[n] === -1) ngt[n] = mixC(ngt[n], c, YORUHANA);   // 夜でも、花の色が分かるように
   }
 }
 // 昼の色 d と夜の色 c から、今の時間の色を作る。夕やけはだいだい、朝やけはうす桃をかさねる。部屋の中 inn は、空の色がうすくうつる
@@ -479,7 +520,7 @@ function drawGuest(g) {
   if (g.st === 'stay' && g.shot && g.t > .6 && g.t < 4) return show('shashin', 0, g.up, 0, 0, 0, own);
   const f = g.path.length ? 1 + (Math.floor(g.step) % 2) : 0, run = KINDS[g.kind].kid || g.kid; show('walk', f, g.up, KINDS[g.kind].id === 'ookii' && f === 2 ? 1 : 0, run && f === 1 ? -1 : 0, 0, own); if (wetNow(g) && !(o && WASH.has(o.t)) && !(isBu(g) && mode === 'own')) umbrella(X - (wxNow === 'blizz' ? 2 : 0), Y - hop - hatH(g) + 1, KINDS[g.kind].cols[g.v], v, D);
 }
-const SLOW = { bikkuri: 5, gyunyu: .8, mizu: .9, nomu: .8, sora: .5, uchiwa: 5, nobi: 1.4 }, DUCK = ['.ooo..', 'oyyyo.', 'oyxyrr', 'oyyyo.', 'yyyyyo', '.oooo.'];
+const SLOW = { hanami: .7, bikkuri: 5, gyunyu: .8, mizu: .9, nomu: .8, sora: .5, uchiwa: 5, nobi: 1.4 }, DUCK = ['.ooo..', 'oyyyo.', 'oyxyrr', 'oyyyo.', 'yyyyyo', '.oooo.'];
 // 入っている人のまわり: たんさん湯は体に小さなあわがつき、すいそ湯は白いもやにつつまれる
 const lively = o => o.c === AWA || o.c === MOYA;
 function inWater(o, X, Y, s) {
@@ -541,7 +582,8 @@ function rally(o, tone) {
 }
 const SIN = Float32Array.from({ length: 1024 }, (_, i) => Math.sin(i * Math.PI / 512));   // 水面のゆれ。点の数だけ計算するので、表にしておく
 function paintFrame(all) {
-  look(all); if (dirty) compose(); const T = Math.floor(clock * 6) / 6, puffA = nowC(WHITE, C32('#ffeccb')), puffB = nowC(WHITE, C32('#b9c8ff')), puff = n => lvl[n] > 0 ? puffA : puffB, tone = (n, c) => nowC(c, nightT > 0 ? shade(c, lvl[n]) : c, lvl[n] === 9), thin = .62 - nightT * .12, hiA = nowC(WHITE, WHITE), hiB = nowC(WHITE, C32('#e6ecff')), wave = 1.62 - nightT * .26;
+  look(all); if (dirty && !(mode === 'paint' && tool?.hana && clock - kakiT < .25)) compose();   // 花をなぞって植えている間は、庭のかき直しをまとめる
+  const T = Math.floor(clock * 6) / 6, puffA = nowC(WHITE, C32('#ffeccb')), puffB = nowC(WHITE, C32('#b9c8ff')), puff = n => lvl[n] > 0 ? puffA : puffB, tone = (n, c) => nowC(c, nightT > 0 ? shade(c, lvl[n]) : c, lvl[n] === 9), thin = .62 - nightT * .12, hiA = nowC(WHITE, WHITE), hiB = nowC(WHITE, C32('#e6ecff')), wave = 1.62 - nightT * .26;
   if (dirtied || baseT !== T || litKey !== lightKey || !holds(baseY, sight)) {  // 水面は1秒に6回だけ描き直し、間のコマは写しを使う
     const from = relight(); baseY = wide(sight, 40); litKey = lightKey; const n0 = baseY[0] * BW, n1 = baseY[1] * BW; out.set(from.subarray(n0, n1), n0);
     for (const n of wet) { if (n < n0) continue; if (n >= n1) break; const x = n % BW, y = n / BW | 0; if (flg[n] & 2) { if ((y - Math.floor(T * 14) + (x * 5 & 7) + 800) % 7 < 2) out[n] = mixC(out[n], WHITE, .8); continue; } if (flg[n] & 48) { const hi = lvl[n] > 3 ? hiA : hiB; out[n] = liquid(out[n], flg[n], x, y, T, hi, C32('#6fa9d8'), mixC); continue; } const s = SIN[(x * .27 + y * .8 + T * 1.5) * 162.97 & 1023] + SIN[(x * .19 - y * .66 - T * 1.2) * 162.97 & 1023]; if (s > (lvl[n] === 9 ? 1.62 : wave)) out[n] = mixC(out[n], lvl[n] < 3 ? hiB : hiA, .62); else if (s < -1.8) out[n] = mixC(out[n], C32(flg[n] & F.kuro ? '#c98f52' : '#2a7fc0'), .16); }
@@ -551,11 +593,12 @@ function paintFrame(all) {
   const seen = o => { const [w, d] = dimOf(o), X = (o.x - o.y) * Q + CX, Y = (o.x + o.y) * Q / 2 + CY; return X + w * Q > sight[0] - 20 && X - d * Q < sight[2] + 20 && Y + (w + d) * Q / 2 > sight[1] - 20 && Y < sight[3] + 90; };
   enShiki(); const back = [];                                  // 物の動く所。人との前後が合うように、奥行きも少しの間だけ書きかえる
   for (const o of S.objs) { const m = ITEMS[o.t]?.move; if (o === sel && draft || !seen(o)) continue; if (o.t === 'koi') carp(o, tone); if (m) stamp(sprite(o, ITEMS[o.t].koya ? tobiraNow(o) : Math.floor(clock * m.rate * (o.t === 'rin' && wxNow === 'blizz' ? 2 : 1) + hash(o.id) * m.n) % m.n), o.x, o.y, (n, c, d) => { if (out[n] && d >= dep[n]) { back.push(n, dep[n]); dep[n] = d; out[n] = tone(n, c); } }); }
+  sodatsu((n, D) => { back.push(n, dep[n]); dep[n] = D; });
   for (const g of [...guests, ...getNav().staff, ...umaAt(), ...enL(), ...enU()].sort((a, b) => a.x + a.y - b.x - b.y)) {
     if (g.uma === true) { waitUma(g); continue; }
     if (g.of) g.act = guests.some(q => q.at === g.of && Math.hypot(q.x - g.x, q.y - g.y) < 2.2) ? { k: 'teofuru', t: clock, d: 9, now: true } : null; drawGuest(g); effects(g); }
   for (const o of S.objs) if (o.t === 'pon' && !(o === sel && draft)) rally(o, tone);
-  for (let q = back.length - 2; q >= 0; q -= 2) dep[back[q]] = back[q + 1];
+  drawChou(tone); for (let q = back.length - 2; q >= 0; q -= 2) dep[back[q]] = back[q + 1];
   for (const o of S.objs) {                         // 湯気と花びら
     if (o === sel && draft || !seen(o)) continue; const it = ITEMS[o.t], [w, d] = dimOf(o);
     const under = o.ya && !o.naka ? n => ids[n] === o.id && !(flg[n] & F.dry) : () => false;   // 湯気は、屋根や柱の前には出ない
@@ -689,6 +732,7 @@ function sizes([a, b, c, d], r) { const u = P((a + c) / 2, r === 2 ? d : b), v =
 function label(t, x, y, bg = '#fff', fg = '#3b2447', fs = 18) { const g = ctx; g.font = fs + 'px "DotGothic16", monospace'; const w = Math.ceil(g.measureText(t).width) + fs + 2, h = fs + 12 - (18 - fs); x = Math.max(4, Math.min(W - w - 4, Math.round(x - w / 2))); y = Math.round(y); g.fillStyle = '#3b2447'; g.fillRect(x, y - 3, w, h + 6); g.fillRect(x - 3, y, w + 6, h); g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + h / 2 + 1); g.fillText(t, x + w / 2 + .6, y + h / 2 + 1); }
 const MC = { o: '#33263f', r: '#ff5a6e', w: '#ffffff', b: '#5cc4f5', y: '#ffe14d', n: '#dcaeff', k: '#33563f' };
 const MOOD = {
+  hana: ['...ooo...', '..orrro..', '.oorrroo.', 'orrryrrro', 'orryyyrro', '.oorrroo.', '.orroorro', '.orro.oro', '..oo...o.'],
   odoroki: ['..oooooo..', '..orrrro..', '..orrrro..', '..orrrro..', '..orrrro..', '...orro...', '...orro...', '...oooo...', '..orrrro..', '..orrrro..', '..oooooo..'],
   awa: ['.....ooo.', '.ooo.owwo', 'owwwoowwo', 'owwbwoooo', 'owbbwo.oo', '.ooooowwo', '....ooooo'], moya: ['...ooo...', '..owwwoo.', '.owwwwwwo', 'owwwbbwwo', 'owwbwwbwo', '.ooooooo.', '..b..b...', '...b..b..'],
   tama: ['.oooo....o.', 'orrrro..oy.', 'orrrro.....', 'orrrro.oo..', '.orrrowwwo.', '..ooo.owwo.', '..nn...oo..', '..nn.......'],
@@ -740,9 +784,10 @@ function mawasu() {
   if (ptr.size || draft) return false; const w = GW, d = GD, f = free(), M = [W / 2, watch ? H / 2 : (f[0] + f[1]) / 2], c = cellF(...M), at = ([x, y]) => [y, w - x], cel = ([x, y]) => [y, w - 1 - x];
   S.floor = turnFloor(S.floor, 1, w, d); for (const o of S.objs) Object.assign(o, turned(o, 1, w, d)); if (kari()) sel = turned(sel, 1, w, d); if (gdraft) gdraft = null;
   for (const g of guests) {
-    for (const [a, b] of [['x', 'y'], ['fx', 'fy'], ['tx', 'ty']]) if (g[a] !== undefined) [g[a], g[b]] = at([g[a], g[b]]); [g.ox, g.oy] = [g.oy, -g.ox];
+    for (const [a, b] of [['x', 'y'], ['fx', 'fy'], ['tx', 'ty']]) if (g[a] !== undefined) [g[a], g[b]] = at([g[a], g[b]]); [g.ox, g.oy] = [g.oy, -g.ox]; if (g.act?.mk) g.act.mk = [g.act.mk[1], -g.act.mk[0]];
     g.path = g.path.map(cel); g.home = cel(g.home); g.side = (g.side + 1) % 4; if (g.dest >= 0) { const [x, y] = cel([g.dest % w, g.dest / w | 0]); g.dest = y * d + x; } Object.assign(g, faceOf(((g.up ? g.dir > 0 ? 2 : 3 : g.dir > 0 ? 1 : 0) + 1) % 4));
   }
+  mebae.clear(); for (const c of chou) { [c.x, c.y] = at([c.x, c.y]); c.to = at(c.to); }
   enMawasu(at, cel); if (bad) [bad.x, bad.y] = at([bad.x, bad.y]); if (glad) for (const q of [...glad.l, ...glad.all]) [q[0], q[1]] = at(q); away = null;
   muki = (muki + 1) % 4; setDims(d, w); nav = null; dirty = true; if (tsuzuki()) tool.like = turned(tool.like, 1, w, d); if (tool?.k === 'oku') okCells = tool.like ? cellsOf(tool.like) : cellsFor(tool.q);
   if (moved) { const p = P(...at(c)); view.x += M[0] - p[0]; view.y += M[1] - p[1]; clampView(); } else fit(); refresh(); return true;
@@ -908,7 +953,8 @@ function setGarden(w, d) {
   if (a === GW && b === GD) return refresh(); enkai = null; change(() => { const f = S.floor, ow = GW, od = GD; setDims(a, b); S.floor = Array.from({ length: a * b }, (_, i) => { const x = i % a, y = i / a | 0; return x < ow && y < od ? f[y * ow + x] : 'g'; }).join(''); }); beep('pon'); fit();
 }
 const ptr = new Map(); let mode = null, start = null, stroke = null;
-function paint(px, py) { const [x, y] = cell(px, py); if (!inside(x, y)) return; const i = y * GW + x, r = objAt(x, y, 1); if (r) { if (!start.warned) { start.warned = 1; nope(x + .5, y + .5); } return; } if (S.floor[i] !== tool.f) { S.floor = S.floor.slice(0, i) + tool.f + S.floor.slice(i + 1); dirty = true; beep('tick'); } }
+// 花は、何もない外の地面にだけ植える。tool.f が2文字よりも長い時は、色をまぜる。「-」は、花をぬく
+function paint(px, py) { const [x, y] = cell(px, py); if (!inside(x, y)) return; const i = y * GW + x, now = S.floor[i]; if (tool.hana) { if (tool.f === '-' ? !hanaOf(now) : tool.f.includes(now)) return; if (tool.f !== '-' && (objAt(x, y, 0) || objAt(x, y, 1) || getNav().ins[i] > 0)) { if (!start.warned) { start.warned = 1; nope(x + .5, y + .5); } return; } S.floor = S.floor.slice(0, i) + (tool.f === '-' ? 'g' : pick([...tool.f])) + S.floor.slice(i + 1); if (tool.f === '-') mebae.delete(i); else mebae.set(i, clock); dirty = true; beep('tick'); return; } const r = objAt(x, y, 1); if (r) { if (!start.warned) { start.warned = 1; nope(x + .5, y + .5); } return; } if (S.floor[i] !== tool.f) { S.floor = S.floor.slice(0, i) + tool.f + S.floor.slice(i + 1); dirty = true; beep('tick'); } }
 // 部屋の中をちょんとおすと、その部屋のゆかがぜんぶ変わる。かべのマスは、おした所に近い部屋のゆか。なぞった時は、なぞったマスだけ
 function paintAll(px, py) { const f = cellF(px, py), x = Math.floor(f[0]), y = Math.floor(f[1]); if (!inside(x, y)) return; const ins = getNav().ins, sx = f[0] - x < .5 ? -1 : 1, sy = f[1] - y < .5 ? -1 : 1, id = objAt(x, y, 1) ? 0 : [[0, 0], ...(objAt(x, y, 0)?.t === 'kabe' ? [[sx, 0], [0, sy], [sx, sy]] : [])].map(([a, b]) => inside(x + a, y + b) ? ins[(y + b) * GW + x + a] : 0).find(v => v > 0); if (id > 0) { S.floor = [...S.floor].map((c, i) => ins[i] === id ? tool.f : c).join(''); dirty = true; } }
 function down(e) {
@@ -955,7 +1001,7 @@ function up(e) {
   if (!ptr.delete(e.pointerId)) return; if (mode === 'pinch') { if (!ptr.size) { mode = null; const c = P(GW / 2, GD / 2); zoom(evenK(view.k), ...c); } return; } if (ptr.size) return;
   const m = mode, s = start, p = [e.clientX, e.clientY], q = draft; mode = null;
   if (m === 'gsize') { const z = gdraft; gdraft = null; if (z && e.type !== 'pointercancel') setGarden(...z); return; }
-  if (m === 'paint' && !s.far && e.type !== 'pointercancel') paintAll(...s.p); if (m === 'paint' || m === 'door' || m === 'kabe') { const b = stroke; stroke = null; if (b && b !== snap()) { past.push(b); future = []; after(); if (m === 'kabe') made(start.was); } if (m === 'kabe' && !s.far && tool?.c === TO && e.type !== 'pointercancel') { const o = objAt(...s.c, 0); if (o && isTo(o)) { sel = o; tool = null; pop = ''; refresh(); show(o); } } return; }   // 戸を1つだけ置いた時は、そのまま のれんと はばを選べる
+  if (m === 'paint' && !s.far && !tool?.hana && e.type !== 'pointercancel') paintAll(...s.p); if (m === 'paint' || m === 'door' || m === 'kabe') { const b = stroke; stroke = null; if (b && b !== snap()) { past.push(b); future = []; after(); if (m === 'kabe') made(start.was); } if (m === 'kabe' && !s.far && tool?.c === TO && e.type !== 'pointercancel') { const o = objAt(...s.c, 0); if (o && isTo(o)) { sel = o; tool = null; pop = ''; refresh(); show(o); } } return; }   // 戸を1つだけ置いた時は、そのまま のれんと はばを選べる
   if (e.type === 'pointercancel') { draft = null; return; }
   if (m === 'size') { draft = null; if (!s.far || !q) return; if (!q.ok && !kari()) return noRoom(q.o); const o = sel; change(() => { if (isRoom(o)) doorsOf(o).forEach((s, i) => { const k = i ? 'p2' : 'p1'; if (o[k] >= 0) o[k] = Math.max(0, Math.min((s % 2 ? q.o.d : q.o.w) - 2, o[k] + (s % 2 ? o.y - q.o.y : o.x - q.o.x))); }); Object.assign(o, { x: q.o.x, y: q.o.y, w: q.o.w, d: q.o.d }); if (o.kz) o.kz = [o.w, o.d]; }); sel = o; beep('pon'); return refresh(); }
   if (m === 'move' && s.far) { draft = null; if (!q) return; if (s.pull && p[1] > $('dock').getBoundingClientRect().top) { sel = null; coachFloor = clock; return refresh(); } if (!q.ok && !kari()) return noRoom(q.o); const o = sel, dx = q.o.x - o.x, dy = q.o.y - o.y; change(() => { for (const c of q.inn || []) { c.x += dx; c.y += dy; } o.x = q.o.x; o.y = q.o.y; }); sel = o; beep('pon'); return refresh(); }
@@ -1014,28 +1060,35 @@ const SIGN = { main: 'yu', kyaku: 'futon', meshi: 'bowl', miyage: 'gift', sauna:
 function sign(c, name) { const g = c.getContext('2d'), a = icon(name), k = 4, w = a.width * k, h = a.height * k; g.imageSmoothingEnabled = false; g.drawImage(a, c.width - w - 2, c.height - h - 2, w, h); }
 // おふろ場は、かべを正面から見た絵にする
 function wallPic(c, wall) { const g = c.getContext('2d'), k = 2, w = c.width / k, f = wallFn(wall, w), wood = wall === 0 || wall === 3; for (let y = 0; y < 46; y++) for (let x = 0; x < w; x++) { let v; if (y < 32) v = f(x, 31 - y) || '#c9effa'; else v = y === 32 ? '#6d4230' : wood ? (x + (y >> 2) * 9) % 18 === 0 ? '#c98a50' : '#e6b87c' : (x % 9 === 0 || y % 5 === 0) ? '#b9d3e6' : '#eaf4fb'; const e = x >= 24 && x < w - 24 && y >= 31 && y < 44; if (e) v = x < 27 || x >= w - 27 || y < 33 || y >= 40 ? (y >= 40 ? '#c98a50' : '#f0c98c') : (x + y * 3) % 17 < 4 && y % 3 === 0 ? '#ffffff' : '#5fcdeb'; g.fillStyle = v; g.fillRect(x * k, y * k, k, k); } }
-function cardPic(c, q) { if (q.k === 'floor') tex(c, FLOORS[q.f].f); else if (q.c === -1) { const a = icon('trash'), z = 4; c.getContext('2d').imageSmoothingEnabled = false; c.getContext('2d').drawImage(a, (c.width - a.width * z) >> 1, (c.height - a.height * z) >> 1, a.width * z, a.height * z); } else if (q.k === 'room') wallPic(c, q.wall); else if (q.k === 'house') { thumb(c, q.o, null, -32); sign(c, SIGN[q.st]); } else thumb(c, q.o, WITH[q.t]); }
+function cardPic(c, q) { if (q.hana) hanaPic(c, q); else if (q.k === 'floor') tex(c, FLOORS[q.f].f); else if (q.c === -1) { const a = icon('trash'), z = 4; c.getContext('2d').imageSmoothingEnabled = false; c.getContext('2d').drawImage(a, (c.width - a.width * z) >> 1, (c.height - a.height * z) >> 1, a.width * z, a.height * z); } else if (q.k === 'room') wallPic(c, q.wall); else if (q.k === 'house') { thumb(c, q.o, null, -32); sign(c, SIGN[q.st]); } else thumb(c, q.o, WITH[q.t]); }
 // どの品物を、どのタブにならべるか。置いた物の種類(cat)や、保存の形とは関係がない
 const SHELF = { room: ['dana', 'arai', 'kake'], set: ['mochi', 'toire', 'kasa', 'bench', 'momi', 'fan', 'gyu', 'mizu', 'jihan', 'pon'], kaza: ['byobu', 'toro', 'cho', 'rin', 'tanu', 'kao'], niwa: ['yagura', 'sakura', 'momiji', 'matsu', 'take', 'shiba', 'iwa', 'koi', 'shishi', 'toroniwa'], kabe: ['mon', 'take2'] };
 const groupOf = t => Object.keys(SHELF).find(k => SHELF[k].includes(t)) || ITEMS[t].cat, hiraku = t => !ITEMS[t].kagi || !!kaisuu(ITEMS[t].kagi);
 const shiCard = k => ({ k: 'shi', s: k, name: SHI[k].name, o: { t: 'shi', k, w: (SHI[k].mini || [3])[0], d: (SHI[k].mini || [0, 2])[1], r: 0 } });
 const itemCard = t => ({ k: 'item', t, name: ITEMS[t].name, o: { t, r: 0, c: 0 } });
-const cardsOf = () => cat === 'house' ? Object.keys(HOUSES).map((st, i) => ({ k: 'house', st, name: HOUSES[st].name, o: { t: 'house', w: 3, d: 2, r: 0, c: [0, 1, 1, 0, 4][i], st, fl: 1, roof: [0, 2, 1, 4, 5][i] } })) : cat === 'bath' ? [...Object.keys(RIMS).map(k => ({ k: 'bath', rim: k, name: RIMS[k].name, o: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: k, round: k === 'rock' ? 1 : 0 } })), { k: 'bath', ya: 1, rim: 'rock', name: '屋根つきの湯', o: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: 'rock', round: 0, ya: 1 } }, ...[AWA, MOYA, KURO].map(c => ({ k: 'bath', c, rim: WCARD[c], name: WNAME[c], o: { t: 'bath', w: 3, d: 2, r: 0, c, rim: WCARD[c], round: 1 } })), ...BATHS.map(itemCard)] : cat === 'room' ? [...ROOMS.map((name, wall) => ({ k: 'room', wall, name, o: { t: 'room', w: 5, d: 4, r: 0, c: wall, wall, f: 't' } })), ...SHELF.room.map(itemCard)] : cat === 'floor' ? Object.keys(FLOORS).map(f => ({ k: 'floor', f, name: FLOORS[f].name })) : cat === 'naka' ? Object.keys(SHI).filter(k => !SHI[k].soto).map(shiCard) : cat === 'kabe' ? [...KABE.map((q, c) => ({ k: 'kabe', c, name: q.name, o: { t: 'kabe', c, m: 'L' } })), itemCard('mon'), { k: 'kabe', c: -1, name: 'かべを消す' }] : [...(cat === 'niwa' ? Object.keys(SHI).filter(k => SHI[k].soto).map(shiCard) : []), ...SHELF[cat].filter(hiraku).map(itemCard)];
+// 花のカード。色が2つよりも多い花は、おすと、同じ段が色えらびに変わる
+let hanaIro = null; const hanaCard = h => ({ k: 'floor', hana: h, f: h.iro.map(q => q[0]).join(''), name: h.name }), NUKU = { k: 'floor', hana: 1, f: '-', name: '花をぬく' };
+function hanaPic(c, q) {
+  const g = c.getContext('2d'), z = 4, w = c.width / z, h = c.height / z, nuku = q.f === '-', l = nuku ? ['C'] : [...q.f], id = FLOORS[l[0]].hana.id, n = id === 'aji' ? 2 : id === 'hima' ? 3 : 5, put = (x, y, col) => { g.fillStyle = col; g.fillRect(x * z, y * z, z, z); };
+  for (let x = 0; x < w; x++) for (let y = h - 5 | 0; y < h; y++) put(x, y, FLOORS.A.f(x, y)); if (nuku) { for (const e of [0, 1]) for (const [u, v, , , col] of pixOf('C', 2)) put(13 + e * 12 + u, h - 4 - v - e * 5, col); g.imageSmoothingEnabled = false; const a = icon('cross'); g.drawImage(a, c.width - a.width * 3 - 4, 6, a.width * 3, a.height * 3); return; }
+  for (let e = 0; e < n; e++) for (const [u, v, , , col] of pixOf(l[(e * 3 + 1) % l.length], 2)) put(Math.round((e + .5) * (w - 4) / n + 2) + u, h - 2 - v - (e % 2) * 2 | 0, col);
+}
+const cardsOf = () => cat === 'house' ? Object.keys(HOUSES).map((st, i) => ({ k: 'house', st, name: HOUSES[st].name, o: { t: 'house', w: 3, d: 2, r: 0, c: [0, 1, 1, 0, 4][i], st, fl: 1, roof: [0, 2, 1, 4, 5][i] } })) : cat === 'bath' ? [...Object.keys(RIMS).map(k => ({ k: 'bath', rim: k, name: RIMS[k].name, o: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: k, round: k === 'rock' ? 1 : 0 } })), { k: 'bath', ya: 1, rim: 'rock', name: '屋根つきの湯', o: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: 'rock', round: 0, ya: 1 } }, ...[AWA, MOYA, KURO].map(c => ({ k: 'bath', c, rim: WCARD[c], name: WNAME[c], o: { t: 'bath', w: 3, d: 2, r: 0, c, rim: WCARD[c], round: 1 } })), ...BATHS.map(itemCard)] : cat === 'room' ? [...ROOMS.map((name, wall) => ({ k: 'room', wall, name, o: { t: 'room', w: 5, d: 4, r: 0, c: wall, wall, f: 't' } })), ...SHELF.room.map(itemCard)] : cat === 'floor' ? Object.keys(FLOORS).filter(f => !hanaOf(f)).map(f => ({ k: 'floor', f, name: FLOORS[f].name })) : cat === 'naka' ? Object.keys(SHI).filter(k => !SHI[k].soto).map(shiCard) : cat === 'kabe' ? [...KABE.map((q, c) => ({ k: 'kabe', c, name: q.name, o: { t: 'kabe', c, m: 'L' } })), itemCard('mon'), { k: 'kabe', c: -1, name: 'かべを消す' }] : cat === 'niwa' && hanaIro ? [{ k: 'hback', name: 'もどる' }, { ...hanaCard(hanaIro), name: 'まぜる' }, ...hanaIro.iro.map(q => ({ k: 'floor', hana: 1, f: q[0], name: q[1] })), NUKU] : [...(cat === 'niwa' ? [...Object.keys(SHI).filter(k => SHI[k].soto).map(shiCard), ...HANA.map(hanaCard), NUKU] : []), ...SHELF[cat].filter(hiraku).map(itemCard)];
 let shownCards = [], told2 = {}, coachFloor = 0;
 const btn = (attr, art, label, cls = '', show = label) => `<button class="b ${cls}" aria-label="${label}" ${attr}>${art}<span>${show}</span></button>`, CV = (w = 184, h = 92, cls = '') => `<canvas width="${w}" height="${h}" class="${cls}"></canvas>`, ic = (n, x) => `<i data-ic="${n}"${x ? ` data-x="${x}"` : ''}></i>`;
 const TABPIC = { bath: { t: 'bath', w: 3, d: 2, r: 0, c: 0, rim: 'rock', round: 1 }, room: { t: 'room', w: 4, d: 4, r: 0, c: 1, wall: 1, f: 't' }, house: { t: 'house', w: 3, d: 2, r: 0, c: 0, st: 'main', fl: 1, roof: 0 }, kabe: { t: 'kabe', c: 0, m: 'L' }, naka: { t: 'shi', k: 'uke', w: 3, d: 2, r: 0 }, set: { t: 'kasa', r: 0, c: 0 }, kaza: { t: 'tanu', r: 0, c: 0 }, niwa: { t: 'sakura', r: 0, c: 0 } };
 const catOf = o => isShi(o) ? sotoda(o) ? 'niwa' : 'naka' : isHouse(o) ? 'house' : isRoom(o) ? 'room' : bathy(o) ? 'bath' : groupOf(o.t);
 // タブのはばは、名前の長さに合わせて分ける
 const tabs = () => { $('tabs').innerHTML = CATS.map(([k, n]) => `<button data-cat="${k}" aria-label="${n}" style="--n:${n.length}">${k === 'floor' ? ic('floor') : '<canvas width="116" height="72"></canvas>'}<span>${n}</span></button>`).join(''); icons($('tabs')); for (const b of $('tabs').children) if (TABPIC[b.dataset.cat]) thumb(b.children[0], TABPIC[b.dataset.cat]); openCat(cat); };
-function openCat(k) {
-  tool = sel = draft = null; garden = false; cat = k; shownCards = cardsOf();
+function openCat(k, iro = null) {
+  hanaIro = iro; tool = sel = draft = null; garden = false; cat = k; shownCards = cardsOf();
   $('cards').innerHTML = shownCards.map((q, i) => btn(`data-i="${i}" aria-pressed="false"`, CV(), q.name)).join('');
-  [...$('cards').children].forEach((b, i) => { cardPic(b.querySelector('canvas'), shownCards[i]); }); $('cards').scrollLeft = 0; layCards(); refresh();
+  [...$('cards').children].forEach((b, i) => { if (shownCards[i].k === 'hback') { const a = icon('back'), e = b.querySelector('canvas'), z = 4, g = e.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(a, (e.width - a.width * z) >> 1, (e.height - a.height * z) >> 1, a.width * z, a.height * z); return; } cardPic(b.querySelector('canvas'), shownCards[i]); }); $('cards').scrollLeft = 0; layCards(); refresh();
 }
 // 品物の欄: ぜんぶ入るなら入る幅に、入らないなら、はしの1まいが半分だけ見える幅にして、右に続くしるしを出す
 function layCards() { const l = $('cards'), n = l.children.length, a = W - 16 - (ph ? pad[0] + pad[1] - 12 : 0); if (!n) return; const all = Math.floor(a / n) - 8, m = Math.max(1, Math.round(a / 112 - .55)); l.style.setProperty('--cw', (all >= 80 ? Math.min(104, all) : Math.floor(a / (m + .55)) - 8) + 'px'); moreCards(); }
 const moreCards = () => { const l = $('cards'); $('dock').classList.toggle('more', !l.hidden && l.scrollWidth - l.clientWidth - l.scrollLeft > 12); }; $('cards').addEventListener('scroll', moreCards, { passive: true });
-function choose(q) { if (q.k === 'floor' || q.k === 'kabe') { tool = tool && tool.f === q.f && tool.c === q.c ? null : { k: q.k, f: q.f, c: q.c }; sel = draft = null; if (tool && !told2[q.k]) { told2[q.k] = true; coachFloor = clock; } return refresh(); } if (tool?.q === q) tool = null; else ready(q); refresh(); }
+function choose(q) { if (q.k === 'hback') return openCat('niwa'); if (q.hana?.iro?.length > 1 && !hanaIro) { openCat('niwa', q.hana); return choose(shownCards[1]); } if (q.k === 'floor' || q.k === 'kabe') { tool = tool && tool.f === q.f && tool.c === q.c ? null : { k: q.k, f: q.f, c: q.c, ...(q.hana ? { hana: 1 } : {}) }; sel = draft = null; if (tool && !told2[q.k]) { told2[q.k] = true; coachFloor = clock; } return refresh(); } if (tool?.q === q) tool = null; else ready(q); refresh(); }
 // 置いた物で変えられる所。押すと選べるものを全部ならべる
 const NOREN = CLOTH.slice(0, 4), CNAME = ['赤', '青', 'むらさき', '緑', 'オレンジ'], COLS = { mochi: [['#fff6e4', '#a8683c', '#9fdcf2'], ['ソフトクリーム', 'まんじゅう', 'かき氷']], momi: [['#96493c', '#50658c', '#80573d'], ['赤', '青', '茶色']], pon: [['#4f8a68', '#4f7296'], ['緑', '青']], bench: [['#a8724a', '#bfbdb6', '#c9ba6a'], ['木', '石', '竹']], arai: [['#74b7e8', '#8fd6a0', '#ffb3a0'], ['水色', '緑', 'ピンク']], take2: [['#dcc060', '#8cc456'], ['黄色', '緑']], matsu: [['#3f9a65', '#6db84d'], ['深い緑', '明るい緑']], shiba: [['#ff6fa0', '#ffffff', '#ffb03a'], ['ピンク', '白', 'オレンジ']], cho: [['#ff6a4a', '#fff0b8', '#ffa23a'], ['赤', '白', 'オレンジ']], sakura: [['#ffb0cf', '#ff93bd', '#fff0f5'], ['ピンク', 'こいピンク', '白']], momiji: [['#f0683c', '#fbb23c', '#85c95c'], ['赤', '黄色', '緑']] };
 function parts(o) {
@@ -1169,9 +1222,9 @@ function convertOld(d) {
 }
 // 宿の小さな絵。中身を一度だけ読みこんでかき、すぐ今の宿にもどす
 function innPic(c, d) {
-  const was = muki, keep = { S, GW, GD, past, future, guests, lightN, grid, baseT, bad, wxNow, snowT, wetT, bu, enkai }, g = c.getContext('2d'); let ok = true;
+  const was = muki, keep = { S, GW, GD, past, future, guests, lightN, grid, baseT, bad, wxNow, snowT, wetT, bu, enkai, mebae, chou }, g = c.getContext('2d'); let ok = true;
   try { grid = false; loadInn({ ...d, wx: 'sun', toki: d.toki || 'hiru' }); paintFrame(true); const w = (GW + GD) * Q + 8, h = (GW + GD) * Q / 2 + 60, x = CX - GD * Q - 4, y = CY - 48, k = Math.min(c.width / w, c.height / h); g.fillStyle = { yoru: '#2b3f88', yuu: '#ffc98a', asa: '#ffe6c8' }[S.toki] || '#cdeef8'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true; g.drawImage(small, x, y, w, h, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch { ok = false; }
-  muki = was; setDims(keep.GW, keep.GD); ({ S, past, future, guests, lightN, grid, bad, wxNow, snowT, wetT, bu, enkai } = keep); setWx(); setSun(); nav = null; dirty = true; return ok;
+  muki = was; setDims(keep.GW, keep.GD); ({ S, past, future, guests, lightN, grid, bad, wxNow, snowT, wetT, bu, enkai, mebae, chou } = keep); setWx(); setSun(); nav = null; dirty = true; return ok;
 }
 const pickBtn = (d, f) => { const b = card('', 'pick'), c = document.createElement('canvas'); c.width = 288; c.height = 168; innPic(c, d); b.append(c); b.setAttribute('aria-label', String(d.name || '').slice(0, 14) + 'を開く'); b.onclick = f; return b; };
 function listInns() {
