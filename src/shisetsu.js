@@ -97,6 +97,8 @@ const SHI = {
   shokuji: { name: '食事の部屋', def: [5, 5], mini: [3, 3], yu: 1, cap: 12, mood: 'food', say: ['いただきます！', 'おいしい！', 'おかわり！'], wait: 16 },
   kafe: { name: 'カフェ', def: [5, 5], mini: [3, 3], yu: 1, cap: 12, mood: 'note', yuge: { kaun: [7, 7, 23, 4] }, say: ['いいかおり', 'プリンもおいしい！', 'ほっとするね'], wait: 18 },
   chashi: { name: '茶室', def: [4, 4], mini: [3, 3], yu: 1, cap: 8, mood: 'heart', yuge: { kama: [8, 8, 15, 1] }, say: ['いただきます', '静かでいいね', 'あまくて、にがい！'], wait: 20 },
+  // soto は、庭にだけ置く物。中には入らず、まわりから見る(see は、写真をとる人もいる)
+  yubatake: { name: '湯畑', def: [6, 6], mini: [3, 3], soto: 1, see: 1, cap: 10, mood: 'shine', say: ['湯気がすごい！', 'きれいな色だね', '写真とろう！', 'たきの音がするよ'], wait: 9 },
   baiten: { name: '売店', def: [5, 4], cap: 12, mood: 'shine', say: ['どれにしようかな', 'おみやげを買おう'], wait: 7 },
 };
 // 部品ごとの、使う人のいる所 [i, j, 高さ, 向き, しぐさ]
@@ -149,6 +151,10 @@ function shiPlan(o) {
   const S0 = SHI[o.k], near = o.r > 1, r0 = (o.r + 4 - muki) % 4, mir = r0 === 1 || r0 === 2, yoko = mir !== (o.r === 1 || o.r === 2), X = x => mir ? w - 1 - x : x, sr = mir ? 3 : 1, pc = [], hito = [], seats = []; let n = 0;
   const yose = (name, x, y, r) => { const L = x === 0 && soiCell(o, x, y, -1, 0), R = x === w - 1 && soiCell(o, x, y, 1, 0), B = y === 0 && !HITO.has(name) && soiCell(o, x, y, 0, -1), line = NARABU.has(name) && !r; return { di: line ? 0 : L ? -SUKI : R ? SUKI : 0, dj: B ? -SUKI : 0, nobi: line ? L ? -1 : R ? 1 : 0 : 0, both: line && L && R }; };
   const put = (name, x, y, r = 0, low = false, ex) => { const e = yose(name, X(x), y, r); pc.push({ name, x: X(x), y, r, low: low || r === sr && yoko, kiru: !!MOTO[name] && (r === sr && yoko || near && low && !r && !y), ex, n: n++, ...e }); const u = USE[name]; if (!u) return; const [i, j, z, f, pose] = u, c = r === 0 ? [i, j] : r === 1 ? [j, 15 - i] : r === 2 ? [15 - i, 15 - j] : [15 - j, i], g = [[0, 1], [1, 0], [0, -1], [-1, 0]][r]; const m = OPEN[name] ? 0 : LONG[name] ? 2 : 1; seats.push({ i: X(x) * Q + c[0] + e.di, j: y * Q + c[1] + e.dj, z, f: (f + r) % 4, pose, x: X(x) + g[0] * m, y: y + g[1] * m }); }, man = (x, y, p = 0) => hito.push({ i: X(x) * Q + 8, j: y * Q + (p ? 8 : 2), f: 0, p });   // p は、すわっている人
+  if (S0.soto) {                                    // 中は通れない。まわりを、1マスおきに見る所にする
+    const all = []; for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) all.push([x, y]); for (let x = 0; x < w; x += 2) { seats.push({ i: x * Q + 8, j: d * Q + 9, z: 0, f: 2, pose: 'walk', x, y: d }, { i: x * Q + 8, j: -9, z: 0, f: 0, pose: 'walk', x, y: -1 }); } for (let y = 0; y < d; y += 2) seats.push({ i: -9, j: y * Q + 8, z: 0, f: 1, pose: 'walk', x: -1, y }, { i: w * Q + 8, j: y * Q + 8, z: 0, f: 3, pose: 'walk', x: w, y });
+    P = { pc: [], hito: [], seats, blk: all }; plans.set(key, P); return P;
+  }
   if (o.k === 'uke') {                                // 台は横いっぱい。広いと、かべのたな、待つ所、はち植えがふえる
     const c = d > 2 ? 1 : 0; for (let x = 0; x < w; x++) { if (c) put('ura', x, 0, 0, near, x === w >> 1); const man = w < 4 ? x === w >> 1 : x % 3 === 1; put('dai', x, c, 0, man); if (man) hito.push({ i: X(x) * Q + 8, j: c * Q + 2, f: 0 }); if (w < 4 || x % 3 !== 2) seats.push({ i: X(x) * Q + 8, j: c * Q + 23, z: 0, f: 2, pose: 'walk', x: X(x), y: c + 1 }); }
     if (w > 3 && d > 4) { put('matsu1', 0, c + 2, sr); for (let y = c + 3; y < d - 1; y++) put('endai', 0, y, sr); for (let y = c + 4; y < d - 1; y += 3) for (let x = 2; x < w - 1; x++) put('endai', x, y); }
@@ -172,7 +178,23 @@ function shiSuke(o) {
   for (const p of l) { const [h, t] = MOTO[p.name]; for (const [e, r, di] of [...(p.both ? [-1, 1] : p.nobi ? [p.nobi] : []).map(e => [e, 0, e * SUKI]), [0, p.r, p.di]]) part1(v, p.x, p.y, r, di, p.dj, e).box(0, 0, 0, 16, t, h, WD.l); }
   for (let n = 0; n < A; n++) { let k = 39; while (k >= 0 && !u.c[k * A + n]) k--; for (; k >= 0; k--) v.c[k * A + n] = undefined; } return v;
 }
+// 湯畑: おくから手前へ、木のといを何本もならべて湯を流し、手前の石の池に滝で落とす。広さに合わせて、といの数と長さがかわる
+function yubatakeVox(o) {
+  const [w, d] = dim0(o), v = new Vox(w, d, o.r, 44), W = w * Q, D = d * Q, wc = ['#a5e6d6', '#c9f3e6', '#7fd3c4'], ike = Math.min(22, D >> 1), y0 = 13, y1 = D - ike, st = 4, N = Math.max(2, Math.floor((W - st * 2) / 10)), a0 = (W - N * 10) >> 1, K = j => 11 - Math.floor((j - y0) / Math.max(1, y1 - y0) * 4);
+  v.box(0, 0, 0, W, D, 1, (i, j) => hash(i >> 3, j >> 3, 5) > .5 ? '#b5b6bc' : '#a7a8b2');
+  for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) { const e = Math.min(i, j, W - 1 - i, D - 1 - j); if (e < st) { const t = (i + (e >> 1) * 5 >> 3) + (j >> 3) * 7; v.box(i, j, 1, 1, 1, 4, (a, b, k) => k === 4 ? hash(t, 2) > .5 ? '#cfd0d4' : '#c1c2c8' : (i + j) % 8 === 0 ? '#8d8f9e' : '#a7a8b2'); } else if (j >= y1) { v.box(i, j, 1, 1, 1, 1, wc[2]); v.set(i, j, 2, e < st + 2 ? '#ffffff' : hash(i >> 2, j >> 1) > .85 ? wc[1] : wc[0], F.water); } }
+  // おくの湯だめ
+  v.box(st, 3, 1, W - st * 2, 11, 15, (i, j, k) => k === 15 ? WD.l : i % 8 === 0 ? WD.d : darkw(i, j, k)); v.clear(st + 2, 5, 13, W - st * 2 - 4, 7, 3); v.box(st + 2, 5, 13, W - st * 2 - 4, 7, 1, (i, j) => hash(i >> 2, j >> 1, 3) > .8 ? wc[1] : wc[0], F.water);
+  // とい。板と板の間を、湯が流れる。ふちには、湯の花が白くつく
+  for (let q = 0; q < N; q++) { const x = a0 + q * 10; for (let j = y0; j < y1 + 3; j++) { const k = K(j); v.box(x + 1, j, k - 2, 8, 1, 1, WD.c); for (const i of [x + 1, x + 8]) v.box(i, j, k - 1, 1, 1, 3, j % 16 === 0 ? WD.d : hash(i, j >> 1, 8) > .7 ? '#fff3c4' : WD.a); v.box(x + 2, j, k - 1, 6, 1, 1, (i, b) => i === x + 2 || i === x + 7 ? '#fff6cf' : hash(i, b >> 2, 6) > .75 ? wc[1] : wc[0], F.water); if (j % 14 === 6) v.box(x + 2, j, 1, 6, 1, k - 3, WD.d); }
+    const k = K(y1 + 2); for (let z = 3; z < k; z++) v.box(x + 2, y1 + 3, z, 6, 1, 1, i => i % 3 === 0 ? '#ffffff' : wc[1], F.fall); v.box(x + 1, y1 + 4, 2, 8, 2, 1, '#ffffff', F.water); }
+  // 池の岩と、四すみのあんどん
+  for (let q = 0, n = W / 13 | 0; q < n; q++) { const x = 9 + q * (W - 18) / Math.max(1, n - 1), r = 2.6 + hash(q, W, 3) * 1.8; v.ball(x, D - 4, 4, r, M.rock(q), r * .9); if (q % 3 === 1) v.ball(x + 1, D - 5, 4 + r, 2, M.moss, 1.2); }
+  for (const [i, j] of [[1, 1], [W - 5, 1], [1, D - 5], [W - 5, D - 5]]) { v.box(i, j, 4, 4, 4, 9, WD.d); v.box(i, j, 13, 4, 4, 6, (a, b, k) => (a === i || a === i + 3) && (b === j || b === j + 3) ? WD.d : '#fff0b8', F.lit); v.box(i - 1, j - 1, 19, 6, 6, 1, WD.e); v.box(i, j, 20, 4, 4, 1, WD.d); }
+  return v;
+}
 function shiVox(o) {
+  if (o.k === 'yubatake') return yubatakeVox(o);
   const [w, d] = dim0(o), v = new Vox(w, d, o.r, 40), W = w * Q, D = d * Q, P = shiPlan(o), VW = o.w * Q, VD = o.d * Q;
   for (let b = -SUKI; b < VD + SUKI; b++) for (let a = -SUKI; a < VW + SUKI; a++) {
     const p = Math.max(0, Math.min(VW - 1, a)), q = Math.max(0, Math.min(VD - 1, b)), s = [soiAt(o, 0, q), soiAt(o, 1, q), soiAt(o, 2, p), soiAt(o, 3, p)]; if (a >= VW && !s[0] || a < 0 && !s[1] || b >= VD && !s[2] || b < 0 && !s[3]) continue;
