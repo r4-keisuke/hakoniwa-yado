@@ -86,7 +86,7 @@ function loadInn(d) {
   muki = 0; const gs = v => Number.isInteger(v) && v >= GMIN && v <= GMAX ? v : 16; setDims(gs(d.gw), gs(d.gd));
   S = { name: typeof d.name === 'string' && d.name ? d.name.slice(0, 14) : 'ぽかぽかの宿', toki: tokiOf(d), wx: WXS.some(q => q[0] === d.wx) ? d.wx : 'sun', floor: typeof d.floor === 'string' && d.floor.length === GW * GD ? [...d.floor].map(c => Object.hasOwn(FLOORS, c) ? c : 'g').join('') : 'g'.repeat(GW * GD), objs: [] };
   const all = (Array.isArray(l) ? l : []).map(a => clean(a)).filter(Boolean); for (const o of [...all.filter(isRoom), ...all.filter(o => !isRoom(o))]) if (fits(o, S.objs)) S.objs.push(o); kata();
-  past = []; future = []; tool = sel = draft = null; guests = []; nav = null; dirty = true; if (S.wx === 'auto') { autoWx = 'sun'; autoT = 75; } lightN = [...sunNow()]; setWx(true); setSun(); refresh();
+  past = []; future = []; tool = sel = draft = null; guests = []; bu = newBu(); nav = null; dirty = true; if (S.wx === 'auto') { autoWx = 'sun'; autoT = 75; } lightN = [...sunNow()]; setWx(true); setSun(); refresh();
 }
 const snap = () => JSON.stringify([floor0(), S.objs.map(packOf), ...size0()]);
 function restore(j) { const [f, l, w, h] = JSON.parse(j), old = S.objs, was = new Map(old.map(o => [JSON.stringify(packOf(o)), o])), [w0, h0] = size0(), resized = w !== w0 || h !== h0; if (resized) setDims(...(muki & 1 ? [h, w] : [w, h])); S.floor = turnFloor(f, muki, w, h); S.objs = l.map(a => { const o = was.get(JSON.stringify(a)); if (o && !resized) return o; const q = turned(clean(a, w, h), muki, w, h); return o ? Object.assign(o, { x: q.x, y: q.y }) : q; }); sel = draft = null; after(); if (resized) fit(); }
@@ -169,7 +169,7 @@ const mood = (g, k) => { g.mood = k; g.moodT = clock + 2.4; }, talking = () => g
 const say = (g, t, force) => { if (busyHands() && !force || talking() >= 2) return false; g.say = t; g.sayT = clock + 2.6; g.moodT = 0; return true; };
 const feel = o => bathy(o) && WMOOD[o.c] && Math.random() < .7 ? WMOOD[o.c] : isHouse(o) ? { sauna: 'sweat', kyaku: 'sleep', meshi: 'food', main: 'note', miyage: 'shine' }[o.st] : isShi(o) ? SHI[o.k].mood : o.t === 'neyu' ? 'sleep' : bathy(o) ? pick(['heart', 'note', 'heart']) : o.t === 'kasa' ? 'food' : o.t === 'pon' ? 'tama' : ITEMS[o.t]?.mood || (ITEMS[o.t]?.see || ITEMS[o.t]?.lamp ? 'shine' : 'note'), WMOOD = { [AWA]: 'awa', [MOYA]: 'moya' }, WSAY = { [AWA]: ['しゅわしゅわ！', 'あわがいっぱい！'], [MOYA]: ['ふわふわ〜', 'まっ白〜'], [KURO]: ['まっ黒だ！', 'こい色だね〜'] };
 // さわったときだけ話す。自分からは、ふきだしを出さない(小さな絵で気分を見せる)
-const wordsOf = g => { const o = g.at, it = o && ITEMS[o.t]; return !o || g.st !== 'stay' ? HELLO : isHouse(o) ? HOUSES[o.st].say : isShi(o) ? SHI[o.k].say : bathy(o) && !it?.sit ? [...HAPPY, ...(it?.say || []), ...(WSAY[o.c] || [])] : it?.say || HAPPY; };
+const wordsOf = g => { if (isBu(g)) return KINDS[g.kind].bu.say; const o = g.at, it = o && ITEMS[o.t]; return !o || g.st !== 'stay' ? HELLO : isHouse(o) ? HOUSES[o.st].say : isShi(o) ? SHI[o.k].say : bathy(o) && !it?.sit ? [...HAPPY, ...(it?.say || []), ...(WSAY[o.c] || [])] : it?.say || HAPPY; };
 const doorSteps = o => doorCells(o).map(q => [q[0] + q[2], q[1] + q[3]]);
 function nearCells(o, all) { if (isHouse(o)) return doorSteps(o); const [a, b, c, d] = rectOf(o), rm = getNav().rm, id = rm[o.y * GW + o.x], l = []; for (let x = a; x < c; x++) l.push([x, b - 1], [x, d]); for (let y = b; y < d; y++) l.push([a - 1, y], [c, y]); if (isShi(o)) return shiSeats(o).map(q => q.cell); const it = ITEMS[o.t], front = ([x, y]) => [y === d, x === c, y < b, x < a][o.r], ok = l.filter(([x, y]) => inside(x, y) && rm[y * GW + x] === id && (all || !guests.some(q => q.dest === y * GW + x))); if (it?.stand) return ok.filter(q => !front(q)); const f = it?.face ? ok.filter(front) : []; return f.length || it?.face === 2 ? f : ok; }
 const dry = o => isHouse(o) || !!o.ya || o.t === 'kasa' && wxNow !== 'blizz' || roomIn(o.x, o.y);
@@ -198,7 +198,8 @@ function plan(g) {
   }
   if (g.left > 0 && !g.kutsu) { g.kutsu = 1; if (any(N.pass('kutsu'))) { g.kutsu = 2; return; } }   // 来たら、くつをぬいで、フロントへ
   if (g.left > 0 && !g.uke) { g.uke = true; if (any(N.pass('uke'))) return; }
-  if (!g.came) { g.came = true; if (g.left > 0 && any(N.mains, 'yu')) return; }
+  if (!g.came) { g.came = true; if (g.left > 0 && (any(N.mains, 'yu') || isBu(g) && N.mains.some(o => go(o, 'yu')))) return; }
+  if (isBu(g) && g.left > 0 && !g.roten) { g.roten = true; if (any(N.out.filter(o => !roomIn(o.x, o.y)))) return; }   // 武将は、まず外の湯へ
   if (!roomIn(g.x, g.y) && !g.looked && g.left > 0 && (wxNow === 'snow' || nightT > .6 && wxNow === 'sun') && Math.random() < .4) { g.looked = true; mood(g, wxNow === 'snow' ? 'flake' : 'shine'); return act(g, 'sora', 3.4); }
   if (g.left-- > 0) {
     if (g.bathed && !g.kawaki) { g.kawaki = true; if (Math.random() < .85 && any(N.pass('kami'))) return; }
@@ -217,7 +218,7 @@ function plan(g) {
   }
   if (g.yu) {                                                                      // 遊ぶ物がないときは、ゆかたで少し歩く。帰る前に、元の服にもどる
     const x = Math.floor(g.x), y = Math.floor(g.y); if (!storm() && !g.bathed && !g.walked && S.objs.length) { g.walked = true; const near = Array.from({ length: 9 }, () => [x + (Math.random() * 13 | 0) - 6, y + (Math.random() * 13 | 0) - 6]).filter(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) > 3 && !(N.rm[q[1] * GW + q[0]] > 0)), p = near.length && f.to(near); if (p) { g.path = p; return act(g, pick(['nobi', 'uchiwa', 'sora']), 3.6); } }
-    if (!g.back) { g.back = true; if (any(N.mains, 'moto') || any(N.tana, 'moto')) return; } return kigae(g, 'moto');
+    if (!g.back) { g.back = true; if (any(N.mains, 'moto') || isBu(g) && N.mains.some(o => go(o, 'moto')) || any(N.tana, 'moto')) return; } return kigae(g, 'moto');
   }
   if (g.kutsu === 2) { g.kutsu = 3; if (any(N.pass('kutsu'))) return; }                 // 帰る時は、くつをはく
   const gate = N.gate; let p = f.to([g.home]); if (!p && gate) { g.side = gate.s; g.home = gateCell(gate.s, gate.a); p = f.to([g.home]); }
@@ -250,7 +251,8 @@ function stepGuest(g, dt) {
     return;
   }
   if (g.tabe && (g.tabe.t += dt) > g.tabe.d) { g.tabe = null; mood(g, 'heart'); }
-  if (g.act?.now) { if ((g.act.t += dt) > g.act.d) g.act = null; return; }
+  if (g.act?.now) { if ((g.act.t += dt) > g.act.d) g.act = g.act.tsugi || null; return; }
+  if (isBu(g) && noriori(g)) return;
   if (g.bye && g.path.length === FAR && !g.waved) { g.waved = true; if (!storm() && Math.random() < .7) return act(g, 'teofuru', 1.8, true); }
   if (g.path.length) { const [tx, ty] = g.path[0], dx = tx + .5 + g.ox - g.x, dy = ty + .5 + g.oy - g.y, l = Math.hypot(dx, dy), v = dt * 1.25 * g.sp; if (l <= v) { g.x = tx + .5 + g.ox; g.y = ty + .5 + g.oy; g.path.shift(); } else { g.x += dx / l * v; g.y += dy / l * v; } g.step += dt * 5 * g.sp; if (Math.abs(dx - dy) > .02) g.dir = dx > dy ? 1 : -1; g.up = dx + dy < -.02; return; }
   g.step = 0;
@@ -261,18 +263,72 @@ function stepGuest(g, dt) {
   if (g.bye) { g.gone = true; return; } if ((g.wait -= dt) <= 0) plan(g);
 }
 // 今いる人と、なるべくちがう人が来る。ゆかたの人だけは3人分の数で数える
-function newcomer() { const many = KINDS.map(() => 0); for (const g of guests) many[g.kind] += KINDS[g.kind].id === 'yukata' ? .34 : 1; const only = Math.random() < .85 ? getNav().only : 0, may = (i, v) => !only || [0, only].includes(whose({ kind: i, v })), can = KINDS.map((K, i) => i !== STAFF && K.cols.some((_, v) => may(i, v))), least = Math.min(...many.filter((_, i) => can[i])) + .5, kind = pick(KINDS.map((_, i) => i).filter(i => can[i] && many[i] <= least)), K = KINDS[kind], cols = K.cols.map((_, i) => i).filter(v => may(kind, v)), free = cols.filter(v => !guests.some(g => g.kind === kind && g.v === v)), kid = !!K.kid || !!K.kidToo && Math.random() < .28; return { kind, v: pick(free.length ? free : cols), kid, sp: (K.kidToo && kid ? 1.4 : K.sp) * rnd(.92, 1.08) }; }
+function newcomer() { const many = KINDS.map(() => 0); for (const g of guests) many[g.kind] += KINDS[g.kind].id === 'yukata' ? .34 : 1; const only = Math.random() < .85 ? getNav().only : 0, may = (i, v) => !only || [0, only].includes(whose({ kind: i, v })), can = KINDS.map((K, i) => i < STAFF && K.cols.some((_, v) => may(i, v))), least = Math.min(...many.filter((_, i) => can[i])) + .5, kind = pick(KINDS.map((_, i) => i).filter(i => can[i] && many[i] <= least)), K = KINDS[kind], cols = K.cols.map((_, i) => i).filter(v => may(kind, v)), free = cols.filter(v => !guests.some(g => g.kind === kind && g.v === v)), kid = !!K.kid || !!K.kidToo && Math.random() < .28; return { kind, v: pick(free.length ? free : cols), kid, sp: (K.kidToo && kid ? 1.4 : K.sp) * rnd(.92, 1.08) }; }
 const FAR = 4, SOTO = [[0, 1], [1, 0], [0, -1], [-1, 0]], outside = ([x, y], s) => Array.from({ length: FAR }, (_, i) => [x + SOTO[s][0] * (FAR - i), y + SOTO[s][1] * (FAR - i)]);   // 庭の外の道
 function step(dt) {
   stepWx(dt); clock += dt; stepSun(dt);
   const want = storm() ? getNav().wantIn : getNav().want; spawnT -= dt;
   if (spawnT < 0) {
-    const lack = want - guests.length; spawnT = lack > 6 ? rnd(.6, 1.6) : rnd(2, 5);
-    if (lack < -1) { const q = guests.find(q => q.left > 0); if (q) { q.left = 0; q.rush = true; } }                 // 物がへったら、近くの人から帰る
+    const lack = want - guests.filter(g => !isBu(g)).length; spawnT = lack > 6 ? rnd(.6, 1.6) : rnd(2, 5);
+    if (lack < -1) { const q = guests.find(q => q.left > 0 && !isBu(q)); if (q) { q.left = 0; q.rush = true; } }                 // 物がへったら、近くの人から帰る
     const gate = getNav().gate; if (lack > 0 && gate) { const t = gate.a + (Math.random() * (gate.b - gate.a) | 0), e = gateCell(gate.s, t), out = outside(e, gate.s), who = newcomer(); guests.push({ x: out[0][0] + .5, y: out[0][1] + .5, ox: rnd(-.24, .24), oy: rnd(-.24, .24), home: e, side: gate.s, dest: -1, ...who, st: 'walk', path: [...out.slice(1), e], wait: rnd(.1, .6), step: 0, dir: 1, up: true, look: Math.random() * 97, left: 2 + (Math.random() * 3 | 0) }); }
   }
-  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone);
+  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone); stepBu(dt);
 }
+
+// ---- 戦国武将がたまに来る ----
+// 露天風呂があって、お客さんが15人からになると、たまに1人だけ馬で来る。めずらしい武将(★の多い人)は、お客さんが多いほど来やすい。何も保存しない
+// bu: t 次に来るまでの秒、no 何人目か、mae 最近来た人、matsu ★ごとの来なかった回数、hp 馬が待つ所までの道のり(0 入口の前、1 待つ所)、kita 知らせを出している時こく
+const newBu = () => ({ t: rnd(35, 70), no: 0, mae: [], matsu: [0, 0, 0], hp: 1, kita: 0 }), BNEED = [15, 22, 30];
+let bu = newBu(), pan = null;
+const buNow = () => guests.find(isBu), roten = () => getNav().out.some(o => !roomIn(o.x, o.y));
+// 来る人をえらぶ。いちばん下の★は15人から、上の★は22人、30人から。来なかった回数の分だけ、少しずつ来やすくなる
+function buChance(n, m = bu.matsu) {
+  const low = Math.min(...BUSHO.map(b => b.star)), p = [0, 0, 0]; let rest = 1;
+  for (const k of [3, 2]) if (k > low && n >= BNEED[k - 1] && BUSHO.some(b => b.star === k)) { const q = Math.min(rest, (k === 3 ? .08 + (n - 30) * .02 : .25 + (n - 22) * .02) * (1 + m[k - 1] * (k === 3 ? .35 : .2))); p[k - 1] = q; rest -= q; }
+  p[low - 1] += rest; return p;
+}
+function buPick(n) {
+  const p = buChance(n); let u = Math.random(), k = 0; while (k < 2 && (u -= p[k]) >= 0) k++; if (!p[k]) k = p.findIndex(v => v > 0);
+  p.forEach((v, i) => { bu.matsu[i] = i === k ? 0 : bu.matsu[i] + (v > 0 ? 1 : 0); }); const l = BUSHO.filter(b => b.star === k + 1), f = l.filter(b => !bu.mae.slice(-(l.length >> 1)).includes(b.id)), b = pick(f.length ? f : l); bu.mae = [...bu.mae, b.id].slice(-12); return b;
+}
+function buCome(b) {
+  const gate = getNav().gate; if (!gate) return false; const e = gateCell(gate.s, gate.a + (gate.b - gate.a >> 1)), o = outside(e, gate.s); bu.no++; bu.hp = 0; bu.kita = clock + 9;
+  guests.push({ x: o[0][0] + .5, y: o[0][1] + .5, ox: 0, oy: 0, home: e, side: gate.s, dest: -1, kind: BU0 + BUSHO.indexOf(b), v: 0, kid: false, sp: .8, st: 'walk', path: [...o.slice(1), e], wait: .3, step: 0, dir: 1, up: true, look: Math.random() * 97, left: 3, uma: 1, hanasu: rnd(5, 8) }); showKita(b); beep('kita'); return true;
+}
+const buSay = (g, t) => { g.say = t; g.sayT = clock + 2.8; g.moodT = 0; };
+// 馬の乗りおり。入口の前で名のってから、おりる。帰りは、よんだ馬に乗って行く
+function noriori(g) {
+  const n = g.path.length;
+  if (g.uma === 1 && n === 1) { if (!g.nanori) { g.nanori = true; g.up = false; act(g, 'uma', 3.6, true); buSay(g, KINDS[g.kind].bu.say[0]); return true; } g.uma = 0; g.sp = KINDS[g.kind].sp; bu.hp = 0; }
+  if (g.bye && !g.uma) { if (n <= FAR) bu.yobu = true; if (n === FAR - 1) { if (bu.hp > 0) return true; g.uma = 2; g.sp = 1; act(g, 'uma', .7, true); return true; } } else bu.yobu = false;
+  return false;
+}
+// 待っている馬。場所は、いつも今の門から決める(向きをまわしても、門が動いても、ついて行く)
+function umaAt() {
+  const g = buNow(); if (!g || g.uma) return []; const s = g.side, [dx, dy] = SOTO[s], gate = getNav().gate, at = gate?.s === s, a = [g.home[0] + .5 + dx, g.home[1] + .5 + dy], b = s % 2 ? [a[0] + dx * .8, (at ? gate.b : g.home[1] + 1) + 1.2] : [(at ? gate.a : g.home[0]) - 1.2, a[1] + dy * .8], p = bu.hp, go = p > 0 && p < 1, to = bu.yobu ? 1 : -1;
+  return [{ uma: true, kind: g.kind, x: a[0] + (b[0] - a[0]) * p, y: a[1] + (b[1] - a[1]) * p, go, dir: (s % 2 ? -1 : 1) * (go ? to : 1) }];
+}
+// 近くの人は、おどろいて、武将の方を見る。馬の時は遠くからでも、ゆかたの時は、すれちがう時に
+function odoroku(b) {
+  const key = bu.no * 2 + (b.uma ? 0 : 1), far = b.nanori && b.uma ? 9 : b.uma ? 4 : 2.6; if (hidden(b) || b.bye && b.uma) return; const in0 = roomIn(b.x, b.y);
+  for (const q of guests) {
+    const l = Math.hypot(q.x - b.x, q.y - b.y); if (q === b || q.odo === key || hidden(q) || l > far || !!roomIn(q.x, q.y) !== !!in0) continue; if (!q.odoT) { q.odoT = clock + l * .1 + Math.random() * .3; continue; } if (q.odoT > clock) continue;
+    q.odoT = 0; q.odo = key; mood(q, 'odoroki'); const u = b.x - q.x, v = b.y - q.y; if (q.at) { q.jump = clock + .7; continue; } if (q.act?.now) continue; q.dir = u > v ? 1 : -1; q.up = u + v < -.02;
+    act(q, 'bikkuri', rnd(1.3, 2), true); q.act.mi = true; const k = KINDS[q.kind].id === 'kamera' ? 'shashin' : Math.random() < .4 ? 'teofuru' : ''; if (k && !storm()) q.act.tsugi = { k, t: 0, d: k === 'shashin' ? 2.6 : 1.8, now: true, mi: k === 'shashin' };
+  }
+}
+function stepBu(dt) {
+  const b = buNow(), n = guests.length - (b ? 1 : 0); if (bu.kita && (bu.kita < clock || !b)) bu.kita = 0; const h = !bu.kita || garden; if ($('kita').hidden !== h) $('kita').hidden = h;
+  if (pan) { const q = pan.g, f = free(); if ((pan.t += dt) > 1.2 || ptr.size || !guests.includes(q)) pan = null; else { const p = P(q.x, q.y, 14), e = Math.min(1, dt * 7); view.x += (W / 2 - p[0]) * e; view.y += ((watch ? H / 2 : (f[0] + f[1]) / 2) - p[1]) * e; moved = true; clampView(); } }
+  if (!b) { if (n < BNEED[0] || storm() || !roten()) return; if ((bu.t -= dt) < 0) { bu.t = rnd(180, 330); buCome(buPick(n)); } return; }
+  if (!b.uma) bu.hp = Math.max(0, Math.min(1, bu.hp + (bu.yobu ? -dt : dt) * .7));
+  if (!b.uma && !b.act?.now && !hidden(b) && (b.hanasu -= dt) < 0) { const l = KINDS[b.kind].bu.say.slice(1).filter(t => t !== b.say); buSay(b, pick(l)); b.hanasu = rnd(8, 13); }
+  odoroku(b);
+}
+// 知らせ: 家紋、名前、★。おすと、その人の所へ画面が動く
+function showKita(b) { const e = $('kita'); monPic(e.querySelector('canvas'), b.mon, '#fff', b.yu[0]); e.querySelector('ruby').innerHTML = `${b.na}<rt>${b.yomi}</rt>`; e.querySelector('i').textContent = '★'.repeat(b.star); e.setAttribute('aria-label', `${b.yomi} が来た。見に行く`); e.hidden = garden; }
+$('kita').onclick = () => { const g = buNow(); beep('hi'); bu.kita = 0; $('kita').hidden = true; if (g) { if (view.k < 1.6) zoom(2); pan = { g, t: 0 }; if (!g.uma) mood(g, 'shine'); } };
 
 // ---- 庭ぜんたいを1まいの小さなドット絵に ----
 const CY = 96, small = document.createElement('canvas'), sg = small.getContext('2d');
@@ -373,11 +429,17 @@ const roomIn = (x, y) => heyaIn(x, y) || S.objs.some(o => isRoom(o) && x >= o.x 
 const hidden = g => g.at && isHouse(g.at) && g.k > .45;
 const blit = (s, X, Y, D, a, flip, low = 0) => { const { n, dx, dy, c } = s; for (let q = 0; q < n; q++) { if (low && dy[q] < low) continue; const x = X + (flip ? -1 - dx[q] : dx[q]), y = Y - dy[q] + low; if (x < 0 || y < 0 || x >= BW || y >= BH) continue; const m = y * BW + x; if (D + dy[q] + 7 < dep[m]) continue; out[m] = a[c[q]]; } };
 const climb = g => { const x = Math.floor(g.x), y = Math.floor(g.y), h = inside(x, y) && getNav().kabe[y * GW + x]; if (!h) return 0; const a = g.path[0] || [x, y], d = Math.abs(a[0] - x) + Math.abs(a[1] - y) ? Math.max(Math.abs(g.x - x - .5), Math.abs(g.y - y - .5)) : Math.max(Math.abs(g.x - x - .5 - g.ox), Math.abs(g.y - y - .5 - g.oy)); return Math.round(h * Math.min(1, Math.max(0, (.5 - d) * 5))); };
+// 馬。乗っている時は、上に武将をかく
+function drawUma(g, X, Y, D, v, flip, f) {
+  const p = umaPal(KINDS[g.kind].bu).map(C32), a = nightT <= 0 && !eveT && !asaT ? p : p.map(q => nowC(q, shade(q, v), v === 9)); blit(UMA[f], X, Y, D, a, flip);
+}
+function waitUma(g) { const i = g.x * Q, j = g.y * Q, X = Math.round(i - j) + CX, Y = Math.floor((i + j) / 2) + CY + 16, foot = Math.max(0, Math.min(BH - 1, Y - 16)) * BW + Math.max(0, Math.min(BW - 1, X)); drawUma(g, X, Y, i + j, Math.max(2, lvl[foot] % 9), g.dir < 0, g.go ? 1 + (Math.floor(clock * 5) & 1) : 0); }
 function drawGuest(g) {
   if (hidden(g)) return;
   const i = g.x * Q, j = g.y * Q, X = Math.round(i - j) + CX, k = g.at ? g.k : 0, z = Math.round((g.z || 0) * k), drop = Math.max(0, Math.min(1, (Math.max(g.x - GW, g.y - GD, -g.x, -g.y) + .1) / .8)) * 16, up1 = g.over ? climb(g) : 0, Y = Math.floor((i + j) / 2) + CY - z - up1 + Math.round(drop), o = g.at, it = o && ITEMS[o.t], on = o && k > .6, bathing = on && bathy(o) && !it?.sit, D = i + j + z + up1;
   const foot = Math.max(0, Math.min(BH - 1, Math.floor((i + j) / 2) + CY)) * BW + Math.max(0, Math.min(BW - 1, X)), v = drop > 8 ? 2 : roomIn(g.x, g.y) ? 9 : bathing && o.c === KURO ? Math.max(3, lvl[foot] % 9) : lvl[foot] % 9, mode = on && WASH.has(o.t) || g.tw ? 'wash' : g.yu ? 'yu' : 'own', a0 = palOf(g, mode, -1), b0 = nightT > 0 ? palOf(g, mode, v) : a0, a = nightT <= 0 && !eveT && !asaT ? a0 : a0.map((q, i) => nowC(q, b0[i], v === 9)), flip = g.dir < 0, ph = g.look;
   const hop = g.jump > clock ? Math.round(Math.abs(Math.sin((g.jump - clock) * 9)) * 5) : on && o.t === 'shishi' && g.st === 'stay' && g.t % 2.4 < .3 ? 2 : 0, show = (pose, f, up, dx = 0, dy = 0, dd = 0, ex = '') => blit(person(g, mode, pose, f, up, ex), X + dx, Y + dy - hop, D + dd, a, flip);
+  if (g.uma) { drawUma(g, X, Y, D, v, flip, g.path.length && !g.act ? 1 + (Math.floor(g.step) & 1) : 0); return show('uma', 0, g.up, flip ? 3 : -3, -7); }
   if (bathing) {                                    // ときどき、口までしずんで、ぶくぶく
     const q = (clock + ph * 2.7) % 19, low = g.st === 'stay' && q < 3.2 && !it?.lie ? Math.round(Math.min(1, q, 3.2 - q) * 3) : 0, up = hop || low ? 0 : Math.sin(clock * 1.5 + ph) > .2 ? 1 : 0;
     blit(person(g, mode, 'bath'), X, Y - hop - up, D, a, flip, low); const white = n => nowC(WHITE, shade(WHITE, Math.max(3, lvl[n])), lvl[n] === 9); if (!hop) for (const e of [-7, -6, -5, 4, 5, 6]) { const n = (Y + 1) * BW + X + e; if (flg[n] & 1) out[n] = WHITE; }
@@ -392,13 +454,13 @@ function drawGuest(g) {
   if (g.za) return show('macha', (clock + ph) % 7 < 1.6 ? 1 : 0, g.up, 0, 1, 4);   // 茶室の先生
   const own = (g.tabe ? `P${g.tabe.k}${Math.min(2, g.tabe.t / g.tabe.d * 3 | 0)}${g.tabe.t % 2.6 > 1.8 ? 1 : 0}` : '') + (g.bag && !on ? 'b' : '') + (g.bathed && g.yu ? 't' : '');
   if (on && it?.sit) { const back = !!it.seat && g.up, tea = o.t === 'kasa' && !g.up; if (o.t === 'momi' && g.st === 'stay') return show('sit', 0, back, Math.floor(clock * 9 + ph) % 2, 4 - (Math.floor(clock * 2.2 + ph) % 2), back ? -14 : 4, g.bathed && g.yu ? 't' : ''); return show('sit', tea && (clock + ph) % 5 < 1.5 ? 1 : 0, back, 0, 4, back ? -14 : 4, own + (tea ? 'o' : '')); }
-  if (g.act && (g.act.now || !g.path.length)) { const c = g.act; return show(c.k, Math.floor(c.t * (SLOW[c.k] || 3)) % 2, !!g.of && g.up, 0, c.k === 'nobi' && c.t * 3 % 2 >= 1 ? -1 : 0, 0, own); }
+  if (g.act && (g.act.now || !g.path.length)) { const c = g.act; return show(c.k, Math.floor(c.t * (SLOW[c.k] || 3)) % 2, (!!g.of || !!c.mi) && g.up, 0, c.k === 'nobi' && c.t * 3 % 2 >= 1 ? -1 : 0, 0, own); }
   if (g.st === 'stay' && it?.osu && g.t < 2.2) return show('osu', g.t > .7 ? Math.floor(g.t * 2.5) % 2 : 0, o.r < 2);   // えらんで、おす
   if (g.st === 'stay' && it?.pose && g.t > .3) return show(it.pose, Math.floor(g.t * (SLOW[it.pose] || 3)) % 2, false, 0, 0, 0, own);
   if (g.st === 'stay' && g.shot && g.t > .6 && g.t < 4) return show('shashin', 0, g.up, 0, 0, 0, own);
-  const f = g.path.length ? 1 + (Math.floor(g.step) % 2) : 0, run = KINDS[g.kind].kid || g.kid; show('walk', f, g.up, KINDS[g.kind].id === 'ookii' && f === 2 ? 1 : 0, run && f === 1 ? -1 : 0, 0, own); if (wetNow(g) && !(o && WASH.has(o.t))) umbrella(X - (wxNow === 'blizz' ? 2 : 0), Y - hop - hatH(g) + 1, KINDS[g.kind].cols[g.v], v, D);
+  const f = g.path.length ? 1 + (Math.floor(g.step) % 2) : 0, run = KINDS[g.kind].kid || g.kid; show('walk', f, g.up, KINDS[g.kind].id === 'ookii' && f === 2 ? 1 : 0, run && f === 1 ? -1 : 0, 0, own); if (wetNow(g) && !(o && WASH.has(o.t)) && !(isBu(g) && mode === 'own')) umbrella(X - (wxNow === 'blizz' ? 2 : 0), Y - hop - hatH(g) + 1, KINDS[g.kind].cols[g.v], v, D);
 }
-const SLOW = { gyunyu: .8, mizu: .9, nomu: .8, sora: .5, uchiwa: 5, nobi: 1.4 }, DUCK = ['.ooo..', 'oyyyo.', 'oyxyrr', 'oyyyo.', 'yyyyyo', '.oooo.'];
+const SLOW = { bikkuri: 5, gyunyu: .8, mizu: .9, nomu: .8, sora: .5, uchiwa: 5, nobi: 1.4 }, DUCK = ['.ooo..', 'oyyyo.', 'oyxyrr', 'oyyyo.', 'yyyyyo', '.oooo.'];
 // 入っている人のまわり: たんさん湯は体に小さなあわがつき、すいそ湯は白いもやにつつまれる
 const lively = o => o.c === AWA || o.c === MOYA;
 function inWater(o, X, Y, s) {
@@ -470,7 +532,8 @@ function paintFrame(all) {
   const seen = o => { const [w, d] = dimOf(o), X = (o.x - o.y) * Q + CX, Y = (o.x + o.y) * Q / 2 + CY; return X + w * Q > sight[0] - 20 && X - d * Q < sight[2] + 20 && Y + (w + d) * Q / 2 > sight[1] - 20 && Y < sight[3] + 90; };
   const back = [];                                  // 物の動く所。人との前後が合うように、奥行きも少しの間だけ書きかえる
   for (const o of S.objs) { const m = ITEMS[o.t]?.move; if (o === sel && draft || !seen(o)) continue; if (o.t === 'koi') carp(o, tone); if (m) stamp(sprite(o, Math.floor(clock * m.rate * (o.t === 'rin' && wxNow === 'blizz' ? 2 : 1) + hash(o.id) * m.n) % m.n), o.x, o.y, (n, c, d) => { if (out[n] && d >= dep[n]) { back.push(n, dep[n]); dep[n] = d; out[n] = tone(n, c); } }); }
-  for (const g of [...guests, ...getNav().staff].sort((a, b) => a.x + a.y - b.x - b.y)) {
+  for (const g of [...guests, ...getNav().staff, ...umaAt()].sort((a, b) => a.x + a.y - b.x - b.y)) {
+    if (g.uma === true) { waitUma(g); continue; }
     if (g.of) g.act = guests.some(q => q.at === g.of && Math.hypot(q.x - g.x, q.y - g.y) < 2.2) ? { k: 'teofuru', t: clock, d: 9, now: true } : null; drawGuest(g); effects(g); }
   for (const o of S.objs) if (o.t === 'pon' && !(o === sel && draft)) rally(o, tone);
   for (let q = back.length - 2; q >= 0; q -= 2) dep[back[q]] = back[q + 1];
@@ -603,9 +666,10 @@ const knobs = o => isRoom(o) ? doorsOf(o).map((s, i) => { const t = doorAt(o, s)
 function badge(n, x, y) { const g = ctx, t = String(n); g.font = '20px "DotGothic16", monospace'; const w = 16 + t.length * 11, h = 28; x = Math.round(Math.max(2, Math.min(W - w - 2, x - w / 2))); y = Math.round(y - h / 2); g.fillStyle = '#3b2447'; g.fillRect(x, y - 3, w, h + 6); g.fillRect(x - 3, y, w + 6, h); g.fillStyle = '#ffe14d'; g.fillRect(x, y, w, h); g.fillStyle = '#3b2447'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + h / 2 + 1); g.fillText(t, x + w / 2 + .6, y + h / 2 + 1); }
 // マス数は、かならず囲みの外側に書く(置き場をかくさない)
 function sizes([a, b, c, d], r) { const u = P((a + c) / 2, r === 2 ? d : b), v = P(r === 3 ? c : a, (b + d) / 2); badge(c - a, u[0] + (r === 2 ? -24 : 24), u[1] + (r === 2 ? 26 : -24)); badge(d - b, v[0] + (r === 3 ? 24 : -24), v[1] + (r === 3 ? 26 : -24)); }
-function label(t, x, y, bg = '#fff', fg = '#3b2447') { const g = ctx; g.font = '18px "DotGothic16", monospace'; const w = Math.ceil(g.measureText(t).width) + 20, h = 30; x = Math.max(4, Math.min(W - w - 4, Math.round(x - w / 2))); y = Math.round(y); g.fillStyle = '#3b2447'; g.fillRect(x, y - 3, w, h + 6); g.fillRect(x - 3, y, w + 6, h); g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + h / 2 + 1); g.fillText(t, x + w / 2 + .6, y + h / 2 + 1); }
+function label(t, x, y, bg = '#fff', fg = '#3b2447', fs = 18) { const g = ctx; g.font = fs + 'px "DotGothic16", monospace'; const w = Math.ceil(g.measureText(t).width) + fs + 2, h = fs + 12 - (18 - fs); x = Math.max(4, Math.min(W - w - 4, Math.round(x - w / 2))); y = Math.round(y); g.fillStyle = '#3b2447'; g.fillRect(x, y - 3, w, h + 6); g.fillRect(x - 3, y, w + 6, h); g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + h / 2 + 1); g.fillText(t, x + w / 2 + .6, y + h / 2 + 1); }
 const MC = { o: '#33263f', r: '#ff5a6e', w: '#ffffff', b: '#5cc4f5', y: '#ffe14d', n: '#dcaeff', k: '#33563f' };
 const MOOD = {
+  odoroki: ['.ooo..ooo.', 'orrroorrro', 'orrroorrro', 'orrroorrro', '.oro..oro.', '.oro..oro.', '..o....o..', '.ooo..ooo.', 'orrroorrro', '.ooo..ooo.'],
   awa: ['.....ooo.', '.ooo.owwo', 'owwwoowwo', 'owwbwoooo', 'owbbwo.oo', '.ooooowwo', '....ooooo'], moya: ['...ooo...', '..owwwoo.', '.owwwwwwo', 'owwwbbwwo', 'owwbwwbwo', '.ooooooo.', '..b..b...', '...b..b..'],
   tama: ['.oooo....o.', 'orrrro..oy.', 'orrrro.....', 'orrrro.oo..', '.orrrowwwo.', '..ooo.owwo.', '..nn...oo..', '..nn.......'],
   bolt: ['....oooo.', '...oyyyo.', '..oyyyo..', '.oyyyoo..', 'oyyyyyyo.', '.ooyyyo..', '..oyyo...', '.oyyo....', '.ooo.....'], flake: ['...obo...', '.o.obo.o.', 'obooboobo', '.obbbbbo.', 'bbbbwbbbb', '.obbbbbo.', 'obooboobo', '.o.obo.o.', '...obo...'],
@@ -645,7 +709,7 @@ function render() {
   for (const h of handles()) { const [x, y] = h.p.map(Math.round); g.fillStyle = '#3b2447'; g.fillRect(x - 18, y - 16, 36, 32); g.fillRect(x - 16, y - 18, 32, 36); g.fillStyle = h.door ? '#2f6fc4' : '#ff7a2f'; g.fillRect(x - 15, y - 15, 30, 30); g.fillStyle = '#fff'; if (h.door) { const e = h.s % 2 ? -1 : 1; for (let q = -5; q <= 5; q++) g.fillRect(x + q * 2 - 1, y + e * q - 1, 2, 3); for (const m of [-1, 1]) for (let q = 0; q < 4; q++) { g.fillRect(x + m * (11 - q * 2) - 1, y + m * e * 6 - 1, 2, 2); g.fillRect(x + m * 11 - 1, y + m * e * (6 - q * 2) - 1, 2, 2); } continue; } for (let q = 0; q < 4; q++) for (const e of [-1, 1]) h.v ? g.fillRect(x - q * 2 - 1, y + e * (11 - q * 2) - 1, q * 4 + 2, 2) : g.fillRect(x + e * (11 - q * 2) - 1, y - q * 2 - 1, 2, q * 4 + 2); h.v ? g.fillRect(x - 1, y - 5, 2, 10) : g.fillRect(x - 5, y - 1, 10, 2); }
   if (bad) { const t = clock - bad.t; if (t > 1.1) bad = null; else { const c = icon('cross'), [x, y] = P(bad.x, bad.y, 8), z = (t < .12 ? 2 + t * 25 : 5 - Math.min(1, (t - .12) * 6)) | 0, e = t < .5 ? Math.round(Math.sin(t * 38) * 4) : 0; g.drawImage(c, Math.round(x - c.width * z / 2) + e, Math.round(y - c.height * z / 2), c.width * z, c.height * z); } }
   if (!draft) for (const q of guests) { const top = hidden(q) ? 30 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) && !ITEMS[q.at.t]?.sit ? 14 : hatH(q) + 3 - (q.at && ITEMS[q.at.t]?.sit ? 5 : 0)); if (q.moodT > clock) { const p = P(q.x, q.y, top), t = 2.4 - (q.moodT - clock), z = Math.max(2, Math.round(view.k * 1.2)), m = MOOD[q.mood], w = m[0].length; m.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = MC[r[i]]; if (c) { g.fillStyle = c; g.fillRect(Math.round(p[0] - w * z / 2) + i * z, Math.round(p[1] - (m.length + 2) * z - Math.min(1, t / .25) * 4 - Math.round(Math.sin(t * 3)) * 2) + j * z, z, z); } } }); } }
-  if (!busyHands()) for (const q of guests) if (q.sayT > clock) { const p = P(q.x, q.y, hidden(q) ? 26 : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : 24)); label(q.say, p[0], p[1] - 34); }
+  for (const q of guests) if (q.sayT > clock && (isBu(q) ? !(garden || sel || draft || ptr.size) : !busyHands())) { const own = !q.yu && !q.tw, p = P(q.x, q.y, hidden(q) ? 26 : isBu(q) && !q.at ? person(q, own ? 'own' : 'yu', own && q.uma ? 'uma' : 'walk', 0, false).H + (q.uma ? 7 : 0) : (q.at ? q.z || 0 : 0) + (q.at && bathy(q.at) ? 14 : 24)); label(q.say, p[0], p[1] - (isBu(q) ? 20 : 34), '#fff', '#3b2447', isBu(q) ? view.k < 1 ? 12 : 15 : 18); }
   if (G && !G.ok && !away) { const [a, b, c, d] = rectOf(G.o), p = P((a + c) / 2, (b + d) / 2, isHouse(G.o) ? 60 : 34); label(why(G.o), p[0], Math.max(free()[0] + 6, p[1] - 40), '#ffe9e4', '#a3271a'); }
   sparkle(g); awayCard(g); holdMark(g); lens(g);
 }
@@ -978,7 +1042,7 @@ let toastT; function toast(s) { $('toast').textContent = s; $('toast').hidden = 
 let audio = null, sound = false;
 function beep(k) {
   if (!sound || !audio) return; const T = audio.currentTime, tone1 = (f, f2, d, type = 'sine', v = .16, at = 0) => { const o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.setValueAtTime(f, T + at); o.frequency.exponentialRampToValueAtTime(f2, T + at + d); g.gain.setValueAtTime(v, T + at); g.gain.exponentialRampToValueAtTime(.001, T + at + d); o.connect(g).connect(audio.destination); o.start(T + at); o.stop(T + at + d); };
-  ({ pon: () => { tone1(420, 780, .13); tone1(780, 1040, .16, 'sine', .1, .08); }, tick: () => tone1(900, 700, .05, 'triangle', .08), no: () => tone1(300, 180, .16, 'triangle', .1), hi: () => { tone1(660, 880, .1); tone1(990, 1180, .14, 'sine', .1, .1); }, don: () => tone1(150, 60, .35, 'sine', .4) })[k]();
+  ({ pon: () => { tone1(420, 780, .13); tone1(780, 1040, .16, 'sine', .1, .08); }, tick: () => tone1(900, 700, .05, 'triangle', .08), no: () => tone1(300, 180, .16, 'triangle', .1), hi: () => { tone1(660, 880, .1); tone1(990, 1180, .14, 'sine', .1, .1); }, don: () => tone1(150, 60, .35, 'sine', .4), kita: () => { tone1(150, 70, .3, 'sine', .3); tone1(150, 70, .3, 'sine', .3, .28); tone1(330, 440, .5, 'triangle', .07, .6); } })[k]();
 }
 // 音楽は、はじめから鳴る。画面をはじめてさわった時に始まり、ほかのアプリに行くと止まる。切ったことは、宿とは別におぼえておく
 let music = true, volume = null; try { music = localStorage.getItem(LS + '.oto') !== '0'; } catch {}
@@ -1040,9 +1104,9 @@ function convertOld(d) {
 }
 // 宿の小さな絵。中身を一度だけ読みこんでかき、すぐ今の宿にもどす
 function innPic(c, d) {
-  const was = muki, keep = { S, GW, GD, past, future, guests, lightN, grid, baseT, bad, wxNow, snowT, wetT }, g = c.getContext('2d'); let ok = true;
+  const was = muki, keep = { S, GW, GD, past, future, guests, lightN, grid, baseT, bad, wxNow, snowT, wetT, bu }, g = c.getContext('2d'); let ok = true;
   try { grid = false; loadInn({ ...d, wx: 'sun', toki: d.toki || 'hiru' }); paintFrame(true); const w = (GW + GD) * Q + 8, h = (GW + GD) * Q / 2 + 60, x = CX - GD * Q - 4, y = CY - 48, k = Math.min(c.width / w, c.height / h); g.fillStyle = { yoru: '#2b3f88', yuu: '#ffc98a', asa: '#ffe6c8' }[S.toki] || '#cdeef8'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true; g.drawImage(small, x, y, w, h, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch { ok = false; }
-  muki = was; setDims(keep.GW, keep.GD); ({ S, past, future, guests, lightN, grid, bad, wxNow, snowT, wetT } = keep); setWx(); setSun(); nav = null; dirty = true; return ok;
+  muki = was; setDims(keep.GW, keep.GD); ({ S, past, future, guests, lightN, grid, bad, wxNow, snowT, wetT, bu } = keep); setWx(); setSun(); nav = null; dirty = true; return ok;
 }
 const pickBtn = (d, f) => { const b = card('', 'pick'), c = document.createElement('canvas'); c.width = 288; c.height = 168; innPic(c, d); b.append(c); b.setAttribute('aria-label', String(d.name || '').slice(0, 14) + 'を開く'); b.onclick = f; return b; };
 function listInns() {
