@@ -77,8 +77,11 @@ const ACT = {
   ocha: [[[4, 11, ['offo', 'offo', '.oo.']]], [[6, 7, ['.offo', '.offo', 'ssoo.']], eyes]],
 };
 ACT.yomus = ACT.yomu; const SIT = new Set(['sit', 'washsit', 'dry', 'yomus', 'tabe', 'kohi', 'macha']), LIE = new Set(['ne', 'nete', 'neyomu', 'fuse']), AO = new Set(['ne', 'nete']), UPACT = { momu: [noArm, [10, 10, ['oo..', 'kkso', 'ooso']]], yomu: [], yomus: [], tabe: [], kohi: [], macha: [], hanami: [], bikkuri: [noArm, [1, 11, ['_o', '_o', '_o']], [10, 4, R1], [-1, 4, R1.map(q => [...q].reverse().join(''))]] };
-// 持ち帰りの店で買った物。食べながら歩く。[ソフトクリーム、まんじゅう、かき氷] の、へっていく絵。extra の 'P' + 種類 + へりぐあい + 口に運ぶ時は1
-const FOOD = [[['..oo..', '.owwo.', 'owwwwo', 'owwwwo', '.oaao.', '.oaao.'], ['.oooo.', 'owwwwo', '.oaao.', '.oaao.'], ['.oooo.', '.oaao.', '.oaao.']], [['.oooo.', 'ogwwgo', 'oggggo', 'oggggo'], ['..ooo.', '.oxxgo', '.oxggo', 'oggggo'], ['...oo.', '..oxgo', '..oggo']], [['..oo..', '.orro.', 'orrrro', 'owwwwo', 'ouuuuo', '.ouuo.'], ['..oo..', '.orro.', 'owwwwo', 'ouuuuo', '.ouuo.'], ['.oooo.', 'orwwro', 'ouuuuo', '.ouuo.']]];
+// 持ち帰りの店で買った物。食べながら歩く。[ソフトクリーム、まんじゅう、かき氷、たい焼き、あま酒、フライドポテト] の、へっていく絵。extra の 'P' + 種類 + へりぐあい + 口に運ぶ時は1
+const FOOD = [[['..oo..', '.owwo.', 'owwwwo', 'owwwwo', '.oaao.', '.oaao.'], ['.oooo.', 'owwwwo', '.oaao.', '.oaao.'], ['.oooo.', '.oaao.', '.oaao.']], [['.oooo.', 'ogwwgo', 'oggggo', 'oggggo'], ['..ooo.', '.oxxgo', '.oxggo', 'oggggo'], ['...oo.', '..oxgo', '..oggo']], [['..oo..', '.orro.', 'orrrro', 'owwwwo', 'ouuuuo', '.ouuo.'], ['..oo..', '.orro.', 'owwwwo', 'ouuuuo', '.ouuo.'], ['.oooo.', 'orwwro', 'ouuuuo', '.ouuo.']],
+  [['..oooo.oo', '.oaaaaoao', 'oaxagaaao', 'oaaagaaao', '.oaaaaoao', '..oooo.oo'], ['.ooo.oo', 'oaaaoao', '.oagaao', '.oagaao', 'oaaaoao', '.ooo.oo'], ['..oo', 'ooao', 'oaao', 'oaao', 'ooao', '..oo']],
+  [['..t...', '...t..', 'oooooo', 'oattao', 'oiiiio', 'ouuuuo', 'otttto', '.oooo.'], ['.t....', 'oooooo', 'oaaaao', 'oiiiio', 'ouuuuo', 'otttto', '.oooo.'], ['oooooo', 'otttto', 'oiiiio', 'ouuuuo', 'otttto', '.oooo.']],
+  [['.o..o.', 'oyooyo', 'oyayyo', 'oyayao', 'otutuo', 'otutuo', '.oooo.'], ['...oo.', '.ooyyo', 'otutuo', 'otutuo', '.oooo.'], ['.oooo.', 'otuyto', 'otutuo', '.oooo.']]];
 const foodAct = ([k, s, b]) => { const f = FOOD[k][s]; return +b ? [noArm, [7, 7 - f.length, [...f, '...sso', '...oko', '..oko.', '..ko..']], eyes] : [noArm, [9, 12 - f.length, [...f, 'ksoo..', 'ko....']]]; };
 // ねころんだ体。粒で作って、上から見た点の絵にする。ne はあおむけで足が手前(せなかを起こしたいす)、nete は平らな所であおむけ、neyomu はうつぶせで頭が手前(本を読む)、fuse はうつぶせで目をとじている。up はその反対
 function lying(pose, up, frame, kid, big) {

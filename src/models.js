@@ -180,11 +180,18 @@ const pour = (v, i, j, k0, k1, w = 2, c = falls(0)) => { for (let k = k0; k < k1
 const pool = (v, i0, j0, w, d, k, c, edge = '#ffffff') => { for (let j = j0; j < j0 + d; j++) for (let i = i0; i < i0 + w; i++) v.set(i, j, k, i === i0 || j === j0 || i === i0 + w - 1 || j === j0 + d - 1 ? edge : WATERS.indexOf(c) === KURO ? kuro(Math.min(i - i0, j - j0, i0 + w - 1 - i, j0 + d - 1 - j) - 1, i, j, Math.min(w, d) / 2) : hash(i >> 2, j >> 1) > .88 && WATERS.indexOf(c) < AWA ? lighter(c, .32) : c, wflag(WATERS.indexOf(c))); };
 const PINK = [['#f58ab4', '#ffb0cf', '#fff0f5'], ['#ef6a9e', '#ff93bd', '#ffd9e8'], ['#ffd3e2', '#fff0f5', '#ffffff']], RED = [['#d9402f', '#f0683c', '#ffa054'], ['#e88a1f', '#fbb23c', '#ffe07a'], ['#5fae4a', '#85c95c', '#c0e67e']], GREEN = [['#2f7d57', '#3f9a65', '#6cc07c'], ['#4f9a3e', '#6db84d', '#9ad867']];
 const CLOTH = ['#e8503a', '#2f6fc4', '#7a4fb0', '#2f9468', '#f0922c'];
+const TAI = ['......dddd........d.', '....ddaaaadd....dad.', '...daaaaaaaad..daaad', '..daaaagaagaad.daad.', '.daaaaaagaagaadaad..', 'dwxaaagaagaagaaaad..', 'dxxaaaagaagaagaaad..', 'daaaaagaagaagadaad..', '.dmaaaaagaagad.daad.', '..daaaaaaaaad..daaad', '...ddaadaadd....dad.', '.....dd.dd.......d..'], TAIRO = { d: '#8f5526', a: '#f2b860', g: '#d08c40', w: '#ffffff', x: '#33263f', m: '#8f5526' };
 // 持ち帰りの店の屋根の、大きなかざり。売り物をえらぶボタンの絵にも使う
 function kazari(v, c, a = 16, z = 37) {
   if (c === 0) { v.cyl(a, 9, z, 2, 8, (i, j, k) => (i + k) % 3 === 0 ? '#c98a3a' : '#f0b860', 4); for (const [k, r] of [[8, 5], [10, 4.4], [12, 3.4], [14, 2.2]]) v.cyl(a, 9, z + k, r, 2, (i, j, e) => e === z + k ? '#efe2cc' : '#fffdf5'); v.box(a, 9, z + 16, 1, 1, 2, '#fffdf5'); }
   else if (c === 1) for (const [q, h] of [[a - 4, 0], [a + 4, 0], [a, 5]]) v.ball(q, 9, z + 5 + h, 4, (x, j, k) => k > z + 6 + h && Math.abs(x - q) < 2 && j > 9 ? '#fff3da' : '#a8683c', 3.2);
-  else { v.cyl(a, 9, z + 1, 2, 2, '#bfe6f5', 3); v.cyl(a, 9, z + 3, 3, 4, '#d6f1fb', 5); v.ball(a, 9, z + 9, 5, (i, j, k) => k > z + 10 ? '#ff6f7a' : k > z + 8 && (i + j) % 3 ? '#ff9aa0' : '#ffffff'); }
+  else if (c === 3) TAI.forEach((q, n) => { for (let x = 0; x < q.length; x++) { const e = TAIRO[q[x]]; if (e) v.box(a - 10 + x, 8, z + 12 - n, 1, 3, 1, (i, j) => j === 10 ? e : '#c98238'); } });   // たい焼き。前から見た絵を、あつみのある板にする
+  else if (c === 4) {                                 // あま酒の湯のみ
+    v.cyl(a, 9, z, 2.6, 1, '#b9c3d6'); v.cyl(a, 9, z + 1, 3.6, 11, (i, j, k) => (i - a) ** 2 + (j - 9) ** 2 < 10 && k > z + 9 ? 0 : k === z + 7 || k === z + 3 ? '#4f6fa6' : k > z + 3 && k < z + 7 && (i * 2 + j * 2 + k) % 5 === 0 ? '#7f9fd0' : '#f7f4ec', 4.4); v.cyl(a, 9, z + 10, 3.4, 1, (i, j) => hash(i, j, 4) > .8 ? '#efe2c4' : '#fffaf0');
+  } else if (c === 5) {                               // フライドポテト。しまもようの紙の入れ物
+    for (let n = 0; n < 7; n++) v.box(a - 6 + n * 2, n % 2 ? 7 : 10, z + 6, 2, 2, 6 + [2, 5, 3, 6, 4, 5, 1][n], (i, j, k) => k > z + 9 + [2, 5, 3, 6, 4, 5, 1][n] ? '#ffe48a' : (i + n) % 2 ? '#f0b83a' : '#ffcf4f');
+    for (let k = 0; k < 9; k++) { const e = 4 + (k >> 2); v.box(a - e, 6, z + k, e * 2 + 1, 7, 1, (i, j) => (i - a + 20) % 4 < 2 ? '#ffffff' : '#4f9fc8'); }
+  } else { v.cyl(a, 9, z + 1, 2, 2, '#bfe6f5', 3); v.cyl(a, 9, z + 3, 3, 4, '#d6f1fb', 5); v.ball(a, 9, z + 9, 5, (i, j, k) => k > z + 10 ? '#ff6f7a' : k > z + 8 && (i + j) % 3 ? '#ff9aa0' : '#ffffff'); }
 }
 const ITEMS = {
   arai: { cat: 'set', name: 'あらい場', w: 3, d: 1, spots: [[7, 12, 5], [23, 12, 5], [39, 12, 5]], use: 1, say: ['ごしごし', 'さっぱり！', 'シャンプー！'], make(v, c) {
@@ -248,9 +255,9 @@ const ITEMS = {
       const d = '#6d4230', i0 = f === 1 ? 16 : 10; if (f === 1) v.box(10, 26, 2, 12, 1, 17, (i, j, k) => k > 15 ? '#4f6fa6' : i % 4 === 1 ? '#5f7fb8' : '#4f6fa6');   // あいている時も、のれんで中は見えない
       v.box(i0, 27, 1, f === 1 ? 7 : 12, 1, 18, (i, j, k) => i === i0 || i === i0 + (f === 1 ? 6 : 11) || k === 1 || k === 18 || k === 9 ? d : i % 3 === 0 ? '#b9804f' : '#d9a566'); if (f !== 1) v.box(18, 28, 10, 3, 1, 2, f ? '#e0453a' : '#4fae6d');
     } } },
-  // 持ち帰りの店: 2マスの小さなまど口。c は売り物(0 ソフトクリーム、1 まんじゅう、2 かき氷)。t は、かべによせる側 [うしろ, 左, 右]
-  mochi: { cat: 'set', name: '持ち帰りの店', w: 2, d: 1, n: 2, face: 2, osu: 1, yu: 1, mood: 'food', say: ['どれにしようかな', 'おいしそう！'], cols: 3, hito: [15, 4], lamp: [[16, 15, 50, 1]], make(v, c, t = [0, 0, 0]) {
-      const d = '#6d4230', a = t[1] ? -5 : 0, b = t[2] ? 37 : 32, W = b - a, z = t[0] ? -5 : 0, N = ['#4f8fb8', '#a8443a', '#3f6fc0'][c];
+  // 持ち帰りの店: 2マスの小さなまど口。c は売り物(0 ソフトクリーム、1 まんじゅう、2 かき氷、3 たい焼き、4 あま酒、5 フライドポテト)。t は、かべによせる側 [うしろ, 左, 右]
+  mochi: { cat: 'set', name: '持ち帰りの店', w: 2, d: 1, n: 2, face: 2, osu: 1, yu: 1, mood: 'food', say: ['どれにしようかな', 'おいしそう！'], cols: 6, hito: [15, 4], lamp: [[16, 15, 50, 1]], make(v, c, t = [0, 0, 0]) {
+      const d = '#6d4230', a = t[1] ? -5 : 0, b = t[2] ? 37 : 32, W = b - a, z = t[0] ? -5 : 0, N = ['#4f8fb8', '#a8443a', '#3f6fc0', '#d9772e', '#3f8f68', '#e0a52c'][c];
       v.box(a, z, 0, W, 2 - z, 35, (i, j, k) => i === a || i === b - 1 || k === 12 ? d : j === z && (i - 16) ** 2 + (k - 23) ** 2 < 26 ? ((i - 16) ** 2 + (k - 23) ** 2 < 8 ? '#ffffff' : N) : k < 12 ? (i % 4 === 0 ? '#93613c' : '#a8724a') : '#f6e8c8'); v.box(a, 2, 0, 2, 11, 12, '#93613c'); v.box(b - 2, 2, 0, 2, 11, 12, '#93613c');
       v.box(a, 8, 0, W, 6, 12, (i, j, k) => j < 13 ? '#93613c' : k < 2 || k > 10 || i === a || i === b - 1 ? d : (i - a) % 5 === 0 ? '#93613c' : '#b9804f'); v.box(a, 7, 12, W, 9, 1, (i, j) => j === 15 ? '#c98a50' : '#e2b478'); for (const i of [a, b - 2]) v.box(i, 12, 12, 2, 2, 23, d);
       for (const i of [5, 14, 22]) v.box(i, 2, 24, 6, 1, 7, (x, j, k) => k === 30 || k === 24 ? '#c9a56a' : (x + k * 2 + i) % 5 === 0 ? '#e8503a' : '#fffdf5');   // 品書き
@@ -260,12 +267,21 @@ const ITEMS = {
         v.box(3, 7, 13, 6, 5, 10, (i, j, k) => k > 20 ? '#ffffff' : j === 11 && k < 16 ? '#5a5468' : '#d8e2ec'); v.box(5, 12, 17, 2, 1, 2, '#8a93a8'); v.box(20, 8, 13, 9, 5, 2, '#a86a40'); for (const i of [21, 24, 27]) { v.cyl(i, 10, 14, .8, 4, '#f0b860', 1.6); }
       } else if (c === 1) {                           // せいろと、まんじゅう
         for (const e of [0, 1]) v.cyl(6, 9, 13 + e * 4, 4, 4, (i, j, k) => (k - 13) % 4 === 3 ? '#b98a4a' : (i + j) % 3 === 0 ? '#d0a058' : '#e6c080'); v.box(18, 8, 13, 11, 6, 1, '#a86a40'); for (const i of [20, 24, 27]) for (const j of [9, 12]) v.ball(i, j, 15, 1.5, '#a8683c');
+      } else if (c === 3) {                           // 鉄の焼き台と、ならべた たい焼き
+        v.box(3, 7, 13, 11, 6, 3, (i, j, k) => k < 15 ? '#4a5060' : (i - 3) % 6 === 5 || j === 7 || j === 12 ? '#5f6678' : '#383d4c'); for (const i of [4, 10]) v.box(i, 8, 16, 4, 4, 1, (x, j) => x === i + 3 && (j === 9 || j === 10) ? '#c4803a' : x === i && j === 9 ? '#4a2f3a' : '#e6a650'); v.box(17, 8, 13, 13, 6, 1, '#a86a40'); for (const i of [18, 22, 26]) { v.box(i, 9, 14, 3, 3, 4, (x, j, k) => (x + k) % 3 === 0 ? '#c4803a' : '#e6a650'); v.box(i, 9, 18, 1, 3, 1, '#a8642c'); v.box(i + 2, 9, 18, 1, 3, 1, '#a8642c'); }
+      } else if (c === 4) {                           // 大きなかまと、湯のみ
+        v.cyl(8, 9, 13, 4, 2, '#7a4a30'); v.cyl(8, 9, 15, 5, 5, (i, j, k) => k === 17 ? '#7c8298' : '#565d72'); v.cyl(8, 9, 20, 5.4, 1, '#8a90a4'); v.cyl(8, 9, 21, 4, 1, (i, j) => hash(i, j, 4) > .8 ? '#e9dcc0' : '#fffaf0'); v.box(18, 8, 13, 12, 6, 1, '#a86a40'); for (const [i, q] of [[20, '#f7f4ec'], [24, '#dfe8f7'], [28, '#f7f4ec']]) { v.cyl(i, 11, 14, 1.5, 4, (x, j, k) => k === 16 ? '#4f6fa6' : q); v.cyl(i, 11, 18, 1, 1, '#fffaf0'); }
+      } else if (c === 5) {                           // 油のなべと、紙の入れ物
+        v.box(3, 7, 13, 12, 6, 6, (i, j, k) => k === 18 ? '#eef2f7' : k === 15 ? '#aeb8ca' : '#ccd5e2'); v.box(4, 8, 18, 10, 4, 1, '#f2c04a'); v.box(18, 8, 13, 12, 6, 1, '#a86a40'); for (const i of [18, 22, 26]) { v.box(i, 10, 14, 3, 3, 4, x => x === i + 1 ? '#4f9fc8' : '#ffffff'); for (const [x, j, h] of [[0, 10, 3], [1, 11, 4], [2, 10, 2], [0, 12, 2], [2, 12, 3]]) v.box(i + x, j, 18, 1, 1, h, x % 2 ? '#ffe48a' : '#f5bf42'); }
       } else {                                        // かき氷のきかいと、シロップ
         v.box(3, 7, 13, 7, 6, 2, '#2f7f78'); v.box(4, 7, 15, 1, 5, 9, '#2f7f78'); v.box(4, 7, 22, 6, 5, 2, '#3f968e'); v.box(6, 8, 18, 4, 4, 4, '#d6f1fb'); v.cyl(8, 10, 15, 1.6, 1, '#ffffff'); [['#e8503a', 19], ['#58ad4c', 23], ['#ffcf33', 27]].forEach(([q, i]) => { v.cyl(i, 10, 13, 1.4, 5, q); v.box(i, 10, 18, 1, 1, 2, '#ffffff'); });
       }
     }, move: { n: 4, rate: 3, make(v, c, f) {
       if (c === 0) { v.box(6, 12, 15, 1, 1, 2 + (f & 1), '#fffdf5'); v.box(5 + (f >> 1), 13, 19, 1, 1, 3, '#e8503a'); }           // きかいから、クリームが出る
       else if (c === 1) v.cyl(6, 9, 21 + (f === 1 ? 1 : 0), 4, 1, '#c99a55');                                                      // ふたが、ことこと動く
+      else if (c === 3) { if (f < 2) v.box(3, 7, 17, 5, 6, 1, '#5f6678'); else if (f === 2) v.box(3, 6, 17, 5, 1, 6, '#5f6678'); }   // 型のふたが、あいたりしまったり
+      else if (c === 4) { const [i, j] = [[2, 0], [0, 2], [-2, 0], [0, -2]][f]; v.box(8 + i, 9 + j, 21, 1, 1, 7, '#b9804f'); v.box(8 + i, 9 + j, 28, 1, 1, 1, '#e2b478'); }   // おたまで、ゆっくりまぜる
+      else if (c === 5) { for (let n = 0; n < 6; n++) v.box(5 + (n * 3 + f * 2) % 8, 8 + (n + f) % 4, 19, 1, 1, 1, n % 2 ? '#fff3c0' : '#ffe48a'); v.box(5, 9, 20 + (f === 2 ? 1 : 0), 5, 2, 1, '#8a93a8'); v.box(5, 9, 21 + (f === 2 ? 1 : 0), 5, 2, 1, i => i % 2 ? '#f5bf42' : '#ffe48a'); v.box(7, 11, 20 + (f === 2 ? 1 : 0), 1, 5, 1, '#3b3f50'); }   // あわと、あみ
       else { const [i, k] = [[0, 3], [3, 0], [0, -3], [-3, 0]][f]; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const e = x * x + y * y; if (e < 12 && (e > 6 || !x || !y)) v.set(8 + x, 13, 21 + y, '#4a5876'); } v.box(8 + i, 14, 21 + k, 1, 2, 1, '#e8503a'); }   // 手回しの輪
     } } },
   fan: { cat: 'set', name: 'せんぷうき', w: 1, d: 1, n: 1, face: 1, use: 1, pose: 'nobi', yu: 1, mood: 'shine', say: ['あ〜〜〜〜', 'すずしい〜'], cols: 1, make(v) {
