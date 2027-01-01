@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<title>はこにわ温泉宿 ためし d776f21fd165</title><meta name="robots" content="noindex">
-<meta name="description" content="ドット絵の箱庭に、湯ぶねや建物、木を置いて、自分の温泉宿を作るゲーム">
+<title>湯の宿びより ためし 6f11cf1c35fb</title><meta name="robots" content="noindex">
+<meta name="description" content="ドット絵の庭に、湯ぶねや建物、木を置いて、自分の温泉宿を作るゲーム">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="はこにわ温泉宿">
+<meta name="apple-mobile-web-app-title" content="湯の宿びより">
 <style>
 @font-face{font-family:"DotGothic16";src:url(../fonts/DotGothic16-Regular.woff2) format("woff2");font-display:swap}
 :root,:root[data-theme]{color-scheme:light;--ink:#33263f;--ai:#2f5c9e;--red:#cf3f1d;--sun:#ffe37a;--paper:#fbf6e9;--line:#d9c7a8}
@@ -73,7 +73,7 @@ canvas{image-rendering:pixelated;display:block;flex:none}
 .step b{font-weight:400;font-size:26px;width:44px;text-align:center}
 @keyframes oku{50%{background:#ff7a2f}}.b.oku{animation:oku 1.2s ease-in-out infinite}.b.dim:not(.oku){opacity:.5}.tsuzu{display:flex;align-items:center;gap:10px;height:62px;padding:0 14px;border:3px dotted var(--line);border-radius:6px;white-space:nowrap}.tsuzu canvas{width:68px;height:44px}.tsuzu b{font-weight:400;font-size:18px}.b.oku.dim{background:#8e93a3;animation:none}@keyframes hint{50%{background:var(--sun)}}.hint{animation:hint 1.1s ease-in-out 3}
 #wx,#wx2,#night,#night2{position:relative}.mk{position:absolute;right:1px;bottom:1px}
-#bgm[aria-pressed]{background:#fff}.ph:not(.yoko) .grid .close{width:100%;height:52px}body:not(.ph) #wxpop{width:496px}body:not(.ph) #tokipop{width:354px}.pop{position:fixed;right:10px;top:74px;height:86px;padding:8px;display:flex;gap:4px;background:var(--paper);box-shadow:0 0 0 3px var(--ink)}.pop .b{width:61px;height:66px;gap:4px;padding:0}.pop i{height:34px;display:flex;align-items:center}.pop .b span{font-size:13px}.watch .pop{top:auto;bottom:80px}
+#bgm[aria-pressed]{background:#fff}.ph:not(.yoko) .grid .close{width:100%;height:52px}body:not(.ph) .grid .close{width:398px;height:56px}body:not(.ph) #wxpop{width:496px}body:not(.ph) #tokipop{width:354px}.pop{position:fixed;right:10px;top:74px;height:86px;padding:8px;display:flex;gap:4px;background:var(--paper);box-shadow:0 0 0 3px var(--ink)}.pop .b{width:61px;height:66px;gap:4px;padding:0}.pop i{height:34px;display:flex;align-items:center}.pop .b span{font-size:13px}.watch .pop{top:auto;bottom:80px}
 .watch #ui{display:none}
 #back{width:372px;justify-content:flex-end;position:fixed;right:12px;bottom:12px;display:none;gap:6px}.watch #back{display:flex}
 #back .b{width:62px;height:58px;gap:0;padding:0}#back .red{width:92px}
@@ -168,7 +168,7 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 #daiMenu{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(820px,100%)}
 #daiMenu .b{width:128px;height:96px;gap:8px;margin:0;box-shadow:0 0 0 3px var(--ink),inset 0 -5px rgba(51,38,63,.14)}#daiMenu .b span{font-size:17px;height:20px;line-height:20px}
 #daiMenu #tsuzuki{width:240px;gap:4px}#daiMenu #tsuzuki span{font-size:27px;height:32px;line-height:32px}#daiNa{font-size:15px;line-height:18px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#daiBook .na3{display:flex;align-items:center;gap:6px}#daiBook b{font-weight:400;font-size:15px}
+#daiOto[aria-pressed]{background:#fff}#daiBook .na3{font-style:normal;display:flex;align-items:center;gap:6px}#daiBook b{font-weight:400;font-size:15px}
 #ataraL{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}#ataraL .pick{width:min(264px,46%);height:auto;padding:8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:18px}#ataraL canvas{width:100%;height:auto}#ataraL *{pointer-events:none}#atara h2{display:flex;justify-content:space-between;align-items:center}
 @media(max-width:760px){#daiMenu{width:min(460px,100%)}#daiMenu #tsuzuki{width:100%}#daiMenu .b{width:calc((100% - 24px) / 4)}.hajimete .b{width:calc((100% - 16px) / 3)!important}}
 .ph #dai{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}.ph #daiMenu .b{height:74px;gap:4px}.ph #daiMenu .b span{font-size:14px;letter-spacing:-.5px}.ph #daiMenu #tsuzuki{height:72px}.ph #daiMenu #tsuzuki span{font-size:25px;letter-spacing:0}
@@ -1587,18 +1587,20 @@ function playBar(q, n, t0, night) {
 function moodOf(q, night, now) { if (Math.abs(night - q.night) < .02) return; const first = q.night < 0; q.night = night; for (const [g, v] of [[q.koto, .8 - night * .3], [q.bass, .8 - night * .2], [q.pad, 1 - night * .25]]) g.gain.setTargetAtTime(v, now, first ? 1.5 : 1.2); }
 // ---- はじめの画面 ----
 // 開いた時は、いつもここから始まる。うしろは、今の宿を昼の晴れの庭として、そのまま動かして見せる。題名は、木の板とのれんの絵。名前は namae.json の1か所だけで決める
-const DAI = {"name":"はこにわ温泉宿","ue":"はこにわ","shita":"温泉宿"}; let daimei = false, daiK = 1, daiAt = [0, 0];
-// 題名の絵。16の点の文字を、上の段はそのまま、下の段は2倍にして、のれんにかく
-function daiPic(c) {
-  const ji = (t, k) => { const n = [...t].length * 16, e = document.createElement('canvas'); e.width = n; e.height = 18; const g = e.getContext('2d', { willReadFrequently: true }); g.font = '16px "DotGothic16", monospace'; g.textBaseline = 'top'; g.fillText(t, 0, 1); const d = g.getImageData(0, 0, n, 18).data; return (put, x, y, col) => { for (let j = 0; j < 18; j++) for (let i = 0; i < n; i++) if (d[(j * n + i) * 4 + 3] > 110) put(x + i * k, y + j * k, k, k, col); }; };
-  const a = [...DAI.ue].length, b = [...DAI.shita].length, w1 = a * 16 + 18, w2 = b * 36 + 18, w = Math.max(w1, w2) + 4, h = 78, X = w >> 1, g = (c.width = w, c.height = h, c.getContext('2d')), put = (x, y, p, q, col) => { g.fillStyle = col; g.fillRect(x, y, p, q); }, K = '#3b2447'; g.clearRect(0, 0, w, h);
-  const p = X - (w2 >> 1); put(p, 27, w2, 7, K); put(p + 1, 28, w2 - 2, 5, '#8a5638'); put(p + 1, 28, w2 - 2, 2, '#b97a45'); for (const x of [p - 2, p + w2 - 2]) { put(x, 25, 4, 11, K); put(x + 1, 26, 2, 9, '#ffd24a'); }   // のれんのぼう
-  [...DAI.shita].forEach((t, i) => { const x = p + 9 + i * 36, n = i % 2; put(x, 33, 36, 42, K); put(x + 2, 77 - 3, 32, 3, K); put(x + 1, 33, 34, 41, n ? '#e8503a' : '#d9402f'); put(x + 1, 33, 34, 3, '#a92c1f'); put(x + 3, 74, 30, 2, n ? '#e8503a' : '#d9402f'); put(x + 31, 36, 4, 38, n ? '#d9402f' : '#c93a2a'); ji(t, 2)(put, x + 2, 38, '#ffffff'); });
-  const q = X - (w1 >> 1); put(q, 1, w1, 25, K); put(q - 1, 3, w1 + 2, 21, K); for (let j = 0; j < 23; j++) put(q + 1, 2 + j, w1 - 2, 1, j < 2 ? '#ffe9bd' : j > 20 ? '#d99a5c' : j % 7 === 5 ? '#eec283' : '#f5cf92'); for (const x of [q + 3, q + w1 - 5]) put(x, 12, 2, 2, '#8a5638'); ji(DAI.ue, 1)(put, q + 9, 5, K);
+const DAI = {"name":"湯の宿びより","ue":"湯の宿","shita":"びより"}; let daimei = false, daiK = 1, daiAt = [0, 0];
+// 題名の絵。16の点の文字を2倍にして、のれんと、下につるした木の板に書く。yokoP の時は、のれんと板を横にならべる
+function daiPic(c, yokoP) {
+  const ji = t => { const e = document.createElement('canvas'); e.width = 18; e.height = 18; const g = e.getContext('2d', { willReadFrequently: true }); g.font = '16px "DotGothic16", monospace'; g.textBaseline = 'top'; g.fillText(t, 1, 1); const d = g.getImageData(0, 0, 18, 18).data; let a = 18, b = 0, l = [], top = 18, low = 0; for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) if (d[(y * 18 + x) * 4 + 3] > 110) { l.push([x, y]); a = Math.min(a, x); b = Math.max(b, x); top = Math.min(top, y); low = Math.max(low, y); } return (x, y, col, f = 2) => { for (const [i, j] of l) put(Math.round(x - (a + b + 1)) + i * 2, Math.round(y - (top + low + 1)) + j * 2, f, 2, col); }; };   // 字のまん中を x、y に合わせる
+  const A = [...DAI.ue], B = [...DAI.shita], w1 = A.length * 38 + 20, w2 = B.length * 33 + 21, w = yokoP ? w1 + w2 + 5 : Math.max(w1, w2) + 2, h = yokoP ? 56 : 94, g = (c.width = w, c.height = h, c.getContext('2d')), K = '#3b2447'; function put(x, y, p, q, col) { g.fillStyle = col; g.fillRect(x, y, p, q); } g.clearRect(0, 0, w, h);
+  const p = yokoP ? 1 : (w - w1) >> 1, q = yokoP ? w1 + 4 : (w - w2) >> 1, y = yokoP ? 11 : 52;
+  for (const x of yokoP ? [] : [q + 14, q + w2 - 17]) { put(x, 44, 3, 10, K); put(x + 1, 44, 1, 10, '#c98a3a'); }   // 板をつるすひも
+  put(p, 3, w1, 7, K); put(p + 1, 4, w1 - 2, 5, '#8a5638'); put(p + 1, 4, w1 - 2, 2, '#b97a45'); for (const x of [p - 1, p + w1 - 3]) { put(x, 1, 4, 11, K); put(x + 1, 2, 2, 9, '#ffd24a'); }   // のれんのぼう
+  A.forEach((t, i) => { const x = p + 10 + i * 38, n = i % 2; put(x, 9, 38, 39, K); put(x + 2, 48, 34, 2, K); put(x + 1, 9, 36, 38, n ? '#e8503a' : '#d9402f'); put(x + 1, 9, 36, 3, '#a92c1f'); put(x + 3, 47, 32, 2, n ? '#e8503a' : '#d9402f'); put(x + 33, 12, 4, 35, n ? '#d9402f' : '#c93a2a'); ji(t)(x + 19, 30, '#ffffff'); });
+  put(q, y, w2, 39, K); put(q - 1, y + 2, w2 + 2, 35, K); for (let j = 0; j < 37; j++) put(q + 1, y + 1 + j, w2 - 2, 1, j < 2 ? '#ffe9bd' : j > 33 ? '#d99a5c' : j % 9 === 7 ? '#eec283' : '#f5cf92'); for (const x of [q + 4, q + w2 - 6]) put(x, y + 18, 2, 2, '#8a5638'); B.forEach((t, i) => ji(t)(q + 10 + 17 + i * 33, y + 19, K, 3));
 }
 // 庭と題名を、画面の大きさに合わせる。横の小さい画面では、右にボタン、左に庭
 function daiFit() {
-  const box = e => $(e).getBoundingClientRect(), c = $('daiLogo'), yokoP = yoko; if (!c.width) return; const k = Math.max(1, Math.floor(Math.min((yokoP ? W * .46 : W * .92) / c.width, (yokoP ? H * .42 : Math.min(H * .27, 312)) / c.height) * 2) / 2); c.style.width = c.width * k + 'px'; c.style.height = c.height * k + 'px';
+  const box = e => $(e).getBoundingClientRect(), c = $('daiLogo'), yokoP = yoko, naga = W > H; daiPic(c, naga); const k = Math.max(1, Math.floor(Math.min((yokoP ? W - 290 : naga ? W * .62 : W * .92) / c.width, (yokoP ? H * .3 : naga ? H * .2 : Math.min(H * .3, 312)) / c.height) * 2) / 2); c.style.width = c.width * k + 'px'; c.style.height = c.height * k + 'px';
   const m = box('daiMenu'), l = box('daiLogo'), x1 = yokoP ? m.left || W : W, t = (l.bottom || 0) - (yokoP ? 26 : 0), b = yokoP ? H : m.top || H, aw = (GW + GD) * Q + 16, ah = (GW + GD) * Q / 2 + 30, z = Math.min(x1 * (yokoP ? 1.06 : 1) / aw, (b - t) * 1.04 / ah);
   view.k = daiK = Math.max(.34, z >= 1 ? Math.floor(z * dpr) / dpr : z); view.x = x1 / 2 - (CX + (GW - GD) * Q / 2) * view.k; view.y = t + (b - t - (ah - 30) * view.k) / 2 - (CY - 8) * view.k; daiAt = [view.x, view.y]; moved = false;
 }
@@ -1610,7 +1612,7 @@ function daiSora() { lightN = [...sunNow()]; setWx(true); setSun(); dirty = true
 function daiOpen() { daimei = true; garden = false; tool = sel = draft = null; pop = ''; document.body.classList.add('daimei'); $('dai').hidden = false; daiSora(); refresh(); daiMark(); daiFit(); }
 function hajime() { if (!daimei) return; daimei = false; document.body.classList.remove('daimei'); $('dai').hidden = true; daiSora(); tokiShown = wxShown = ''; refresh(); resize(); fit(); }
 function daiInit() {
-  daiPic($('daiLogo')); $('daiLogo').setAttribute('aria-label', DAI.name); try { document.fonts.load('16px "DotGothic16"', DAI.name).then(() => { daiPic($('daiLogo')); if (daimei) daiFit(); }, () => {}); } catch {}
+  $('daiLogo').setAttribute('aria-label', DAI.name); try { document.fonts.load('16px "DotGothic16"', DAI.name).then(() => { if (daimei) daiFit(); }, () => {}); } catch {}
   $('tsuzuki').onclick = () => { beep('pon'); hajime(); }; $('erabu').onclick = () => { beep('tick'); $('house').onclick(); }; $('daiBook').onclick = () => $('bookB').onclick(); $('daiOto').onclick = () => $('bgm').onclick();
   $('atarashi').onclick = () => { beep('tick'); const l = $('ataraL'); l.textContent = ''; for (const [n, d] of [['何もない庭から', { name: '新しい宿', wx: 'auto' }], ['見本から', { ...sample(), name: '見本の宿' }]]) { const b = pickBtn(d, () => { $('atara').close(); go(null, d); }), s = document.createElement('span'); s.textContent = n; b.append(s); b.setAttribute('aria-label', n); l.append(b); } $('atara').showModal(); };
   $('kaeru').onclick = () => { $('menu').close(); watch = false; daiOpen(); }; for (const id of ['inns', 'rename', 'book', 'moveBox']) $(id).addEventListener('close', () => { if (daimei) daiMark(); });
@@ -2964,7 +2966,7 @@ function photo() {
 $('camera').onclick = $('camera2').onclick = () => { beep('hi'); photo(); };
 const canShare = () => { try { return !!navigator.canShare?.({ files: [new File([new Blob(['a'])], 'a.png', { type: 'image/png' })] }); } catch { return false; } };
 $('savePhoto').hidden = !canShare();
-$('savePhoto').onclick = () => { if (photoBlob) navigator.share({ files: [new File([photoBlob], 'onsen-yado.png', { type: 'image/png' })] }).catch(() => {}); };
+$('savePhoto').onclick = () => { if (photoBlob) navigator.share({ files: [new File([photoBlob], `${S.name}の写真.png`, { type: 'image/png' })] }).catch(() => {}); };
 
 // ---- 宿のひっこし: 全部の宿を文字のコードにして、別の機器やアプリへうつす。ファイルにすれば、もしものときの控えになる ----
 const b64 = u => { let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(t); }, unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -2987,7 +2989,7 @@ const addInns = t => unpackInns(t).then(l => {
   add.forEach((d, i) => { const id = newId() + i; first = first || id; store.inns[id] = { ...d, dirty: true }; }); saveLocal(); push(); if (first) { go(first); $('moveBox').close(); toast(`${add.length}つの宿を読みこみました`); beep('hi'); } else moveSay('この宿は、もう全部あります');
 }).catch(() => { moveSay('読めませんでした。今ある宿は、そのままです'); beep('no'); });
 $('moveIn').onclick = () => addInns($('code').value);
-const saveFile = () => new File([moveCode], `onsen-yado-${new Date().toISOString().slice(0, 10)}.txt`, { type: 'text/plain' });
+const saveFile = () => new File([moveCode], `${DAI.name}-${new Date().toISOString().slice(0, 10)}.txt`, { type: 'text/plain' });
 $('fileOut').onclick = () => {
   const f = saveFile(), good = () => { moveSay('ファイルにほぞんしました'); beep('hi'); }, no = e => { if (e?.name !== 'AbortError' && e?.code !== 'declined') moveSay('ほぞんできません。コードをコピーして、メモにはりつけよう'); };
   if (downloads) return downloads.save({ filename: f.name, data: f }).then(good, no); let can = false; try { can = !!navigator.canShare?.({ files: [f] }); } catch {} if (can) return navigator.share({ files: [f] }).then(good, no);
