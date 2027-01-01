@@ -1,4 +1,4 @@
-// はこにわ温泉宿: 遊びの部分
+// 遊びの部分
 const $ = id => document.getElementById(id), LS = 'onsen-yado.v2';
 let GW = 16, GD = 16;                              // 庭の大きさ(マス)
 const GMIN = 8, GMAX = 36, RMAX = 24;   // 庭とおふろ場の、いちばん大きい広さ
@@ -62,11 +62,11 @@ let wxNow = 'sun', autoWx = 'sun', autoT = 0, snowT = 0, snowL = 0, wetT = 0, we
 const snowy = () => wxNow === 'snow' || wxNow === 'blizz', rainy = () => wxNow === 'rain' || wxNow === 'thunder', storm = () => wxNow === 'thunder' || wxNow === 'blizz';
 const NEXT = { sun: ['cloud', 'cloud', 'rain'], cloud: ['sun', 'sun', 'rain', 'snow'], rain: ['cloud', 'sun', 'thunder'], thunder: ['rain', 'cloud'], snow: ['cloud', 'sun', 'blizz'], blizz: ['snow'] };
 function setWx(now) {
-  const w = S.wx === 'auto' ? autoWx : S.wx; if (w !== wxNow) { wxNow = w; dirty = true; boltT = 5; bolt = null; if (storm()) for (const g of guests) { if (g.at) { if (!dry(g.at)) g.wait = Math.min(g.wait, g.t + Math.random() * 2.5); } else if (!g.bye && g.goal && !dry(g.goal) && inside(Math.floor(g.x), Math.floor(g.y))) { g.goal = null; g.path.length = Math.min(1, g.path.length); } if (Math.random() < .5) mood(g, w === 'thunder' ? 'bolt' : 'flake'); } }
+  const w = daimei ? 'sun' : S.wx === 'auto' ? autoWx : S.wx; if (w !== wxNow) { wxNow = w; dirty = true; boltT = 5; bolt = null; if (storm()) for (const g of guests) { if (g.at) { if (!dry(g.at)) g.wait = Math.min(g.wait, g.t + Math.random() * 2.5); } else if (!g.bye && g.goal && !dry(g.goal) && inside(Math.floor(g.x), Math.floor(g.y))) { g.goal = null; g.path.length = Math.min(1, g.path.length); } if (Math.random() < .5) mood(g, w === 'thunder' ? 'bolt' : 'flake'); } }
   if (now) { snowT = snowy() ? 1 : 0; wetT = rainy() ? 1 : 0; } const a = Math.round(snowT * 3), b = Math.round(wetT); if (a !== snowL || b !== wetL) { snowL = a; wetL = b; dirty = true; }
 }
 function stepWx(dt) {
-  if (S.wx === 'auto' && (autoT -= dt) < 0) { autoWx = pick(NEXT[autoWx]); autoT = (autoWx === 'sun' ? 90 : storm() ? 30 : 45) + Math.random() * 35; setWx(); refresh(); }
+  if (S.wx === 'auto' && !daimei && (autoT -= dt) < 0) { autoWx = pick(NEXT[autoWx]); autoT = (autoWx === 'sun' ? 90 : storm() ? 30 : 45) + Math.random() * 35; setWx(); refresh(); }
   snowT = Math.max(0, Math.min(1, snowT + (snowy() ? dt / 5 : -dt / 3))); wetT = Math.max(0, Math.min(1, wetT + (rainy() ? dt / 3 : -dt / 5))); setWx();
   if (wxNow === 'thunder' && (boltT -= dt) < 0) { boltT = 13 + Math.random() * 12; bolt = { t: clock, x: .12 + Math.random() * .76, s: Math.random() * 99 | 0 }; beep('don'); }   // 遠くの空に、たまに細く光るだけ。画面はぴかっとさせない
 }
@@ -74,10 +74,10 @@ function stepWx(dt) {
 const TOKI = [['asa', '朝', 'asa'], ['hiru', '昼', 'day'], ['yuu', '夕方', 'yuu'], ['yoru', '夜', 'nite'], ['auto', 'おまかせ', 'dice']], DAY = 330, SOLO = { asa: [0, 0, 1], hiru: [0, 0, 0], yuu: [0, 1, 0], yoru: [1, 0, 0] }, BEGIN = { asa: 8, hiru: 90, yuu: 218, yoru: 268 };
 let hour = BEGIN.hiru, lightN = [0, 0, 0], nightT = 0, eveT = 0, asaT = 0, lightKey = 0;   // 夜、夕やけ、朝やけの強さ
 const tokiOf = d => TOKI.some(q => q[0] === d.toki) ? d.toki : 'auto', soft = (a, b) => { const x = Math.max(0, Math.min(1, (hour - a) / (b - a))); return x * x * (3 - 2 * x); };
-const sunNow = () => S.toki !== 'auto' ? SOLO[S.toki] : [soft(240, 265) - soft(303, 328), soft(190, 215) - soft(235, 262), 1 - soft(30, 50) + soft(305, 330)];
+const sunNow = () => daimei ? SOLO.hiru : S.toki !== 'auto' ? SOLO[S.toki] : [soft(240, 265) - soft(303, 328), soft(190, 215) - soft(235, 262), 1 - soft(30, 50) + soft(305, 330)];
 const tokiNow = () => S.toki !== 'auto' ? S.toki : hour < 42 || hour >= 317 ? 'asa' : hour < 202 ? 'hiru' : hour < 253 ? 'yuu' : 'yoru';
 function stepSun(dt) {                              // 指で動かしている間は、時間を止める
-  if (S.toki === 'auto' && !ptr.size) { const was = tokiNow(); hour = (hour + dt) % DAY; if (tokiNow() !== was) tokiMark(); }
+  if (S.toki === 'auto' && !ptr.size && !daimei) { const was = tokiNow(); hour = (hour + dt) % DAY; if (tokiNow() !== was) tokiMark(); }
   const to = sunNow(); for (let i = 0; i < 3; i++) lightN[i] += Math.max(-dt * 1.8, Math.min(dt * 1.8, to[i] - lightN[i])); setSun();
 }
 function setSun() { const w = { sun: 1, cloud: .5, snow: .4 }[wxNow] || .25, q = v => Math.round(v * 40) / 40; nightT = q(lightN[0]); eveT = q(lightN[1] * w); asaT = q(lightN[2] * w); lightKey = nightT * 1e4 + eveT * 100 + asaT; }
@@ -355,7 +355,7 @@ function step(dt) {
     if (lack < -1) { const q = guests.find(q => q.left > 0 && !isTk(q)); if (q) { q.left = 0; q.rush = true; } }                 // 物がへったら、近くの人から帰る
     const gate = getNav().gate; if (lack > 0 && gate) { const t = gate.a + (Math.random() * (gate.b - gate.a) | 0), e = gateCell(gate.s, t), out = outside(e, gate.s), who = newcomer(); guests.push({ x: out[0][0] + .5, y: out[0][1] + .5, ox: rnd(-.24, .24), oy: rnd(-.24, .24), home: e, side: gate.s, dest: -1, ...who, st: 'walk', path: [...out.slice(1), e], wait: rnd(.1, .6), step: 0, dir: 1, up: true, look: Math.random() * 97, left: 2 + (Math.random() * 3 | 0) }); }
   }
-  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone); stepAtta(); stepBu(dt); stepIj(dt); stepEnkai(dt); stepHana(dt);
+  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone); if (!daimei) { stepAtta(); stepBu(dt); stepIj(dt); stepEnkai(dt); } stepHana(dt);
 }
 
 // ---- 戦国武将がたまに来る ----
@@ -416,7 +416,7 @@ function stepBu(dt) {
 }
 // 知らせ: 家紋、名前、★。おすと、その人の所へ画面が動く
 function showKita(b) { const e = $('kita'); monPic(e.querySelector('canvas'), b.mon, '#fff', b.yu[0]); e.querySelector('ruby').innerHTML = `${b.na}<rt>${b.yomi}</rt>`; e.querySelector('i').textContent = '★'.repeat(b.star || 0); e.querySelector('s').textContent = ' が来た！'; e.setAttribute('aria-label', `${b.yomi} が来た。見に行く`); e.hidden = garden; }
-$('kita').onclick = () => { const g = guests.includes(bu.dare) ? bu.dare : buNow() || ijNow(); beep('hi'); bu.kita = 0; $('kita').hidden = true; if (enkai) { enMiru(); return; } if (g) { if (view.k < 1.6) zoom(2); pan = { g, t: 0 }; if (!g.uma) mood(g, 'shine'); } };
+$('kita').onclick = () => { hajime(); const g = guests.includes(bu.dare) ? bu.dare : buNow() || ijNow(); beep('hi'); bu.kita = 0; $('kita').hidden = true; if (enkai) { enMiru(); return; } if (g) { if (view.k < 1.6) zoom(2); pan = { g, t: 0 }; if (!g.uma) mood(g, 'shine'); } };
 
 // ---- 庭ぜんたいを1まいの小さなドット絵に ----
 const CY = 96, small = document.createElement('canvas'), sg = small.getContext('2d');
@@ -512,7 +512,7 @@ function compose() {
     let ce = (j >> 4) * GW + (i >> 4), soto = ''; if (wallAt[ce]) { const x = i >> 4, y = j >> 4, sx = i & 8 ? 1 : -1, sy = j & 8 ? 1 : -1, l = [[x + sx, y], [x, y + sy], [x + sx, y + sy]].filter(q => inside(...q)).map(([a, b]) => b * GW + a), n = l.find(e => roomAt[e] < 0), yu = l.find(e => { if (!(roomAt[e] > 0)) return false; const X = e % GW - x, Y = (e / GW | 0) - y; return X && Y ? gawa.has(e - Y * GW) && gawa.has(e - X) : gawa.get(ce)?.[X ? X < 0 ? 1 : 3 : Y < 0 ? 0 : 2]; }); if (yu >= 0) ce = yu; else if (n >= 0) ce = n; else if (FLOORS[S.floor[ce]].naka) { const e = l.find(e => !wallAt[e]); soto = e >= 0 ? S.floor[e] : 'g'; if (FLOORS[soto].naka) soto = 'g'; } }   // かべのマスは、部屋にむいた半分だけが部屋のゆか
     const r = roomAt[ce], fl = r > 0 ? byId.get(r).f : soto || S.floor[ce]; let c = C32(FLOORS[r < 0 && kusa(fl) ? 'w' : fl].f(muki === 0 ? i : muki === 1 ? J1 - 1 - j : muki === 2 ? I1 - 1 - i : j, muki === 0 ? j : muki === 1 ? i : muki === 2 ? J1 - 1 - j : I1 - 1 - i));   // 部屋の中のしばふは、木の板にする
     if (dark[j * I1 + i]) c = mixC(c, INK32, .22);
-    if (grid && !watch && (i % Q === 0 || j % Q === 0)) c = mixC(c, INK32, .3); plot(i, j, 0, c, ce);
+    if (grid && !watch && !daimei && (i % Q === 0 || j % Q === 0)) c = mixC(c, INK32, .3); plot(i, j, 0, c, ce);
   }
   const yuki = C32('#f6faff'); hanaPaint((X, Y, D, c, top) => { const n = (Y | 0) * BW + X; if (X < 0 || X >= BW || Y < 0 || Y >= BH || D < dep[n]) return; day[n] = top && snowL && hash(X >> 1, Y | 0, 79) * 3 < snowL + .3 ? yuki : c; dep[n] = D; flg[n] = 0; ids[n] = -1; cel[n] = -1; });
   for (const o of S.objs) { const lean = wxNow === 'blizz' && (ITEMS[o.t]?.cat === 'niwa' && !/iwa|toro/.test(o.t)) && !roomAt[o.y * GW + o.x], y0 = (o.x + o.y + 1) * Q / 2 + CY; stamp(sprite(o, ITEMS[o.t]?.move ? -1 : undefined), o.x, o.y, (n, c, d, f) => { if (lean) n -= Math.max(0, y0 - (n / BW | 0)) / 5 | 0; if (d >= dep[n]) { day[n] = c; dep[n] = d; flg[n] = isShi(o) && !sotoda(o) ? f | F.dry : f; ids[n] = o.id; cel[n] = -1; } }); if (ITEMS[o.t]?.move) stamp(sprite(o, 0), o.x, o.y, (n, c, d) => { if (day[n] && d >= dep[n]) ids[n] = o.id; }); }
@@ -873,7 +873,7 @@ function fitPhone() {                                // 庭はひし形なので
   view.k = Math.max(.5, Math.floor(k * dpr + .15) / dpr); view.x = W / 2 - (CX + (GW - GD) * Q / 2) * view.k; view.y = t + (b - t - (ah + 54) * view.k) / 2 - (CY - 30) * view.k; moved = false;
 }
 function fit() {
-  if (ph) return fitPhone(); const f = free(), t = f[0], b = f[1] - (garden ? 34 : 0), aw = (GW + GD) * Q + 24, ah = (GW + GD) * Q / 2, k = Math.min((W + (garden ? -150 : 6)) / aw, (b - t + (W < H || garden ? 6 : 42)) / (ah + 16)); view.k = Math.max(1, Math.floor(k * dpr + .15) / dpr); view.x = W / 2 - (CX + (GW - GD) * Q / 2) * view.k;
+  if (daimei) return daiFit(); if (ph) return fitPhone(); const f = free(), t = f[0], b = f[1] - (garden ? 34 : 0), aw = (GW + GD) * Q + 24, ah = (GW + GD) * Q / 2, k = Math.min((W + (garden ? -150 : 6)) / aw, (b - t + (W < H || garden ? 6 : 42)) / (ah + 16)); view.k = Math.max(1, Math.floor(k * dpr + .15) / dpr); view.x = W / 2 - (CX + (GW - GD) * Q / 2) * view.k;
   view.y = watch || W < H || (ah + 90) * view.k < b - t ? t + (b - t - (ah + 54) * view.k) / 2 - (CY - 30) * view.k : Math.max(b - (CY + ah + 23) * view.k, t + (b - t - (ah + 12) * view.k) / 2 - (CY - 6) * view.k); moved = false;
 }
 function clampView() { const [a, b] = cellF(W / 2, H / 2), x = Math.max(-1.5, Math.min(GW + 1.5, a)), y = Math.max(-1.5, Math.min(GD + 1.5, b)), p = P(a, b), q = P(x, y); view.x += p[0] - q[0]; view.y += p[1] - q[1]; }   // 画面のまん中から庭がはなれすぎないように
@@ -1225,7 +1225,7 @@ $('gpanel').addEventListener('click', e => { const d = e.target.closest('[data-g
 $('more').onclick = () => $('menu').showModal(); for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { $('menu').close(); $(b.dataset.go).click(); };
 $('watch').onclick = () => { garden = false; watch = true; tool = sel = draft = null; dirty = true; refresh(); fit(); }; $('make').onclick = () => { watch = false; dirty = true; refresh(); fit(); };
 $('zin').onclick = () => zoom(snapK(view.k + .5)); $('zout').onclick = () => zoom(snapK(view.k - .5)); for (const id of ['muki', 'muki2']) $(id).onclick = () => { if (mawasu()) beep('tick'); };
-addEventListener('keydown', e => { if (e.target.matches?.('input') || document.querySelector('dialog[open]')) return; const z = e.ctrlKey || e.metaKey; if (z && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.key === 'r') turn(true); else if (e.key === 'Enter' && kari() && !e.target.closest?.('button')) oku(); else if (e.key === 'Delete' || e.key === 'Backspace') remove(); else if (e.key === 'Escape') { tool = sel = draft = null; garden = false; refresh(); } });
+addEventListener('keydown', e => { if (daimei || e.target.matches?.('input') || document.querySelector('dialog[open]')) return; const z = e.ctrlKey || e.metaKey; if (z && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.key === 'r') turn(true); else if (e.key === 'Enter' && kari() && !e.target.closest?.('button')) oku(); else if (e.key === 'Delete' || e.key === 'Backspace') remove(); else if (e.key === 'Escape') { tool = sel = draft = null; garden = false; refresh(); } });
 let toastT; function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3400); }
 
 // ---- 音(さいしょは消してある) ----
@@ -1244,7 +1244,7 @@ function playOn() {                                 // 1秒ほど先の分まで
   if (!music || audio?.state !== 'running') return; const now = audio.currentTime; if (!band) band = makeBand(audio, volume); if (band.next < now) band.next = now + .12; moodOf(band, nightT, now); while (band.next < now + 1.2) { playBar(band, band.bar++, band.next, nightT); band.next += BEAT * 4; }
 }
 setInterval(playOn, 200); for (const k of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, wake, true); for (const [e, k] of [[document, 'visibilitychange'], [window, 'pageshow']]) e.addEventListener(k, () => { if (audio) wake(); });
-const musicMark = () => { $('bgm').setAttribute('aria-pressed', music); for (const e of [$('bgm'), document.querySelector('[data-go="bgm"]')]) e.querySelector('canvas').replaceWith(icon(music ? 'uta' : 'utano')); }; musicMark();
+const musicMark = () => { $('bgm').setAttribute('aria-pressed', music); $('daiOto').setAttribute('aria-pressed', music); for (const e of [$('bgm'), $('daiOto'), document.querySelector('[data-go="bgm"]')]) e.querySelector('canvas').replaceWith(icon(music ? 'uta' : 'utano')); }; musicMark();
 $('bgm').onclick = () => { music = !music; try { localStorage.setItem(LS + '.oto', music ? '1' : '0'); } catch {} musicMark(); if (music) wake(); if (volume) { const t = audio.currentTime; volume.gain.cancelScheduledValues(t); volume.gain.setTargetAtTime(music ? VOL : 0, t, music ? .8 : .12); } if (!music) setTimeout(wake, 700); };
 $('sound').onclick = () => { sound = !sound; wake(); if (!audio) sound = false; $('sound').setAttribute('aria-pressed', sound); $('sound').querySelector('canvas').replaceWith(icon(sound ? 'sound' : 'mute')); beep('hi'); if (!sound) setTimeout(wake, 700); };
 
@@ -1294,9 +1294,9 @@ function convertOld(d) {
 }
 // 宿の小さな絵。中身を一度だけ読みこんでかき、すぐ今の宿にもどす
 function innPic(c, d) {
-  const was = muki, keep = { S, GW, GD, past, future, guests, lightN, grid, baseT, bad, wxNow, snowT, wetT, bu, ij, enkai, mebae, chou }, g = c.getContext('2d'); let ok = true;
-  try { grid = false; loadInn({ ...d, wx: 'sun', toki: d.toki || 'hiru' }); paintFrame(true); const w = (GW + GD) * Q + 8, h = (GW + GD) * Q / 2 + 60, x = CX - GD * Q - 4, y = CY - 48, k = Math.min(c.width / w, c.height / h); g.fillStyle = { yoru: '#2b3f88', yuu: '#ffc98a', asa: '#ffe6c8' }[S.toki] || '#cdeef8'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true; g.drawImage(small, x, y, w, h, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch { ok = false; }
-  muki = was; setDims(keep.GW, keep.GD); ({ S, past, future, guests, lightN, grid, bad, wxNow, snowT, wetT, bu, ij, enkai, mebae, chou } = keep); setWx(); setSun(); nav = null; dirty = true; return ok;
+  const was = muki, dai = daimei, keep = { S, GW, GD, past, future, guests, lightN, grid, baseT, bad, wxNow, snowT, wetT, bu, ij, enkai, mebae, chou }, g = c.getContext('2d'); let ok = true;
+  try { grid = daimei = false; loadInn({ ...d, wx: 'sun', toki: d.toki || 'hiru' }); paintFrame(true); const w = (GW + GD) * Q + 8, h = (GW + GD) * Q / 2 + 60, x = CX - GD * Q - 4, y = CY - 48, k = Math.min(c.width / w, c.height / h); g.fillStyle = { yoru: '#2b3f88', yuu: '#ffc98a', asa: '#ffe6c8' }[S.toki] || '#cdeef8'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true; g.drawImage(small, x, y, w, h, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch { ok = false; }
+  muki = was; daimei = dai; setDims(keep.GW, keep.GD); ({ S, past, future, guests, lightN, grid, bad, wxNow, snowT, wetT, bu, ij, enkai, mebae, chou } = keep); setWx(); setSun(); nav = null; dirty = true; return ok;
 }
 const pickBtn = (d, f) => { const b = card('', 'pick'), c = document.createElement('canvas'); c.width = 288; c.height = 168; innPic(c, d); b.append(c); b.setAttribute('aria-label', String(d.name || '').slice(0, 14) + 'を開く'); b.onclick = f; return b; };
 function listInns() {
@@ -1305,13 +1305,13 @@ function listInns() {
   for (const [id, d] of Object.entries(store.inns).sort((a, b) => b[1].t - a[1].t)) {
     const row = document.createElement('li'), n = document.createElement('b'), w = document.createElement('small'); n.textContent = String(d.name || '').slice(0, 14); const t = new Date(+d.t || 0); w.textContent = `${t.getMonth() + 1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`;
     const say1 = document.createElement('div'); say1.append(n, w); row.append(say1);
-    if (id === store.cur) { row.className = 'now'; row.prepend(pickBtn(d, () => $('inns').close())); } else { row.prepend(pickBtn(d, () => go(id))); const x = card('', 'b'); x.setAttribute('aria-label', '消す'); x.append(icon('trash')); let sure = false; x.onclick = () => { if (!sure) { sure = true; x.textContent = '本当に消す？'; x.className = 'main'; return; } delete store.inns[id]; store.del[id] = 1; saveLocal(); push(); listInns(); }; row.append(x); }
+    if (id === store.cur) { row.className = 'now'; row.prepend(pickBtn(d, () => { $('inns').close(); hajime(); })); } else { row.prepend(pickBtn(d, () => go(id))); const x = card('', 'b'); x.setAttribute('aria-label', '消す'); x.append(icon('trash')); let sure = false; x.onclick = () => { if (!sure) { sure = true; x.textContent = '本当に消す？'; x.className = 'main'; return; } delete store.inns[id]; store.del[id] = 1; saveLocal(); push(); listInns(); }; row.append(x); }
     box.append(row);
   }
   for (const [id, d] of oldInns) { if (store.inns['v1-' + id]) continue; const row = document.createElement('li'), t = document.createElement('div'), n = document.createElement('b'), w = document.createElement('small'), a = pickBtn(convertOld(d), () => { const k = 'v1-' + id; store.cur = k; loadInn(convertOld(d)); touch(); go(k); }); n.textContent = String(d.name || '').slice(0, 14); w.textContent = '前に作った宿'; t.append(n, w); row.append(a, t); box.append(row); }
   refresh();
 }
-function go(id, data) { if (!id) { id = newId(); store.cur = id; loadInn(data); touch(); } else { store.cur = id; loadInn(store.inns[id]); saveLocal(); status(); } dirty = true; moved = false; $('inns').close(); refresh(); fit(); }
+function go(id, data) { if (!id) { id = newId(); store.cur = id; loadInn(data); touch(); } else { store.cur = id; loadInn(store.inns[id]); saveLocal(); status(); } dirty = true; moved = false; $('inns').close(); hajime(); refresh(); fit(); }
 $('house').onclick = () => { $('menu').close(); listInns(); $('inns').showModal(); };
 $('newEmpty').onclick = () => go(null, { name: '新しい宿', wx: 'auto' }); $('newSample').onclick = () => go(null, { ...sample(), name: '見本の宿' });
 $('name').onclick = () => { $('nameIn').value = S.name; $('rename').showModal(); $('nameIn').select(); };
@@ -1380,13 +1380,13 @@ $('fileIn').onclick = () => $('file').click(); $('file').onchange = () => { cons
 
 // ---- はじめる ----
 let prev = 0;
-function frame(now) { const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; resize(); if (ph) phoneDrag(dt); holding(now); step(dt); render(); if ($('guide').open) guideFrame(now / 1000); requestAnimationFrame(frame); }
+function frame(now) { const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; resize(); if (ph) phoneDrag(dt); holding(now); step(dt); if (daimei) ugoku(); render(); if ($('guide').open) guideFrame(now / 1000); requestAnimationFrame(frame); }
 function boot(data) {
   try { const j = JSON.parse(localStorage.getItem(LS)); if (j && j.inns) store = { cur: j.cur, inns: j.inns, del: j.del || {} }; } catch { canLocal = false; }
   bookInit(); if (!Object.keys(store.inns).length && data?.inns) store = data;
   if (store.inns[store.cur]) loadInn(store.inns[store.cur]); else { store.cur = newId(); loadInn(sample()); }
   try { localStorage.setItem(LS + '.t', '1'); } catch { canLocal = false; }
-  tabs(); status();  resize(); for (let i = 0; i < 300; i++) step(.05); requestAnimationFrame(frame);
+  tabs(); status(); daiInit(); resize(); daiOpen(); for (let i = 0; i < 300; i++) step(.05); requestAnimationFrame(frame);
   try { document.fonts.load('16px "DotGothic16"', 'いい湯だなマス').then(() => { if (!moved && !sel && !draft) fit(); }, () => {}); } catch {}
   dbState = 'off'; status(); navigator.storage?.persist?.().catch(() => {});
   addEventListener('pagehide', () => { clearTimeout(pushT); push(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(pushT); push(); } });

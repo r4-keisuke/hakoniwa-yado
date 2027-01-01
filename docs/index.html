@@ -161,6 +161,18 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 .tes{display:flex;justify-content:center;flex-wrap:wrap;gap:4px}.te{display:flex;align-items:center;gap:3px;height:32px;padding:0 4px;background:#f3ecdd;font-size:14px}.te.ok{background:#7fcf5c}.te em{font-style:normal}.te .jo{width:39px;height:27px}.te .jo.haba{width:62px}.te b{font-weight:inherit;white-space:nowrap}.enr .main{white-space:nowrap}.te .ic{max-height:24px;width:auto}
 #bkOne:not([hidden]){display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 0 4px}.pics{display:flex;gap:12px}.pics canvas{width:120px;height:145px}.fu{min-width:220px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.fu h2{margin:0;font-size:25px}.fu p{margin:0;display:flex;align-items:center;gap:8px;font-size:17px}.fu .mo canvas{box-shadow:0 0 0 2px var(--ink)}.fu b{color:#c23a34}.tes.big .te{height:52px;padding:0 9px;font-size:18px}.tes.big .jo{width:65px;height:45px}.tes.big .jo.haba{width:102px}.tes.big b{color:var(--ink);font-weight:inherit}
 .ph #bookB{padding:0 6px;font-size:14px}.ph:not(.yoko) #bookB{position:fixed;left:calc(6px + var(--l));top:calc(62px + env(safe-area-inset-top,0px));height:44px}.ph #bkList{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:6px}.ph .pics canvas{width:96px;height:116px}
+/* はじめの画面: うしろは今の宿。上に題名、下にボタン */
+.daimei #ui,.daimei #back,.daimei .pop,.daimei #kita{display:none!important}
+#dai{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px));touch-action:none}
+#daiLogo{filter:drop-shadow(0 4px 0 rgba(51,38,63,.22))}
+#daiMenu{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(820px,100%)}
+#daiMenu .b{width:128px;height:96px;gap:8px;margin:0;box-shadow:0 0 0 3px var(--ink),inset 0 -5px rgba(51,38,63,.14)}#daiMenu .b span{font-size:17px;height:20px;line-height:20px}
+#daiMenu #tsuzuki{width:240px;gap:4px}#daiMenu #tsuzuki span{font-size:27px;height:32px;line-height:32px}#daiNa{font-size:15px;line-height:18px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#daiBook .na3{display:flex;align-items:center;gap:6px}#daiBook b{font-weight:400;font-size:15px}
+#ataraL{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}#ataraL .pick{width:min(264px,46%);height:auto;padding:8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:18px}#ataraL canvas{width:100%;height:auto}#ataraL *{pointer-events:none}#atara h2{display:flex;justify-content:space-between;align-items:center}
+@media(max-width:760px){#daiMenu{width:min(460px,100%)}#daiMenu #tsuzuki{width:100%}#daiMenu .b{width:calc((100% - 24px) / 4)}.hajimete .b{width:calc((100% - 16px) / 3)!important}}
+.ph #dai{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}.ph #daiMenu .b{height:74px;gap:4px}.ph #daiMenu .b span{font-size:14px;letter-spacing:-.5px}.ph #daiMenu #tsuzuki{height:72px}.ph #daiMenu #tsuzuki span{font-size:25px;letter-spacing:0}
+.yoko #dai{display:block}.yoko #daiLogo{position:absolute;left:calc(12px + var(--l));top:10px}.yoko #daiMenu{position:absolute;right:calc(12px + var(--r));top:0;bottom:0;width:264px;align-content:center}.yoko #daiMenu .b,.yoko .hajimete .b{width:calc((100% - 8px) / 2)!important;height:76px}.yoko #daiMenu #tsuzuki{width:100%!important}
 </style></head><body>
 <canvas id="cv" aria-label="温泉宿の庭"></canvas>
 <div id="ui">
@@ -180,7 +192,9 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 <div id="wxpop" class="pop" role="group" aria-label="天気を選ぶ" hidden></div><div id="tokipop" class="pop" role="group" aria-label="時間を選ぶ" hidden></div>
 <button id="kita" hidden><canvas width="48" height="48"></canvas><span><ruby></ruby><s> が来た！</s></span><i></i></button>
 <div id="toast" role="status" hidden></div>
-<dialog id="menu" aria-label="メニュー"><div class="grid"><button class="b" id="house"><i><i data-ic="house"></i></i><span>宿を選ぶ</span></button><button class="b" id="help"><i><i data-ic="book"></i></i><span>遊び方</span></button><button class="b" id="grid" aria-pressed="true"><i><i data-ic="grid"></i></i><span>マス目</span></button><button class="b" id="sound" aria-pressed="false"><i><i data-ic="mute"></i></i><span>こうか音</span></button><button class="b" id="move"><i><i data-ic="move"></i></i><span>宿のひかえ</span></button><button class="b po" data-go="night"><i><i data-ic="nite"></i></i><span>時間</span></button><button class="b po" data-go="wx"><i><i data-ic="day"></i></i><span>天気</span></button><button class="b po" data-go="bgm"><i><i data-ic="uta"></i></i><span>音楽</span></button><button class="b po" data-go="camera"><i><i data-ic="camera"></i></i><span>写真</span></button><button class="b close" aria-label="とじる"><i data-ic="cross"></i></button></div></dialog>
+<div id="dai" hidden><canvas id="daiLogo" width="0" height="0" role="img"></canvas><div id="daiMenu"><button class="b main" id="tsuzuki"><span>つづきから</span><i id="daiNa" style="font-style:normal"></i></button><button class="b" id="atarashi"><i><i data-ic="hammer"></i></i><span>新しい宿</span></button><button class="b" id="erabu"><i><i data-ic="house"></i></i><span>宿をえらぶ</span></button><button class="b" id="daiBook"><i class="na3"><i data-ic="kabu"></i><b></b></i><span>来た人ちょう</span></button><button class="b" id="daiOto" aria-pressed="true"><i data-ic="uta"></i><span>音楽</span></button></div></div>
+<dialog id="atara" aria-label="新しい宿"><h2>新しい宿<button class="b close" aria-label="とじる" style="width:56px"><i data-ic="cross"></i></button></h2><div id="ataraL"></div></dialog>
+<dialog id="menu" aria-label="メニュー"><div class="grid"><button class="b" id="house"><i><i data-ic="house"></i></i><span>宿を選ぶ</span></button><button class="b" id="help"><i><i data-ic="book"></i></i><span>遊び方</span></button><button class="b" id="grid" aria-pressed="true"><i><i data-ic="grid"></i></i><span>マス目</span></button><button class="b" id="sound" aria-pressed="false"><i><i data-ic="mute"></i></i><span>こうか音</span></button><button class="b" id="move"><i><i data-ic="move"></i></i><span>宿のひかえ</span></button><button class="b" id="kaeru"><i><i data-ic="noren"></i></i><span>はじめの画面</span></button><button class="b po" data-go="night"><i><i data-ic="nite"></i></i><span>時間</span></button><button class="b po" data-go="wx"><i><i data-ic="day"></i></i><span>天気</span></button><button class="b po" data-go="bgm"><i><i data-ic="uta"></i></i><span>音楽</span></button><button class="b po" data-go="camera"><i><i data-ic="camera"></i></i><span>写真</span></button><button class="b close" aria-label="とじる"><i data-ic="cross"></i></button></div></dialog>
 <dialog id="book" aria-label="来た人ちょう"><div class="bkh"><button class="b" id="bkBack" aria-label="もどる" hidden><i data-ic="back"></i></button><div id="bkHead"></div><button class="b close" aria-label="とじる"><i data-ic="cross"></i></button></div><div id="bkList"></div><div id="bkOne" hidden></div></dialog>
 <dialog id="moveBox" aria-label="宿のひっこし"><h2>宿のひっこしと、ひかえ</h2><div class="two"><button class="b" id="fileOut"><i><i data-ic="fileout"></i></i><span>ファイルにほぞん</span></button><button class="b" id="fileIn"><i><i data-ic="filein"></i></i><span>ファイルを開く</span></button></div><input type="file" id="file" accept=".txt,text/plain" hidden><p id="moveMsg" role="status"></p><p class="sm">コードでもうつせます。前の方でコピーして、新しい方のわくにはりつけます。</p><textarea id="code" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここにコードをはりつける" aria-label="宿のコード"></textarea><div class="row"><button id="moveCopy">コードをコピー</button><button id="moveIn">コードを読みこむ</button><button class="b close" aria-label="とじる" style="width:56px;margin-left:auto"><i data-ic="cross"></i></button></div></dialog>
 <dialog id="rename" aria-label="宿の名前"><form id="nameForm"><h2>宿の名前</h2><input id="nameIn" maxlength="14" autocomplete="off" aria-label="宿の名前"><div class="row"><button class="main" type="submit">決定</button><button class="close" type="button">やめる</button></div></form></dialog>
@@ -189,7 +203,7 @@ dialog h2{margin:0 0 10px;font-size:20px;font-weight:400;line-height:1.3}dialog 
 <dialog id="guide" aria-label="遊び方"><div class="demo"><div><canvas width="208" height="132" role="img" aria-label="下の絵をえらんで、庭をおして、置くをおす"></canvas>置く</div><div><canvas width="208" height="132" role="img" aria-label="物を長くおしてから、指で動かす"></canvas>動かす</div><div><canvas width="208" height="132" role="img" aria-label="角を引くと、大きさが変わる"></canvas>大きさ</div><div><canvas width="208" height="132" role="img" aria-label="物を長くおすと、色や形を変えられる"></canvas>変える</div><div><canvas width="208" height="132" role="img" aria-label="ゆかを選んで、庭を指でなぞる"></canvas>ゆか</div><div><canvas width="208" height="132" role="img" aria-label="2本の指を広げると、大きく見える"></canvas>見る</div></div><div class="row end"><button class="b close" aria-label="とじる" style="width:56px;margin-left:auto"><i data-ic="cross"></i></button></div></dialog>
 <script>
 (() => {
-// はこにわ温泉宿: ドット絵のもとになる形
+// ドット絵のもとになる形
 // 1マス = 16×16の小さな粒。粒を積んで形を作り、ななめ上から1粒ずつ点に写す。だから全部が本物のドット絵になる。
 'use strict';
 const Q = 16;
@@ -1571,7 +1585,37 @@ function playBar(q, n, t0, night) {
   for (const [b, d, m] of r.l) if (night < .5 || d >= 2) pluck(q, q.koto, m, at(b), .22 * soft(b));
 }
 function moodOf(q, night, now) { if (Math.abs(night - q.night) < .02) return; const first = q.night < 0; q.night = night; for (const [g, v] of [[q.koto, .8 - night * .3], [q.bass, .8 - night * .2], [q.pad, 1 - night * .25]]) g.gain.setTargetAtTime(v, now, first ? 1.5 : 1.2); }
-// はこにわ温泉宿: 遊びの部分
+// ---- はじめの画面 ----
+// 開いた時は、いつもここから始まる。うしろは、今の宿を昼の晴れの庭として、そのまま動かして見せる。題名は、木の板とのれんの絵。名前は namae.json の1か所だけで決める
+const DAI = {"name":"はこにわ温泉宿","ue":"はこにわ","shita":"温泉宿"}; let daimei = false, daiK = 1, daiAt = [0, 0];
+// 題名の絵。16の点の文字を、上の段はそのまま、下の段は2倍にして、のれんにかく
+function daiPic(c) {
+  const ji = (t, k) => { const n = [...t].length * 16, e = document.createElement('canvas'); e.width = n; e.height = 18; const g = e.getContext('2d', { willReadFrequently: true }); g.font = '16px "DotGothic16", monospace'; g.textBaseline = 'top'; g.fillText(t, 0, 1); const d = g.getImageData(0, 0, n, 18).data; return (put, x, y, col) => { for (let j = 0; j < 18; j++) for (let i = 0; i < n; i++) if (d[(j * n + i) * 4 + 3] > 110) put(x + i * k, y + j * k, k, k, col); }; };
+  const a = [...DAI.ue].length, b = [...DAI.shita].length, w1 = a * 16 + 18, w2 = b * 36 + 18, w = Math.max(w1, w2) + 4, h = 78, X = w >> 1, g = (c.width = w, c.height = h, c.getContext('2d')), put = (x, y, p, q, col) => { g.fillStyle = col; g.fillRect(x, y, p, q); }, K = '#3b2447'; g.clearRect(0, 0, w, h);
+  const p = X - (w2 >> 1); put(p, 27, w2, 7, K); put(p + 1, 28, w2 - 2, 5, '#8a5638'); put(p + 1, 28, w2 - 2, 2, '#b97a45'); for (const x of [p - 2, p + w2 - 2]) { put(x, 25, 4, 11, K); put(x + 1, 26, 2, 9, '#ffd24a'); }   // のれんのぼう
+  [...DAI.shita].forEach((t, i) => { const x = p + 9 + i * 36, n = i % 2; put(x, 33, 36, 42, K); put(x + 2, 77 - 3, 32, 3, K); put(x + 1, 33, 34, 41, n ? '#e8503a' : '#d9402f'); put(x + 1, 33, 34, 3, '#a92c1f'); put(x + 3, 74, 30, 2, n ? '#e8503a' : '#d9402f'); put(x + 31, 36, 4, 38, n ? '#d9402f' : '#c93a2a'); ji(t, 2)(put, x + 2, 38, '#ffffff'); });
+  const q = X - (w1 >> 1); put(q, 1, w1, 25, K); put(q - 1, 3, w1 + 2, 21, K); for (let j = 0; j < 23; j++) put(q + 1, 2 + j, w1 - 2, 1, j < 2 ? '#ffe9bd' : j > 20 ? '#d99a5c' : j % 7 === 5 ? '#eec283' : '#f5cf92'); for (const x of [q + 3, q + w1 - 5]) put(x, 12, 2, 2, '#8a5638'); ji(DAI.ue, 1)(put, q + 9, 5, K);
+}
+// 庭と題名を、画面の大きさに合わせる。横の小さい画面では、右にボタン、左に庭
+function daiFit() {
+  const box = e => $(e).getBoundingClientRect(), c = $('daiLogo'), yokoP = yoko; if (!c.width) return; const k = Math.max(1, Math.floor(Math.min((yokoP ? W * .46 : W * .92) / c.width, (yokoP ? H * .42 : Math.min(H * .27, 312)) / c.height) * 2) / 2); c.style.width = c.width * k + 'px'; c.style.height = c.height * k + 'px';
+  const m = box('daiMenu'), l = box('daiLogo'), x1 = yokoP ? m.left || W : W, t = (l.bottom || 0) - (yokoP ? 26 : 0), b = yokoP ? H : m.top || H, aw = (GW + GD) * Q + 16, ah = (GW + GD) * Q / 2 + 30, z = Math.min(x1 * (yokoP ? 1.06 : 1) / aw, (b - t) * 1.04 / ah);
+  view.k = daiK = Math.max(.34, z >= 1 ? Math.floor(z * dpr) / dpr : z); view.x = x1 / 2 - (CX + (GW - GD) * Q / 2) * view.k; view.y = t + (b - t - (ah - 30) * view.k) / 2 - (CY - 8) * view.k; daiAt = [view.x, view.y]; moved = false;
+}
+const ugoku = () => { if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) view.x = daiAt[0] + Math.sin(clock * .25) * Math.min(16, W * .02); };   // 庭を、ゆっくりゆらす
+function daiMark() {                                 // ほぞんした宿がまだない時は、「はじめる」だけを大きく出す
+  const ari = Object.keys(store.inns).length > 0; $('tsuzuki').querySelector('span').textContent = ari ? 'つづきから' : 'はじめる'; $('daiNa').textContent = ari ? S.name : ''; $('daiNa').hidden = !ari; $('erabu').hidden = !ari; $('daiMenu').classList.toggle('hajimete', !ari); $('daiBook').querySelector('b').textContent = $('bookN').textContent;
+}
+function daiSora() { lightN = [...sunNow()]; setWx(true); setSun(); dirty = true; }   // 空を、はじめの画面の晴れの昼と、宿の空とで、入れかえる
+function daiOpen() { daimei = true; garden = false; tool = sel = draft = null; pop = ''; document.body.classList.add('daimei'); $('dai').hidden = false; daiSora(); refresh(); daiMark(); daiFit(); }
+function hajime() { if (!daimei) return; daimei = false; document.body.classList.remove('daimei'); $('dai').hidden = true; daiSora(); tokiShown = wxShown = ''; refresh(); resize(); fit(); }
+function daiInit() {
+  daiPic($('daiLogo')); $('daiLogo').setAttribute('aria-label', DAI.name); try { document.fonts.load('16px "DotGothic16"', DAI.name).then(() => { daiPic($('daiLogo')); if (daimei) daiFit(); }, () => {}); } catch {}
+  $('tsuzuki').onclick = () => { beep('pon'); hajime(); }; $('erabu').onclick = () => { beep('tick'); $('house').onclick(); }; $('daiBook').onclick = () => $('bookB').onclick(); $('daiOto').onclick = () => $('bgm').onclick();
+  $('atarashi').onclick = () => { beep('tick'); const l = $('ataraL'); l.textContent = ''; for (const [n, d] of [['何もない庭から', { name: '新しい宿', wx: 'auto' }], ['見本から', { ...sample(), name: '見本の宿' }]]) { const b = pickBtn(d, () => { $('atara').close(); go(null, d); }), s = document.createElement('span'); s.textContent = n; b.append(s); b.setAttribute('aria-label', n); l.append(b); } $('atara').showModal(); };
+  $('kaeru').onclick = () => { $('menu').close(); watch = false; daiOpen(); }; for (const id of ['inns', 'rename', 'book', 'moveBox']) $(id).addEventListener('close', () => { if (daimei) daiMark(); });
+}
+// 遊びの部分
 const $ = id => document.getElementById(id), LS = 'onsen-yado.v2';
 let GW = 16, GD = 16;                              // 庭の大きさ(マス)
 const GMIN = 8, GMAX = 36, RMAX = 24;   // 庭とおふろ場の、いちばん大きい広さ
@@ -1635,11 +1679,11 @@ let wxNow = 'sun', autoWx = 'sun', autoT = 0, snowT = 0, snowL = 0, wetT = 0, we
 const snowy = () => wxNow === 'snow' || wxNow === 'blizz', rainy = () => wxNow === 'rain' || wxNow === 'thunder', storm = () => wxNow === 'thunder' || wxNow === 'blizz';
 const NEXT = { sun: ['cloud', 'cloud', 'rain'], cloud: ['sun', 'sun', 'rain', 'snow'], rain: ['cloud', 'sun', 'thunder'], thunder: ['rain', 'cloud'], snow: ['cloud', 'sun', 'blizz'], blizz: ['snow'] };
 function setWx(now) {
-  const w = S.wx === 'auto' ? autoWx : S.wx; if (w !== wxNow) { wxNow = w; dirty = true; boltT = 5; bolt = null; if (storm()) for (const g of guests) { if (g.at) { if (!dry(g.at)) g.wait = Math.min(g.wait, g.t + Math.random() * 2.5); } else if (!g.bye && g.goal && !dry(g.goal) && inside(Math.floor(g.x), Math.floor(g.y))) { g.goal = null; g.path.length = Math.min(1, g.path.length); } if (Math.random() < .5) mood(g, w === 'thunder' ? 'bolt' : 'flake'); } }
+  const w = daimei ? 'sun' : S.wx === 'auto' ? autoWx : S.wx; if (w !== wxNow) { wxNow = w; dirty = true; boltT = 5; bolt = null; if (storm()) for (const g of guests) { if (g.at) { if (!dry(g.at)) g.wait = Math.min(g.wait, g.t + Math.random() * 2.5); } else if (!g.bye && g.goal && !dry(g.goal) && inside(Math.floor(g.x), Math.floor(g.y))) { g.goal = null; g.path.length = Math.min(1, g.path.length); } if (Math.random() < .5) mood(g, w === 'thunder' ? 'bolt' : 'flake'); } }
   if (now) { snowT = snowy() ? 1 : 0; wetT = rainy() ? 1 : 0; } const a = Math.round(snowT * 3), b = Math.round(wetT); if (a !== snowL || b !== wetL) { snowL = a; wetL = b; dirty = true; }
 }
 function stepWx(dt) {
-  if (S.wx === 'auto' && (autoT -= dt) < 0) { autoWx = pick(NEXT[autoWx]); autoT = (autoWx === 'sun' ? 90 : storm() ? 30 : 45) + Math.random() * 35; setWx(); refresh(); }
+  if (S.wx === 'auto' && !daimei && (autoT -= dt) < 0) { autoWx = pick(NEXT[autoWx]); autoT = (autoWx === 'sun' ? 90 : storm() ? 30 : 45) + Math.random() * 35; setWx(); refresh(); }
   snowT = Math.max(0, Math.min(1, snowT + (snowy() ? dt / 5 : -dt / 3))); wetT = Math.max(0, Math.min(1, wetT + (rainy() ? dt / 3 : -dt / 5))); setWx();
   if (wxNow === 'thunder' && (boltT -= dt) < 0) { boltT = 13 + Math.random() * 12; bolt = { t: clock, x: .12 + Math.random() * .76, s: Math.random() * 99 | 0 }; beep('don'); }   // 遠くの空に、たまに細く光るだけ。画面はぴかっとさせない
 }
@@ -1647,10 +1691,10 @@ function stepWx(dt) {
 const TOKI = [['asa', '朝', 'asa'], ['hiru', '昼', 'day'], ['yuu', '夕方', 'yuu'], ['yoru', '夜', 'nite'], ['auto', 'おまかせ', 'dice']], DAY = 330, SOLO = { asa: [0, 0, 1], hiru: [0, 0, 0], yuu: [0, 1, 0], yoru: [1, 0, 0] }, BEGIN = { asa: 8, hiru: 90, yuu: 218, yoru: 268 };
 let hour = BEGIN.hiru, lightN = [0, 0, 0], nightT = 0, eveT = 0, asaT = 0, lightKey = 0;   // 夜、夕やけ、朝やけの強さ
 const tokiOf = d => TOKI.some(q => q[0] === d.toki) ? d.toki : 'auto', soft = (a, b) => { const x = Math.max(0, Math.min(1, (hour - a) / (b - a))); return x * x * (3 - 2 * x); };
-const sunNow = () => S.toki !== 'auto' ? SOLO[S.toki] : [soft(240, 265) - soft(303, 328), soft(190, 215) - soft(235, 262), 1 - soft(30, 50) + soft(305, 330)];
+const sunNow = () => daimei ? SOLO.hiru : S.toki !== 'auto' ? SOLO[S.toki] : [soft(240, 265) - soft(303, 328), soft(190, 215) - soft(235, 262), 1 - soft(30, 50) + soft(305, 330)];
 const tokiNow = () => S.toki !== 'auto' ? S.toki : hour < 42 || hour >= 317 ? 'asa' : hour < 202 ? 'hiru' : hour < 253 ? 'yuu' : 'yoru';
 function stepSun(dt) {                              // 指で動かしている間は、時間を止める
-  if (S.toki === 'auto' && !ptr.size) { const was = tokiNow(); hour = (hour + dt) % DAY; if (tokiNow() !== was) tokiMark(); }
+  if (S.toki === 'auto' && !ptr.size && !daimei) { const was = tokiNow(); hour = (hour + dt) % DAY; if (tokiNow() !== was) tokiMark(); }
   const to = sunNow(); for (let i = 0; i < 3; i++) lightN[i] += Math.max(-dt * 1.8, Math.min(dt * 1.8, to[i] - lightN[i])); setSun();
 }
 function setSun() { const w = { sun: 1, cloud: .5, snow: .4 }[wxNow] || .25, q = v => Math.round(v * 40) / 40; nightT = q(lightN[0]); eveT = q(lightN[1] * w); asaT = q(lightN[2] * w); lightKey = nightT * 1e4 + eveT * 100 + asaT; }
@@ -1928,7 +1972,7 @@ function step(dt) {
     if (lack < -1) { const q = guests.find(q => q.left > 0 && !isTk(q)); if (q) { q.left = 0; q.rush = true; } }                 // 物がへったら、近くの人から帰る
     const gate = getNav().gate; if (lack > 0 && gate) { const t = gate.a + (Math.random() * (gate.b - gate.a) | 0), e = gateCell(gate.s, t), out = outside(e, gate.s), who = newcomer(); guests.push({ x: out[0][0] + .5, y: out[0][1] + .5, ox: rnd(-.24, .24), oy: rnd(-.24, .24), home: e, side: gate.s, dest: -1, ...who, st: 'walk', path: [...out.slice(1), e], wait: rnd(.1, .6), step: 0, dir: 1, up: true, look: Math.random() * 97, left: 2 + (Math.random() * 3 | 0) }); }
   }
-  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone); stepAtta(); stepBu(dt); stepIj(dt); stepEnkai(dt); stepHana(dt);
+  for (const g of guests) stepGuest(g, dt); guests = guests.filter(g => !g.gone); if (!daimei) { stepAtta(); stepBu(dt); stepIj(dt); stepEnkai(dt); } stepHana(dt);
 }
 
 // ---- 戦国武将がたまに来る ----
@@ -1989,7 +2033,7 @@ function stepBu(dt) {
 }
 // 知らせ: 家紋、名前、★。おすと、その人の所へ画面が動く
 function showKita(b) { const e = $('kita'); monPic(e.querySelector('canvas'), b.mon, '#fff', b.yu[0]); e.querySelector('ruby').innerHTML = `${b.na}<rt>${b.yomi}</rt>`; e.querySelector('i').textContent = '★'.repeat(b.star || 0); e.querySelector('s').textContent = ' が来た！'; e.setAttribute('aria-label', `${b.yomi} が来た。見に行く`); e.hidden = garden; }
-$('kita').onclick = () => { const g = guests.includes(bu.dare) ? bu.dare : buNow() || ijNow(); beep('hi'); bu.kita = 0; $('kita').hidden = true; if (enkai) { enMiru(); return; } if (g) { if (view.k < 1.6) zoom(2); pan = { g, t: 0 }; if (!g.uma) mood(g, 'shine'); } };
+$('kita').onclick = () => { hajime(); const g = guests.includes(bu.dare) ? bu.dare : buNow() || ijNow(); beep('hi'); bu.kita = 0; $('kita').hidden = true; if (enkai) { enMiru(); return; } if (g) { if (view.k < 1.6) zoom(2); pan = { g, t: 0 }; if (!g.uma) mood(g, 'shine'); } };
 
 // ---- 庭ぜんたいを1まいの小さなドット絵に ----
 const CY = 96, small = document.createElement('canvas'), sg = small.getContext('2d');
@@ -2085,7 +2129,7 @@ function compose() {
     let ce = (j >> 4) * GW + (i >> 4), soto = ''; if (wallAt[ce]) { const x = i >> 4, y = j >> 4, sx = i & 8 ? 1 : -1, sy = j & 8 ? 1 : -1, l = [[x + sx, y], [x, y + sy], [x + sx, y + sy]].filter(q => inside(...q)).map(([a, b]) => b * GW + a), n = l.find(e => roomAt[e] < 0), yu = l.find(e => { if (!(roomAt[e] > 0)) return false; const X = e % GW - x, Y = (e / GW | 0) - y; return X && Y ? gawa.has(e - Y * GW) && gawa.has(e - X) : gawa.get(ce)?.[X ? X < 0 ? 1 : 3 : Y < 0 ? 0 : 2]; }); if (yu >= 0) ce = yu; else if (n >= 0) ce = n; else if (FLOORS[S.floor[ce]].naka) { const e = l.find(e => !wallAt[e]); soto = e >= 0 ? S.floor[e] : 'g'; if (FLOORS[soto].naka) soto = 'g'; } }   // かべのマスは、部屋にむいた半分だけが部屋のゆか
     const r = roomAt[ce], fl = r > 0 ? byId.get(r).f : soto || S.floor[ce]; let c = C32(FLOORS[r < 0 && kusa(fl) ? 'w' : fl].f(muki === 0 ? i : muki === 1 ? J1 - 1 - j : muki === 2 ? I1 - 1 - i : j, muki === 0 ? j : muki === 1 ? i : muki === 2 ? J1 - 1 - j : I1 - 1 - i));   // 部屋の中のしばふは、木の板にする
     if (dark[j * I1 + i]) c = mixC(c, INK32, .22);
-    if (grid && !watch && (i % Q === 0 || j % Q === 0)) c = mixC(c, INK32, .3); plot(i, j, 0, c, ce);
+    if (grid && !watch && !daimei && (i % Q === 0 || j % Q === 0)) c = mixC(c, INK32, .3); plot(i, j, 0, c, ce);
   }
   const yuki = C32('#f6faff'); hanaPaint((X, Y, D, c, top) => { const n = (Y | 0) * BW + X; if (X < 0 || X >= BW || Y < 0 || Y >= BH || D < dep[n]) return; day[n] = top && snowL && hash(X >> 1, Y | 0, 79) * 3 < snowL + .3 ? yuki : c; dep[n] = D; flg[n] = 0; ids[n] = -1; cel[n] = -1; });
   for (const o of S.objs) { const lean = wxNow === 'blizz' && (ITEMS[o.t]?.cat === 'niwa' && !/iwa|toro/.test(o.t)) && !roomAt[o.y * GW + o.x], y0 = (o.x + o.y + 1) * Q / 2 + CY; stamp(sprite(o, ITEMS[o.t]?.move ? -1 : undefined), o.x, o.y, (n, c, d, f) => { if (lean) n -= Math.max(0, y0 - (n / BW | 0)) / 5 | 0; if (d >= dep[n]) { day[n] = c; dep[n] = d; flg[n] = isShi(o) && !sotoda(o) ? f | F.dry : f; ids[n] = o.id; cel[n] = -1; } }); if (ITEMS[o.t]?.move) stamp(sprite(o, 0), o.x, o.y, (n, c, d) => { if (day[n] && d >= dep[n]) ids[n] = o.id; }); }
@@ -2446,7 +2490,7 @@ function fitPhone() {                                // 庭はひし形なので
   view.k = Math.max(.5, Math.floor(k * dpr + .15) / dpr); view.x = W / 2 - (CX + (GW - GD) * Q / 2) * view.k; view.y = t + (b - t - (ah + 54) * view.k) / 2 - (CY - 30) * view.k; moved = false;
 }
 function fit() {
-  if (ph) return fitPhone(); const f = free(), t = f[0], b = f[1] - (garden ? 34 : 0), aw = (GW + GD) * Q + 24, ah = (GW + GD) * Q / 2, k = Math.min((W + (garden ? -150 : 6)) / aw, (b - t + (W < H || garden ? 6 : 42)) / (ah + 16)); view.k = Math.max(1, Math.floor(k * dpr + .15) / dpr); view.x = W / 2 - (CX + (GW - GD) * Q / 2) * view.k;
+  if (daimei) return daiFit(); if (ph) return fitPhone(); const f = free(), t = f[0], b = f[1] - (garden ? 34 : 0), aw = (GW + GD) * Q + 24, ah = (GW + GD) * Q / 2, k = Math.min((W + (garden ? -150 : 6)) / aw, (b - t + (W < H || garden ? 6 : 42)) / (ah + 16)); view.k = Math.max(1, Math.floor(k * dpr + .15) / dpr); view.x = W / 2 - (CX + (GW - GD) * Q / 2) * view.k;
   view.y = watch || W < H || (ah + 90) * view.k < b - t ? t + (b - t - (ah + 54) * view.k) / 2 - (CY - 30) * view.k : Math.max(b - (CY + ah + 23) * view.k, t + (b - t - (ah + 12) * view.k) / 2 - (CY - 6) * view.k); moved = false;
 }
 function clampView() { const [a, b] = cellF(W / 2, H / 2), x = Math.max(-1.5, Math.min(GW + 1.5, a)), y = Math.max(-1.5, Math.min(GD + 1.5, b)), p = P(a, b), q = P(x, y); view.x += p[0] - q[0]; view.y += p[1] - q[1]; }   // 画面のまん中から庭がはなれすぎないように
@@ -2798,7 +2842,7 @@ $('gpanel').addEventListener('click', e => { const d = e.target.closest('[data-g
 $('more').onclick = () => $('menu').showModal(); for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { $('menu').close(); $(b.dataset.go).click(); };
 $('watch').onclick = () => { garden = false; watch = true; tool = sel = draft = null; dirty = true; refresh(); fit(); }; $('make').onclick = () => { watch = false; dirty = true; refresh(); fit(); };
 $('zin').onclick = () => zoom(snapK(view.k + .5)); $('zout').onclick = () => zoom(snapK(view.k - .5)); for (const id of ['muki', 'muki2']) $(id).onclick = () => { if (mawasu()) beep('tick'); };
-addEventListener('keydown', e => { if (e.target.matches?.('input') || document.querySelector('dialog[open]')) return; const z = e.ctrlKey || e.metaKey; if (z && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.key === 'r') turn(true); else if (e.key === 'Enter' && kari() && !e.target.closest?.('button')) oku(); else if (e.key === 'Delete' || e.key === 'Backspace') remove(); else if (e.key === 'Escape') { tool = sel = draft = null; garden = false; refresh(); } });
+addEventListener('keydown', e => { if (daimei || e.target.matches?.('input') || document.querySelector('dialog[open]')) return; const z = e.ctrlKey || e.metaKey; if (z && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.key === 'r') turn(true); else if (e.key === 'Enter' && kari() && !e.target.closest?.('button')) oku(); else if (e.key === 'Delete' || e.key === 'Backspace') remove(); else if (e.key === 'Escape') { tool = sel = draft = null; garden = false; refresh(); } });
 let toastT; function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3400); }
 
 // ---- 音(さいしょは消してある) ----
@@ -2817,7 +2861,7 @@ function playOn() {                                 // 1秒ほど先の分まで
   if (!music || audio?.state !== 'running') return; const now = audio.currentTime; if (!band) band = makeBand(audio, volume); if (band.next < now) band.next = now + .12; moodOf(band, nightT, now); while (band.next < now + 1.2) { playBar(band, band.bar++, band.next, nightT); band.next += BEAT * 4; }
 }
 setInterval(playOn, 200); for (const k of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, wake, true); for (const [e, k] of [[document, 'visibilitychange'], [window, 'pageshow']]) e.addEventListener(k, () => { if (audio) wake(); });
-const musicMark = () => { $('bgm').setAttribute('aria-pressed', music); for (const e of [$('bgm'), document.querySelector('[data-go="bgm"]')]) e.querySelector('canvas').replaceWith(icon(music ? 'uta' : 'utano')); }; musicMark();
+const musicMark = () => { $('bgm').setAttribute('aria-pressed', music); $('daiOto').setAttribute('aria-pressed', music); for (const e of [$('bgm'), $('daiOto'), document.querySelector('[data-go="bgm"]')]) e.querySelector('canvas').replaceWith(icon(music ? 'uta' : 'utano')); }; musicMark();
 $('bgm').onclick = () => { music = !music; try { localStorage.setItem(LS + '.oto', music ? '1' : '0'); } catch {} musicMark(); if (music) wake(); if (volume) { const t = audio.currentTime; volume.gain.cancelScheduledValues(t); volume.gain.setTargetAtTime(music ? VOL : 0, t, music ? .8 : .12); } if (!music) setTimeout(wake, 700); };
 $('sound').onclick = () => { sound = !sound; wake(); if (!audio) sound = false; $('sound').setAttribute('aria-pressed', sound); $('sound').querySelector('canvas').replaceWith(icon(sound ? 'sound' : 'mute')); beep('hi'); if (!sound) setTimeout(wake, 700); };
 
@@ -2867,9 +2911,9 @@ function convertOld(d) {
 }
 // 宿の小さな絵。中身を一度だけ読みこんでかき、すぐ今の宿にもどす
 function innPic(c, d) {
-  const was = muki, keep = { S, GW, GD, past, future, guests, lightN, grid, baseT, bad, wxNow, snowT, wetT, bu, ij, enkai, mebae, chou }, g = c.getContext('2d'); let ok = true;
-  try { grid = false; loadInn({ ...d, wx: 'sun', toki: d.toki || 'hiru' }); paintFrame(true); const w = (GW + GD) * Q + 8, h = (GW + GD) * Q / 2 + 60, x = CX - GD * Q - 4, y = CY - 48, k = Math.min(c.width / w, c.height / h); g.fillStyle = { yoru: '#2b3f88', yuu: '#ffc98a', asa: '#ffe6c8' }[S.toki] || '#cdeef8'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true; g.drawImage(small, x, y, w, h, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch { ok = false; }
-  muki = was; setDims(keep.GW, keep.GD); ({ S, past, future, guests, lightN, grid, bad, wxNow, snowT, wetT, bu, ij, enkai, mebae, chou } = keep); setWx(); setSun(); nav = null; dirty = true; return ok;
+  const was = muki, dai = daimei, keep = { S, GW, GD, past, future, guests, lightN, grid, baseT, bad, wxNow, snowT, wetT, bu, ij, enkai, mebae, chou }, g = c.getContext('2d'); let ok = true;
+  try { grid = daimei = false; loadInn({ ...d, wx: 'sun', toki: d.toki || 'hiru' }); paintFrame(true); const w = (GW + GD) * Q + 8, h = (GW + GD) * Q / 2 + 60, x = CX - GD * Q - 4, y = CY - 48, k = Math.min(c.width / w, c.height / h); g.fillStyle = { yoru: '#2b3f88', yuu: '#ffc98a', asa: '#ffe6c8' }[S.toki] || '#cdeef8'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true; g.drawImage(small, x, y, w, h, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch { ok = false; }
+  muki = was; daimei = dai; setDims(keep.GW, keep.GD); ({ S, past, future, guests, lightN, grid, bad, wxNow, snowT, wetT, bu, ij, enkai, mebae, chou } = keep); setWx(); setSun(); nav = null; dirty = true; return ok;
 }
 const pickBtn = (d, f) => { const b = card('', 'pick'), c = document.createElement('canvas'); c.width = 288; c.height = 168; innPic(c, d); b.append(c); b.setAttribute('aria-label', String(d.name || '').slice(0, 14) + 'を開く'); b.onclick = f; return b; };
 function listInns() {
@@ -2878,13 +2922,13 @@ function listInns() {
   for (const [id, d] of Object.entries(store.inns).sort((a, b) => b[1].t - a[1].t)) {
     const row = document.createElement('li'), n = document.createElement('b'), w = document.createElement('small'); n.textContent = String(d.name || '').slice(0, 14); const t = new Date(+d.t || 0); w.textContent = `${t.getMonth() + 1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`;
     const say1 = document.createElement('div'); say1.append(n, w); row.append(say1);
-    if (id === store.cur) { row.className = 'now'; row.prepend(pickBtn(d, () => $('inns').close())); } else { row.prepend(pickBtn(d, () => go(id))); const x = card('', 'b'); x.setAttribute('aria-label', '消す'); x.append(icon('trash')); let sure = false; x.onclick = () => { if (!sure) { sure = true; x.textContent = '本当に消す？'; x.className = 'main'; return; } delete store.inns[id]; store.del[id] = 1; saveLocal(); push(); listInns(); }; row.append(x); }
+    if (id === store.cur) { row.className = 'now'; row.prepend(pickBtn(d, () => { $('inns').close(); hajime(); })); } else { row.prepend(pickBtn(d, () => go(id))); const x = card('', 'b'); x.setAttribute('aria-label', '消す'); x.append(icon('trash')); let sure = false; x.onclick = () => { if (!sure) { sure = true; x.textContent = '本当に消す？'; x.className = 'main'; return; } delete store.inns[id]; store.del[id] = 1; saveLocal(); push(); listInns(); }; row.append(x); }
     box.append(row);
   }
   for (const [id, d] of oldInns) { if (store.inns['v1-' + id]) continue; const row = document.createElement('li'), t = document.createElement('div'), n = document.createElement('b'), w = document.createElement('small'), a = pickBtn(convertOld(d), () => { const k = 'v1-' + id; store.cur = k; loadInn(convertOld(d)); touch(); go(k); }); n.textContent = String(d.name || '').slice(0, 14); w.textContent = '前に作った宿'; t.append(n, w); row.append(a, t); box.append(row); }
   refresh();
 }
-function go(id, data) { if (!id) { id = newId(); store.cur = id; loadInn(data); touch(); } else { store.cur = id; loadInn(store.inns[id]); saveLocal(); status(); } dirty = true; moved = false; $('inns').close(); refresh(); fit(); }
+function go(id, data) { if (!id) { id = newId(); store.cur = id; loadInn(data); touch(); } else { store.cur = id; loadInn(store.inns[id]); saveLocal(); status(); } dirty = true; moved = false; $('inns').close(); hajime(); refresh(); fit(); }
 $('house').onclick = () => { $('menu').close(); listInns(); $('inns').showModal(); };
 $('newEmpty').onclick = () => go(null, { name: '新しい宿', wx: 'auto' }); $('newSample').onclick = () => go(null, { ...sample(), name: '見本の宿' });
 $('name').onclick = () => { $('nameIn').value = S.name; $('rename').showModal(); $('nameIn').select(); };
@@ -2953,13 +2997,13 @@ $('fileIn').onclick = () => $('file').click(); $('file').onchange = () => { cons
 
 // ---- はじめる ----
 let prev = 0;
-function frame(now) { const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; resize(); if (ph) phoneDrag(dt); holding(now); step(dt); render(); if ($('guide').open) guideFrame(now / 1000); requestAnimationFrame(frame); }
+function frame(now) { const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; resize(); if (ph) phoneDrag(dt); holding(now); step(dt); if (daimei) ugoku(); render(); if ($('guide').open) guideFrame(now / 1000); requestAnimationFrame(frame); }
 function boot(data) {
   try { const j = JSON.parse(localStorage.getItem(LS)); if (j && j.inns) store = { cur: j.cur, inns: j.inns, del: j.del || {} }; } catch { canLocal = false; }
   bookInit(); if (!Object.keys(store.inns).length && data?.inns) store = data;
   if (store.inns[store.cur]) loadInn(store.inns[store.cur]); else { store.cur = newId(); loadInn(sample()); }
   try { localStorage.setItem(LS + '.t', '1'); } catch { canLocal = false; }
-  tabs(); status();  resize(); for (let i = 0; i < 300; i++) step(.05); requestAnimationFrame(frame);
+  tabs(); status(); daiInit(); resize(); daiOpen(); for (let i = 0; i < 300; i++) step(.05); requestAnimationFrame(frame);
   try { document.fonts.load('16px "DotGothic16"', 'いい湯だなマス').then(() => { if (!moved && !sel && !draft) fit(); }, () => {}); } catch {}
   dbState = 'off'; status(); navigator.storage?.persist?.().catch(() => {});
   addEventListener('pagehide', () => { clearTimeout(pushT); push(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(pushT); push(); } });
