@@ -1,7 +1,7 @@
 {
-  "name": "はこにわ温泉宿",
-  "short_name": "はこにわ温泉宿",
-  "description": "ドット絵の箱庭で、自分の温泉宿を作るゲーム",
+  "name": "湯の宿びより",
+  "short_name": "湯の宿びより",
+  "description": "ドット絵の庭で、自分の温泉宿を作るゲーム",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

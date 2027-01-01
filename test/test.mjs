@@ -19,7 +19,7 @@ const mf = JSON.parse(readFileSync(doc('manifest.webmanifest'), 'utf8')); ok(mf.
 
 // 名前は1か所だけで決める
 { const na = JSON.parse(readFileSync(new URL('../src/namae.json', import.meta.url), 'utf8')); ok(made.manifest === readFileSync(doc('manifest.webmanifest'), 'utf8') && mf.name === na.name && mf.short_name === na.name && html.includes(`<title>${na.name}</title>`) && html.includes(`apple-mobile-web-app-title" content="${na.name}"`) && !html.includes('{{') && na.ue + na.shita === na.name, '題名、ホーム画面の名前、はじめの画面が、同じ名前');
-  ok(['README.md', 'LICENSE', 'CLAUDE.md'].every(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8').split('\n')[0].includes(na.name)), '説明の書類も、同じ名前'); }
+  ok(made.html.includes('new File([moveCode], `${DAI.name}-') && ![made.html, made.manifest, ...['README.md', 'LICENSE', 'CLAUDE.md'].map(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'))].some(t => /はこにわ|箱庭/.test(t)), '前の名前が、どこにも残っていない'); ok(['README.md', 'LICENSE', 'CLAUDE.md'].every(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8').split('\n')[0].includes(na.name)), '説明の書類も、同じ名前'); }
 // はじめの画面
 {
   const q = start({ w: 1180, h: 820, dai: true }), g = q.game, vis = id => !q.$(id).hidden, txt = id => q.$(id).querySelector('span').textContent; ok(g.daimei && vis('dai') && q.win.document.body.classList.contains('daimei') && g.guests.length >= 0, '開くと、はじめの画面');

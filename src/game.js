@@ -1347,7 +1347,7 @@ function photo() {
 $('camera').onclick = $('camera2').onclick = () => { beep('hi'); photo(); };
 const canShare = () => { try { return !!navigator.canShare?.({ files: [new File([new Blob(['a'])], 'a.png', { type: 'image/png' })] }); } catch { return false; } };
 $('savePhoto').hidden = !canShare();
-$('savePhoto').onclick = () => { if (photoBlob) navigator.share({ files: [new File([photoBlob], 'onsen-yado.png', { type: 'image/png' })] }).catch(() => {}); };
+$('savePhoto').onclick = () => { if (photoBlob) navigator.share({ files: [new File([photoBlob], `${S.name}の写真.png`, { type: 'image/png' })] }).catch(() => {}); };
 
 // ---- 宿のひっこし: 全部の宿を文字のコードにして、別の機器やアプリへうつす。ファイルにすれば、もしものときの控えになる ----
 const b64 = u => { let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(t); }, unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -1370,7 +1370,7 @@ const addInns = t => unpackInns(t).then(l => {
   add.forEach((d, i) => { const id = newId() + i; first = first || id; store.inns[id] = { ...d, dirty: true }; }); saveLocal(); push(); if (first) { go(first); $('moveBox').close(); toast(`${add.length}つの宿を読みこみました`); beep('hi'); } else moveSay('この宿は、もう全部あります');
 }).catch(() => { moveSay('読めませんでした。今ある宿は、そのままです'); beep('no'); });
 $('moveIn').onclick = () => addInns($('code').value);
-const saveFile = () => new File([moveCode], `onsen-yado-${new Date().toISOString().slice(0, 10)}.txt`, { type: 'text/plain' });
+const saveFile = () => new File([moveCode], `${DAI.name}-${new Date().toISOString().slice(0, 10)}.txt`, { type: 'text/plain' });
 $('fileOut').onclick = () => {
   const f = saveFile(), good = () => { moveSay('ファイルにほぞんしました'); beep('hi'); }, no = e => { if (e?.name !== 'AbortError' && e?.code !== 'declined') moveSay('ほぞんできません。コードをコピーして、メモにはりつけよう'); };
   if (downloads) return downloads.save({ filename: f.name, data: f }).then(good, no); let can = false; try { can = !!navigator.canShare?.({ files: [f] }); } catch {} if (can) return navigator.share({ files: [f] }).then(good, no);
