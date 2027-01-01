@@ -1800,13 +1800,13 @@ function plan(g) {
   if (!p) { p = flood(Math.floor(g.x), Math.floor(g.y), false, true).to([g.home]); g.over = !!p; }   // かべでかこまれて帰れない人は、かべをのりこえる
   g.path = p ? [...p, ...outside(g.home, g.side).reverse()] : []; g.bye = true;
 }
-// トイレ: 1回の来店で、行くのは1回まで。こんでいたら、戸の前にならんで待つ。長く待ったら、あきらめる
+// トイレ: 1回の来店で、行くのは1回まで。こんでいたら、戸の前にならんで待つ。長く待ったら、あきらめる。列に立てる所がなければ、ほかの所へ行って、あとでまた来る
 function toire(g, f, who, room, any) {
   if (g.wc === 2 || g.tw) return false; const end = v => { g.wc = 2; g.wcO = null; return v; }; if (!g.wc) { if (Math.random() > .3) return false; g.wc = 1; g.nara = clock; }
   const l = S.objs.filter(o => ITEMS[o.t]?.koya && (!who || !o.c || o.c === who) && f.to(nearCells(o, true))); if (!l.length) return end(false); const saki = o => guests.filter(q => q !== g && q.wcO === o && q.nara < g.nara).length, ima = o => guests.filter(q => q !== g && (q.at === o || q.goal === o)).length;
   if (any(l.filter(o => ima(o) + saki(o) < getNav().caps.get(o)))) return end(true); if (clock - g.nara > 32 || storm()) return end(false);
   const o = g.wcO && l.includes(g.wcO) ? g.wcO : l.sort((a, b) => ima(a) + saki(a) - ima(b) - saki(b))[0], [a, b, c, d] = rectOf(o), [dx, dy] = [[0, 1], [1, 0], [0, -1], [-1, 0]][o.r], n = saki(o) + 1, x = (dx > 0 ? c - 1 : a) + dx * n, y = (dy > 0 ? d - 1 : b) + dy * n, rm = getNav().rm, id = rm[o.y * GW + o.x]; g.wcO = o;
-  const at = [[x + dx, y + dy], [x, y]].filter(q => inside(...q) && rm[q[1] * GW + q[0]] === id && f.cost[q[1] * GW + q[0]] >= 0)[0]; if (at) g.path = f.to([at]) || []; act(g, 'matsu', 1.5); return true;
+  const at = [[x + dx, y + dy], [x, y]].filter(q => inside(...q) && rm[q[1] * GW + q[0]] === id && f.cost[q[1] * GW + q[0]] >= 0)[0]; if (!at) return false; g.path = f.to([at]) || []; act(g, 'matsu', 1.5); return true;
 }
 function evict() {
   for (const g of guests) {
@@ -2385,7 +2385,7 @@ let moved = false;
 function phone() {
   const was = ph + '' + yoko, c = document.body.classList; yoko = H <= 480 && W > H; ph = yoko || W <= 500; c.toggle('ph', ph); c.toggle('yoko', yoko); if (ph) { const q = getComputedStyle($('strip')); pad = [q.paddingLeft, q.paddingRight].map(v => (parseFloat(v) || 4) + 2); } if (was !== ph + '' + yoko) refresh();
 }
-function resize() { const w = innerWidth, h = innerHeight; if (w === W && h === H || W && pageBig()) return; const turn = !W || (w > h) !== (W > H); W = w; H = h; phone(); dpr = Math.min(ph ? 3 : 2, Math.max(1, Math.round(devicePixelRatio || 1))); cv.width = W * dpr; cv.height = H * dpr; if (turn || !moved) fit(); else clampView(); layCards(); }
+function resize() { const w = innerWidth, h = innerHeight; if (w === W && h === H || W && pageBig()) return; const turn = !W || (w > h) !== (W > H), was = ph; W = w; H = h; phone(); dpr = Math.min(ph ? 3 : 2, Math.max(1, Math.round(devicePixelRatio || 1))); cv.width = W * dpr; cv.height = H * dpr; if (turn || !moved || ph !== was) fit(); else clampView(); layCards(); }
 const cellF = (px, py) => { const a = ((px - view.x) / view.k - CX) / Q, b = ((py - view.y) / view.k - CY) / Q * 2; return [(a + b) / 2, (b - a) / 2]; }, cell = (px, py) => cellF(px, py).map(Math.floor);
 function hitObj(px, py) { const x = Math.floor((px - view.x) / view.k), y = Math.floor((py - view.y) / view.k); if (dirty) compose(); for (const [a, b] of [[0, 0], [-2, 0], [2, 0], [0, 2], [0, -2]]) { const id = ids[(y + b) * BW + x + a]; if (x + a >= 0 && x + a < BW && id) { const o = S.objs.find(q => q.id === id); if (o) return o; } } const [cx, cy] = cell(px, py); return objAt(cx, cy) || objAt(cx, cy, 1) || null; }
 const hitOne = (...p) => { const o = hitObj(...p); return o && o !== sel && sel && tobira(o).includes(sel) ? sel : o; };
@@ -2481,8 +2481,8 @@ function oshii() {
   for (let y = 0; y < GD - 1; y++) for (let x = 0; x < GW - 1; x++) { const q = [y * GW + x, y * GW + x + 1, (y + 1) * GW + x, (y + 1) * GW + x + 1]; for (const [a, b, c, d] of [[0, 3, 1, 2], [1, 2, 0, 3]]) if (bar[q[a]] === 2 && bar[q[b]] === 2 && !bar[q[c]] && !bar[q[d]]) segs.push([q[c]], [q[d]]); }
   let best = []; for (const l of segs) { const mi = new Set(l), seen = new Set(); for (const s of new Set(l.flatMap(around))) { if (bar[s] || mi.has(s) || seen.has(s)) continue; const got = spread(s, mi, true); if (!got) continue; got.forEach(e => seen.add(e)); if (good(got, mi)) best.push([l, got]); } }
   best.sort((a, b) => a[0].length - b[0].length || b[1].length - a[1].length); for (const [l, got] of best) if (!got.some(e => done[e])) add(got, l, false);
-  // 庭のはし
-  mita.fill(0); for (let e = 0; e < n; e++) if (!bar[e] && !mita[e]) { const got = spread(e, none, false); for (const q of got) mita[q] = 1; const c = got.filter(edge), w = new Set(got.flatMap(around)); if (c.length && got.length <= n * .5 && !got.some(q => N.ins[q] > 0 || done[q]) && got.length > 3 && [...w].filter(q => bar[q] === 2).length >= Math.max(4, c.length)) add(got, c, false); }
+  // 庭のはし。お客さんが出入りする所につながっている外は、部屋にする所ではない
+  const [ax, ay] = N.gate ? gateCell(N.gate.s, N.gate.a) : [-1, 0], deiri = ay * GW + ax; mita.fill(0); for (let e = 0; e < n; e++) if (!bar[e] && !mita[e]) { const got = spread(e, none, false); for (const q of got) mita[q] = 1; const c = got.filter(edge), w = new Set(got.flatMap(around)); if (c.length && !(deiri >= 0 && got.includes(deiri)) && got.length <= n * .5 && !got.some(q => N.ins[q] > 0 || done[q]) && got.length > 3 && [...w].filter(q => bar[q] === 2).length >= Math.max(4, c.length)) add(got, c, false); }
   return out;
 }
 // 部屋になりそうでならない所を、光らせて教える。かべを引いている間は出さず、手を止めて少したってから。かべか部屋の段を開いている間は、ずっと出しておく
@@ -2665,7 +2665,7 @@ function layCards() { const l = $('cards'), n = l.children.length, a = W - 16 - 
 const moreCards = () => { const l = $('cards'); $('dock').classList.toggle('more', !l.hidden && l.scrollWidth - l.clientWidth - l.scrollLeft > 12); }; $('cards').addEventListener('scroll', moreCards, { passive: true });
 function choose(q) { if (q.k === 'hback') return openCat('niwa'); if (q.hana?.iro?.length > 1 && !hanaIro) { openCat('niwa', q.hana); return choose(shownCards[1]); } if (q.k === 'floor' || q.k === 'kabe') { tool = tool && tool.f === q.f && tool.c === q.c ? null : { k: q.k, f: q.f, c: q.c, ...(q.hana ? { hana: 1 } : {}) }; sel = draft = null; if (tool && !told2[q.k]) { told2[q.k] = true; coachFloor = clock; } return refresh(); } if (tool?.q === q) tool = null; else ready(q); refresh(); }
 // 置いた物で変えられる所。押すと選べるものを全部ならべる
-const NOREN = CLOTH.slice(0, 4), CNAME = ['赤', '青', 'むらさき', '緑', 'オレンジ'], COLS = { mizuburo: [['#e6b87c', '#b5b6bc', '#74b7e8'], ['木', '石', 'タイル']], mochi: [['#fff6e4', '#a8683c', '#9fdcf2', '#e6a650', '#f7f4ec', '#ffcf4f'], ['ソフトクリーム', 'まんじゅう', 'かき氷', 'たい焼き', 'あま酒', 'フライドポテト']], momi: [['#96493c', '#50658c', '#80573d'], ['赤', '青', '茶色']], pon: [['#4f8a68', '#4f7296'], ['緑', '青']], bench: [['#a8724a', '#bfbdb6', '#c9ba6a'], ['木', '石', '竹']], arai: [['#74b7e8', '#8fd6a0', '#ffb3a0'], ['水色', '緑', 'ピンク']], take2: [['#dcc060', '#8cc456'], ['黄色', '緑']], matsu: [['#3f9a65', '#6db84d'], ['深い緑', '明るい緑']], shiba: [['#ff6fa0', '#ffffff', '#ffb03a'], ['ピンク', '白', 'オレンジ']], cho: [['#ff6a4a', '#fff0b8', '#ffa23a'], ['赤', '白', 'オレンジ']], sakura: [['#ffb0cf', '#ff93bd', '#fff0f5'], ['ピンク', 'こいピンク', '白']], momiji: [['#f0683c', '#fbb23c', '#85c95c'], ['赤', '黄色', '緑']] };
+const NOREN = CLOTH.slice(0, 4), CNAME = ['赤', '青', 'むらさき', '緑', 'オレンジ'], COLS = { mizuburo: [['#e6b87c', '#b5b6bc', '#74b7e8'], ['木', '石', 'タイル']], mochi: [['#fff6e4', '#a8683c', '#9fdcf2', '#e6a650', '#f7f4ec', '#ffcf4f'], ['ソフトクリーム', 'まんじゅう', 'かき氷', 'たい焼き', 'あま酒', 'フライドポテト']], momi: [['#96493c', '#50658c', '#80573d'], ['赤', '青', '茶色']], jihan: [['#8a5638', '#3f5f95', '#a8443a'], ['茶色', '青', '赤']], pon: [['#4f8a68', '#4f7296'], ['緑', '青']], bench: [['#a8724a', '#bfbdb6', '#c9ba6a'], ['木', '石', '竹']], arai: [['#74b7e8', '#8fd6a0', '#ffb3a0'], ['水色', '緑', 'ピンク']], take2: [['#dcc060', '#8cc456'], ['黄色', '緑']], matsu: [['#3f9a65', '#6db84d'], ['深い緑', '明るい緑']], shiba: [['#ff6fa0', '#ffffff', '#ffb03a'], ['ピンク', '白', 'オレンジ']], cho: [['#ff6a4a', '#fff0b8', '#ffa23a'], ['赤', '白', 'オレンジ']], sakura: [['#ffb0cf', '#ff93bd', '#fff0f5'], ['ピンク', 'こいピンク', '白']], momiji: [['#f0683c', '#fbb23c', '#85c95c'], ['赤', '黄色', '緑']] };
 function parts(o) {
   const col = (k, n, [l, names]) => ({ k, n, opts: l.map((c, i) => ({ v: i, n: names[i], c })) }), T = (v, n, f) => ({ v, n, f }), it = ITEMS[o.t], noren = l => col('c', 'のれん', [l, CNAME]);
   if (isHouse(o)) return [{ k: 'fl', n: '階', opts: [{ v: 1, n: '1階だて', pic: 'fl1' }, { v: 2, n: '2階だて', pic: 'fl2' }] }, col('roof', '屋根', [ROOFS, ['青', '赤', '緑', 'むらさき', '黄色', '黒']]), noren(CLOTH)];
